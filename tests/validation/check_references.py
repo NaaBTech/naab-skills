@@ -1,0 +1,129 @@
+#!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 NaaB Skills contributors
+# SPDX-License-Identifier: Apache-2.0
+"""Reference integrity and standalone-SKILL.md checks.
+
+Checks all reference files for existence, linking quality, path resolution,
+duplication, and that references are only mentioned in the References section
+of the parent SKILL.md (so the main file stays independently usable).
+"""
+
+from __future__ import annotations
+
+import hashlib
+import re
+import sys
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+SKILLS_ROOT = REPO_ROOT / ".agents" / "skills"
+LINK_RE = re.compile(r"\[([^\]]+)\]\(([^)]+)\)")
+
+
+def shingles(text: str, size: int = 5) -> set[tuple[str, ...]]:
+    words = re.findall(r"[a-z0-9]+", text.lower())
+    return {tuple(words[i : i + size]) for i in range(max(0, len(words) - size + 1))}
+
+
+def main() -> int:
+    problems: list[str] = []
+    ref_infos: list[dict] = []
+    for skill_dir in sorted(
+        p for p in SKILLS_ROOT.iterdir() if p.is_dir() and not p.name.startswith(".")
+    ):
+        skill_md = skill_dir / "SKILL.md"
+        if not skill_md.is_file():
+            problems.append(f"{skill_dir.name}: missing SKILL.md")
+            continue
+        body = skill_md.read_text(encoding="utf-8")
+        if "## References" not in body:
+            problems.append(f"{skill_dir.name}: missing '## References' section")
+            continue
+        before_refs, _, refs_section = body.partition("## References")
+
+        linked = {}
+        for text, target in LINK_RE.findall(refs_section):
+            target = target.split("#", 1)[0]
+            if target.startswith("references/"):
+                linked[target] = (text.strip(), refs_section)
+                if not re.search(re.escape(target) + r"[^\n]*\bRead\b", refs_section):
+                    problems.append(f"{skill_dir.name}: link to {target} has no 'Read ...' guidance")
+                if len(text.strip()) < 8:
+                    problems.append(f"{skill_dir.name}: link text for {target} is not descriptive")
+
+        if LINK_RE.findall(before_refs):
+            for text, target in LINK_RE.findall(before_refs):
+                if target.startswith("references/"):
+                    problems.append(
+                        f"{skill_dir.name}: reference {target} is mentioned before the References section; "
+                        "the main file should stay usable alone"
+                    )
+
+        ref_dir = skill_dir / "references"
+        files = sorted(ref_dir.glob("*.md")) if ref_dir.is_dir() else []
+        rel_names = {f"references/{f.name}" for f in files}
+        for missing in sorted(set(linked) - rel_names):
+            problems.append(f"{skill_dir.name}: linked reference does not exist: {missing}")
+        for extra in sorted(rel_names - set(linked)):
+            problems.append(f"{skill_dir.name}: reference file is not linked from SKILL.md: {extra}")
+
+        for f in files:
+            text = f.read_text(encoding="utf-8")
+            lines = text.splitlines()
+            rel = f.relative_to(REPO_ROOT).as_posix()
+            if len(lines) < 30 or len(text.encode("utf-8")) < 1500:
+                problems.append(f"{rel}: reference is too small to add real depth ({len(lines)} lines)")
+            if not lines or not lines[0].startswith("# "):
+                problems.append(f"{rel}: reference must start with a level-1 heading")
+            if "Read this" not in text[:400]:
+                problems.append(f"{rel}: reference should open with a short 'Read this ...' scope note")
+            if f.name == "SKILL.md":
+                problems.append(f"{rel}: reference must not be named SKILL.md")
+            for _, target in LINK_RE.findall(text):
+                target = target.split("#", 1)[0]
+                if target and not target.startswith(("http://", "https://", "mailto:")):
+                    if not (f.parent / target).resolve().is_file():
+                        problems.append(f"{rel}: broken local link: {target}")
+            ref_infos.append(
+                {
+                    "skill": skill_dir.name,
+                    "rel": rel,
+                    "lines": len(lines),
+                    "bytes": len(text.encode("utf-8")),
+                    "sha": hashlib.sha256(text.encode("utf-8")).hexdigest(),
+                    "shingles": shingles(text),
+                }
+            )
+
+    # Exact duplicates and near duplicates across all references.
+    seen: dict[str, str] = {}
+    for info in ref_infos:
+        if info["sha"] in seen:
+            problems.append(f"duplicate reference content: {info['rel']} == {seen[info['sha']]}")
+        seen[info["sha"]] = info["rel"]
+    for i, a in enumerate(ref_infos):
+        for b in ref_infos[i + 1 :]:
+            union = a["shingles"] | b["shingles"]
+            if not union:
+                continue
+            similarity = len(a["shingles"] & b["shingles"]) / len(union)
+            if similarity > 0.5:
+                problems.append(
+                    f"near-duplicate references ({similarity:.0%} shingle overlap): {a['rel']} and {b['rel']}"
+                )
+
+    if problems:
+        print(f"FAIL: {len(problems)} reference problem(s)")
+        for p in problems:
+            print(f"  - {p}")
+        return 1
+    total_lines = sum(i["lines"] for i in ref_infos)
+    print(
+        f"PASS: {len(ref_infos)} references exist, are linked with guidance, resolve locally, "
+        f"are not duplicated, and main SKILL.md files link references only in References ({total_lines} lines total)."
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

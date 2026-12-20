@@ -1,0 +1,131 @@
+{
+  "description": "Activation scenarios for every NaaB skill. Positive prompts should activate the skill; negative prompts test unrelated or adjacent tasks that must not activate it.",
+  "skills": {
+    "naab-security": {
+      "positive": [
+        "Review this Express API for security vulnerabilities and broken authentication issues.",
+        "Plan the security hardening of our Linux server: SSH access, firewall rules, and security controls.",
+        "Threat model the new payment service and assess its security risks.",
+        "Review security risks for our AI agent that reads untrusted web pages and prevent prompt injection.",
+        "Check this Dockerfile and cloud IAM policy for security weaknesses."
+      ],
+      "negative": [
+        "Write a haiku about autumn rain.",
+        "Plan the sprint milestones for the marketing website redesign.",
+        "Draft a friendly welcome email for new newsletter subscribers."
+      ]
+    },
+    "naab-software-engineering": {
+      "positive": [
+        "Review this legacy code and plan a safe refactoring without breaking its public API.",
+        "Review our debugging approach for code where an async function deadlocks under load.",
+        "Review this pull request for software design and coding problems.",
+        "Design a scalable architecture for a multi-tenant booking backend.",
+        "Help choosing between REST and GraphQL for our APIs."
+      ],
+      "negative": [
+        "Write a quarterly sales report from these numbers.",
+        "Explain how to configure a firewall on a remote server.",
+        "Create a checklist of interview questions for hiring a designer."
+      ]
+    },
+    "naab-infrastructure-devops": {
+      "positive": [
+        "Configure nginx reverse proxy with TLS certificates and certificate renewal on the Linux server.",
+        "Build CI/CD pipelines that deploy containers to staging.",
+        "Troubleshoot DNS resolution failures on our production Linux server.",
+        "Add monitoring and backups for CPU and disk usage on our servers.",
+        "Plan backups and disaster recovery for our Linux servers."
+      ],
+      "negative": [
+        "Proofread this product brochure for grammar mistakes.",
+        "Write a Python function that merges two sorted lists.",
+        "Plan the budget for next year's team offsite."
+      ]
+    },
+    "naab-ai-agent-engineering": {
+      "positive": [
+        "Design the architecture for a multi-agent research assistant.",
+        "Improve this prompt and reduce context usage for our agent.",
+        "Add MCP tool integration and memory management to our agent.",
+        "Evaluate our agent's reliability and handle tool failures.",
+        "Create an Agent Skills package for our internal workflow."
+      ],
+      "negative": [
+        "Renew the TLS certificate on our web server.",
+        "Prepare an incident response report for a network outage.",
+        "Balance the monthly budget for the design department."
+      ]
+    },
+    "naab-testing-quality": {
+      "positive": [
+        "Write a test strategy for our payments service including release readiness.",
+        "Add unit and integration tests for the discount calculation.",
+        "Create an end-to-end regression test plan for checkout.",
+        "Design load testing and performance testing scenarios.",
+        "Analyze these defects and coverage reports before the release."
+      ],
+      "negative": [
+        "Design the landing page layout for the new product.",
+        "Configure a DNS record for our staging domain.",
+        "Write release notes for version 2.4 of our mobile app."
+      ]
+    },
+    "naab-research-analysis": {
+      "positive": [
+        "Compare our options: PostgreSQL and MySQL, with evidence-based analysis.",
+        "Fact check these claims about battery technology.",
+        "Investigate the root cause of the latency spike in our data.",
+        "Answer with a feasibility analysis for migrating to a serverless platform.",
+        "Synthesize these conflicting sources into a structured analytical report with evidence."
+      ],
+      "negative": [
+        "Refactor this Python class to remove duplication.",
+        "Book a meeting room for Thursday afternoon.",
+        "Create a ZIP archive of the exported skill folder."
+      ]
+    },
+    "naab-documentation": {
+      "positive": [
+        "Write a README and installation guide for this repository.",
+        "Create an API reference and architecture documentation.",
+        "Draft an operational runbook and troubleshooting guide, plus configuration notes, for on-call.",
+        "Record an architecture decision record and update the changelog.",
+        "Review our documentation and plan the updating of outdated configuration guides."
+      ],
+      "negative": [
+        "Test this payment endpoint for race conditions.",
+        "Plan the database schema for user notifications.",
+        "Optimize this SQL query that joins four tables."
+      ]
+    },
+    "naab-data-automation": {
+      "positive": [
+        "Write a SQL query for data transformation of orders into monthly revenue totals.",
+        "Build an ETL pipeline for data validation and loading CSV files.",
+        "Automate reporting: send the weekly data from our API into a spreadsheet.",
+        "Create a Python scripting workflow that cleans and normalizes this JSON data.",
+        "Check data quality and duplicates in this customer dataset."
+      ],
+      "negative": [
+        "Write an architecture decision record for our queue choice.",
+        "Troubleshoot a TLS handshake failure on our load balancer.",
+        "Draft the product roadmap for next quarter."
+      ]
+    },
+    "naab-productivity-management": {
+      "positive": [
+        "Break down this project into tasks and milestones.",
+        "Plan delivery, dependencies, and risks for the migration.",
+        "Prioritize this backlog and give a progress reporting update to stakeholders.",
+        "Track action items and decisions from our project meeting.",
+        "Create a delivery plan with resources and milestones."
+      ],
+      "negative": [
+        "Write a SQL query that groups orders by month.",
+        "Harden our SSH configuration against brute force attacks.",
+        "Refactor this function to improve readability."
+      ]
+    }
+  }
+}

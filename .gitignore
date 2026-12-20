@@ -1,0 +1,31 @@
+# SPDX-FileCopyrightText: 2026 NaaB Skills contributors
+# SPDX-License-Identifier: Apache-2.0
+
+# Build and package output
+dist/
+*.zip
+
+# Platform-specific exported skill copies (generated from .agents/skills/)
+.claude/skills/
+.opencode/skills/
+.cursor/skills/
+.cursor/rules/
+.github/skills/
+.gemini/skills/
+.cline/skills/
+.roo/skills/
+.devin/skills/
+.continue/skills/
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+
+# Editors and OS
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

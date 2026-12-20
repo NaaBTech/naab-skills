@@ -1,0 +1,102 @@
+# CI/CD, Monitoring, and Reliability Reference
+
+Read this for pipeline design, observability, backup and disaster recovery, and availability planning.
+
+## CI/CD Pipelines
+
+### Pipeline stages
+
+Order stages from fast feedback to slow verification:
+
+1. Validate configuration and syntax, lint, format check.
+2. Build the artifact once.
+3. Unit tests.
+4. Security checks: dependency audit, secret scan, image scan.
+5. Integration tests.
+6. Package or publish the artifact with a unique version.
+7. Deploy to staging, run smoke tests.
+8. Manual or automated approval, then deploy to production.
+
+### Practices
+
+- Pin tool, action, and base image versions. Avoid mutable references.
+- Use separate credentials per environment and keep them in the CI secret store. Never echo secrets.
+- Cache dependencies carefully by lockfile hash; do not cache secrets or build output that hides changes.
+- Make pipelines deterministic and reproducible. Avoid manual steps that only one person can do.
+- Build once and promote the same artifact through environments.
+- Fail fast. Keep logs readable and store test artifacts, reports, and screenshots.
+- Keep pipeline configuration in version control with review and branch protection.
+- Clean up preview or temporary environments after use.
+
+## Monitoring and Observability
+
+### Signals
+
+- **Metrics:** request rate, error rate, latency percentiles, saturation (CPU, memory, disk, connections, queue depth).
+- **Logs:** structured, correlated with request IDs, sensitive data redacted, retained per policy.
+- **Traces:** request path across services for latency and error localization.
+- **Events and alerts:** deployments, configuration changes, autoscaling events.
+
+### Alerting
+
+- Alert on symptoms users feel: high error rate, high latency, failure of critical flows, backup failure, certificate expiry, disk nearly full.
+- Set thresholds that need action and include a runbook link. Reduce noise to avoid alert fatigue.
+- Use multi-window or burn-rate style alerts for service-level objectives where available.
+- Test alert paths regularly, including notification delivery.
+
+### Dashboards
+
+- Show service health, traffic, errors, latency, and saturation on the top panel.
+- Group by service or user journey. Link dashboards to runbooks and deployment history.
+- Annotate dashboards with deploys and incidents to correlate cause and effect.
+
+## Service Reliability
+
+### SLO basics
+
+- Define service-level indicators from the user's point of view (availability, latency, correctness).
+- Set targets based on user expectations and current performance. Use an error budget to balance reliability and change.
+- Track SLOs over time and review misses in incidents and planning.
+
+### Availability design
+
+- Remove single points of failure in network, data, and deployment paths where the target justifies it.
+- Use redundancy across zones or hosts for critical components. Add health checks and automatic failover only when tested.
+- Use graceful degradation for non-critical features so the core flow keeps working.
+- Bound retries, queues, and resource use to prevent cascading failure.
+- Use circuit breakers or timeouts for unreliable dependencies.
+
+### Change safety
+
+- Use feature flags for risky changes; roll out gradually and monitor.
+- Keep rollback simple: previous artifact available, migrations backward compatible, and a documented step.
+- Schedule changes with awareness of dependencies and peak traffic.
+
+## Backup and Disaster Recovery
+
+### Define targets
+
+- **RPO:** acceptable data loss (how old the latest recoverable copy may be).
+- **RTO:** acceptable time to restore service.
+- Identify critical data and systems from those values, not the other way around.
+
+### Backup design
+
+- Back up databases, configuration, object storage metadata, and secrets needed for recovery.
+- Use separate credentials and failure domains for backup storage. Protect against deletion (retention lock or versioning).
+- Encrypt backups and test access restore from them.
+- Automate and alert on backup failures. Check that backups complete and have expected size.
+- Document the restore procedure and perform restore drills on a schedule. Record the actual RTO measured.
+
+### Disaster scenarios
+
+- Single instance or host failure: restart or replace, fail over.
+- Zone or region failure: restore or fail over to another zone or region.
+- Data corruption or deletion: restore from backup to a clean state and reconcile.
+- Lost credentials: recovery accounts and key recovery process available offline.
+
+### Incident and maintenance
+
+- Keep runbooks for known failure modes and link them from alerts.
+- After incidents, record the root cause, resolution, and prevention actions.
+- Patch regularly, review capacity trends, and remove unused resources.

@@ -1,0 +1,86 @@
+<!-- SPDX-FileCopyrightText: 2026 NaaB Skills contributors -->
+<!-- SPDX-License-Identifier: CC-BY-4.0 -->
+
+# NaaB Skills Licensing
+
+Copyright 2026 NaaB Skills contributors.
+
+NaaB Skills uses a split license. Each part of the repository has one
+unambiguous license, based on what the file is. The full legal text of each
+license is in the `LICENSES/` folder:
+
+- [LICENSES/Apache-2.0.txt](LICENSES/Apache-2.0.txt) — Apache License, Version 2.0
+- [LICENSES/CC-BY-4.0.txt](LICENSES/CC-BY-4.0.txt) — Creative Commons Attribution 4.0 International
+
+## Scope Mapping
+
+### Apache License 2.0 (SPDX: `Apache-2.0`)
+
+Software and executable tooling:
+
+| Path | Content |
+|---|---|
+| `tools/` | Validation, export, and packaging utility (`tools/naab-skills.py`) |
+| `tests/**/*.py` | Executable test and check scripts |
+| `tests/activation/cases.json` | Executable test data read by the activation checker |
+| `REUSE.toml` | Machine-readable licensing configuration |
+| `.gitignore` | Git ignore configuration |
+
+### Creative Commons Attribution 4.0 International (SPDX: `CC-BY-4.0`)
+
+Skills and documentation:
+
+| Path | Content |
+|---|---|
+| `.agents/skills/` | All Skills, including every `SKILL.md` and all `references/` files |
+| `docs/` | Project documentation and policies |
+| `README.md`, `CATALOG.md`, `CONTRIBUTING.md`, `SECURITY.md`, `CHANGELOG.md` | Project documentation |
+| `tests/behavior/scenarios/*.md`, `tests/behavior/scenarios.md`, `tests/behavior/behavioral-results.md`, `tests/compatibility/runtime-results.md`, `tests/security/manual-audit.md` | Written behavioral scenarios, test records, and reports |
+| `LICENSE` | This license notice and scope mapping |
+
+### Machine-Readable Metadata
+
+Files that can contain comments have `SPDX-FileCopyrightText` and
+`SPDX-License-Identifier` headers. Canonical Skill files start with YAML
+frontmatter, and `tests/activation/cases.json` is JSON, so they cannot contain
+comment headers. `REUSE.toml` declares the copyright and license for those
+files. The REUSE specification describes this metadata format.
+
+### License Texts
+
+The license text files in `LICENSES/` are the official texts published by
+their authors. `LICENSES/Apache-2.0.txt` is the text of the Apache License 2.0.
+`LICENSES/CC-BY-4.0.txt` is the legal code of CC BY 4.0; Creative Commons
+dedicates its license texts to the public domain under CC0 1.0. They keep
+their own terms and are not relicensed by this project.
+
+## Attribution for CC BY 4.0 content
+
+When you share or adapt Skills or documentation from this repository, give
+attribution in a reasonable manner. For example:
+
+> "NaaB Skills" by NaaB Skills contributors, licensed under CC BY 4.0
+> (https://creativecommons.org/licenses/by/4.0/). Changes were made.
+
+Keep a copy of, or link to, the CC BY 4.0 license text. State if you changed
+the material.
+
+## Third-Party Content
+
+Third-party material is not covered by the licenses above. It keeps its own
+original license and attribution. Do not assume that a file in this
+repository is covered by the Apache-2.0 or CC BY-4.0 scope if it names a
+different source or license.
+
+Current status: no third-party content is known to be included in this
+repository at this time. If third-party material is added later:
+
+1. Keep its original license and attribution notice with the material.
+2. Record the item, source, and license in this file.
+3. Do not relicense the material under Apache-2.0 or CC BY-4.0.
+
+## No Ownership Claim
+
+This project does not claim ownership of content that was copied or adapted
+without appropriate licensing rights. If you find such content, report it as
+described in `SECURITY.md` or open an issue so it can be reviewed or removed.

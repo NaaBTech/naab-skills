@@ -1,0 +1,100 @@
+<!-- SPDX-FileCopyrightText: 2026 NaaB Skills contributors -->
+<!-- SPDX-License-Identifier: CC-BY-4.0 -->
+
+# Quality Assurance
+
+A Skill is complete only when structure, activation data, behavior, security, and compatibility are checked. This document describes the process and the results of the Phase 2 validation (2026-12-20).
+
+## 1. Structural Validation (Automated)
+
+Tools: `python tools/naab-skills.py validate` and `python tests/validation/run_validation.py`
+
+Checks: strict folder layout (`SKILL.md` plus direct lowercase kebab-case `references/*.md` files only), YAML frontmatter (only `name` and `description`), naming rules including the `naab-` prefix, directory/name match, description quality and length, required sections present once and in standard order, body size limits (under 24,000 bytes, 500 lines), relative links stay inside the Skill folder, every reference is linked, no nested `SKILL.md`, no duplicate names, no symbolic links or hidden/unexpected entries in Skill folders or the skills root, and the expected inventory of 9 Skills with at least 3 references each.
+
+## 2. Reference Integrity (Automated)
+
+Tool: `python tests/validation/check_references.py`
+
+Checks all 39 references: existence, link from parent `SKILL.md`, descriptive link text, a "Read ..." usage note, scope note at the top of each reference, minimum useful size, local link resolution, no duplicate or near-duplicate content, and that references are linked only from the References section so the main `SKILL.md` stays independently usable.
+
+## 3. Documentation Link Check (Automated)
+
+Tool: `python tests/validation/check_links.py`
+
+Checks local links in `README.md`, `CATALOG.md`, `CONTRIBUTING.md`, `CHANGELOG.md`, `SECURITY.md`, `LICENSE`, and `docs/*.md`. Also confirms canonical Skills contain no external URLs.
+
+## 4. Activation Testing
+
+Files: `tests/activation/cases.json`, `tests/activation/check_activation.py`
+
+- Each Skill has positive and negative prompts (45 positive and 27 negative in total).
+- The checker confirms coverage and performs a lexical sanity check between prompts and descriptions. **This is not a model activation test.**
+- Real activation in a platform runtime has not been performed (no agent runtime installed). Procedure is in `tests/behavior/scenarios.md` and `tests/compatibility/runtime-results.md`.
+
+## 5. Behavioral Evaluation
+
+Files: `tests/behavior/scenarios/*.md` (90 scenarios: 45 positive, 27 negative/out-of-scope, 18 complex), `tests/behavior/check_behavior_cases.py` (structure only), `tests/behavior/behavioral-results.md` (results).
+
+Phase 2 results:
+
+- Scenario suite structure: passed (9 files, 90 scenarios, required fields present).
+- Real model evaluation (Freebuff agent, same session as author; condensed outputs preserved): 27 of 90 scenarios evaluated (one positive, one negative, one complex per Skill). 26 Pass; 1 Partial (`DAT-C2`) found a gap in `naab-data-automation`, which was fixed and re-checked as Pass.
+- Remaining 63 scenarios: **Not Tested**.
+- Automatic activation and independent review: **Not Tested**.
+
+## 6. Security Testing
+
+Tools: `python tests/security/run_security_checks.py`; report: `tests/security/manual-audit.md`.
+
+Automated scan (61 files: Skills, tools, docs, root docs):
+
+- Credential and private-key patterns.
+- Dangerous command patterns.
+- Prompt-injection markers in Skill and tool content.
+- Hidden Unicode characters.
+- External URLs in Skills and allow-listed hosts in docs.
+- Unexpected files or hidden paths in the canonical layout (only `SKILL.md` and direct `references/*.md` files allowed).
+- Oversized files.
+
+Manual audit findings: symlink handling in the validator (fixed), Cline/Continue compatibility misclassification (fixed), missing corruption-recovery guidance in `naab-data-automation` (fixed), documentation scan coverage (improved), license pending (resolved by the split license in `LICENSE`), runtime claims (documented as not tested). No critical code or content vulnerability was found. Automated checks cannot replace manual review; their limits are listed in the audit.
+
+## 7. Platform Compatibility Testing
+
+Tools: `python tests/compatibility/check_compatibility.py`; matrix: `docs/PLATFORM-COMPATIBILITY.md`; runtime record: `tests/compatibility/runtime-results.md`.
+
+- All 13 registry platforms (plus ChatGPT as an import-only platform) have documented rows with allowed status labels.
+- Cline and Continue corrected to `Adapter Required`; they do not read `.agents/skills/`.
+- Static export checks: 90 export/package outputs matched the canonical source byte for byte; second export of identical content did not fail; every packaged ZIP has the Skill folder as root and contains all canonical files with matching bytes.
+- Runtime tests: **Not Tested** for every platform. No platform is labelled Tested.
+
+## 8. Current QA Results
+
+Commands run on 2026-12-20 with the recorded results:
+
+| Check | Command | Result |
+|---|---|---|
+| Structural validation | `python tools/naab-skills.py validate` | Passed: 9 skills, 39 references, 0 problems |
+| Validation inventory | `python tests/validation/run_validation.py` | Passed |
+| Reference integrity | `python tests/validation/check_references.py` | Passed: 39 references, 0 duplicates |
+| Doc link check | `python tests/validation/check_links.py` | Passed: 25 local links, no URLs in Skills |
+| Activation data | `python tests/activation/check_activation.py` | Passed: 45 positive, 27 negative prompts (data check only) |
+| Behavioral structure | `python tests/behavior/check_behavior_cases.py` | Passed: 90 scenarios |
+| Behavioral model evaluation | Manual; see `tests/behavior/behavioral-results.md` | Partially Passed: 27 of 90 evaluated; 1 gap fixed |
+| Security scan | `python tests/security/run_security_checks.py` | Passed: 61 files |
+| Manual security audit | `tests/security/manual-audit.md` | Completed; licensing resolved (split Apache-2.0 / CC BY 4.0); runtime testing remains Not Tested |
+| Compatibility and export | `python tests/compatibility/check_compatibility.py` | Passed (static) |
+| REUSE compliance | `reuse lint` (REUSE 6.3.0) | Passed: 82 files, 0 missing copyright or license information |
+| Runtime platform tests | `tests/compatibility/runtime-results.md` | Not Tested (no agent runtime installed) |
+
+REUSE compliance note: `reuse lint` (REUSE 6.3.0, run in a temporary Python environment) verifies file-level metadata against REUSE Specification 3.3. It confirms that project files have copyright and license information and that license texts are in `LICENSES/`. It does not verify legal ownership or the origin of content; those points need owner review.
+
+## 9. Definition of Done for a Release
+
+1. All automated checks pass.
+2. Manual content and security review complete.
+3. Activation and behavior tested on at least one real platform runtime and recorded.
+4. Remaining limitations documented.
+5. License decision recorded as approved or explicitly left pending with owner sign-off.
+6. CHANGELOG, CATALOG, and compatibility docs updated.
+
+Current status: items 1, 2, 4 are done for the validation scope; item 3 is not done (no runtime available); item 5 is done (split license approved by the owner: Apache-2.0 for software and executable tooling, CC BY 4.0 for Skills and documentation); item 6 is updated with Phase 2 findings and the licensing change. The project is not runtime-verified.

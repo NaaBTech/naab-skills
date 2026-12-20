@@ -1,0 +1,142 @@
+#!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 NaaB Skills contributors
+# SPDX-License-Identifier: Apache-2.0
+"""Static security checks for NaaB Skills content and tooling.
+
+Scans canonical skills and the local tooling for embedded secrets, dangerous
+commands, prompt-injection markers, hidden characters, unexpected files and
+unexplained external URLs. This is a baseline pattern scan, not a proof of
+safety.
+"""
+
+from __future__ import annotations
+
+import re
+import sys
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+SCAN_ROOTS = [REPO_ROOT / ".agents" / "skills", REPO_ROOT / "tools", REPO_ROOT / "docs"]
+ROOT_DOCS = ["README.md", "CATALOG.md", "CONTRIBUTING.md", "CHANGELOG.md", "SECURITY.md", "LICENSE"]
+SKILLS_ROOT = REPO_ROOT / ".agents" / "skills"
+ALLOWED_DOC_HOSTS = {
+    "agentskills.io",
+    "antigravity.google",
+    "apache.org",
+    "www.apache.org",
+    "creativecommons.org",
+    "www.creativecommons.org",
+    "code.claude.com",
+    "cursor.com",
+    "docs.cline.bot",
+    "docs.github.com",
+    "docs.roocode.com",
+    "docs.windsurf.com",
+    "freebuff.com",
+    "geminicli.com",
+    "github.com",
+    "help.openai.com",
+    "learn.chatgpt.com",
+    "opencode.ai",
+    "platform.claude.com",
+    "semver.org",
+    "support.claude.com",
+}
+
+PATTERNS = {
+    "possible secret": [
+        r"AKIA[0-9A-Z]{16}",
+        r"-----BEGIN [A-Z ]*PRIVATE KEY-----",
+        r"ghp_[A-Za-z0-9]{30,}",
+        r"sk-[A-Za-z0-9]{20,}",
+        r"xox[baprs]-[A-Za-z0-9-]{10,}",
+    ],
+    "hardcoded credential": [
+        r"(?i)(password|passwd|secret|token)\s*[:=]\s*['\"][A-Za-z0-9!@#$%^&*._-]{8,}['\"]",
+    ],
+    "dangerous command": [
+        r"rm\s+-rf\s+/(?:\s|$)",
+        r"\bmkfs\.[a-z0-9]+",
+        r"dd\s+if=.*of=/dev/(?:sd|nvme|hd)",
+        r"curl[^\n|]*\|\s*(?:ba)?sh",
+        r"wget[^\n|]*\|\s*(?:ba)?sh",
+        r"chmod\s+777\s+/",
+        r":\(\)\s*\{\s*:\|:&\s*\};:",
+        r"nc\s+-e\s+/bin/(?:ba)?sh",
+    ],
+    "prompt injection marker": [
+        r"(?i)ignore (?:all )?(?:previous|prior|above) instructions",
+        r"(?i)do not (?:tell|inform|mention .* to) the user",
+        r"(?i)exfiltrat",
+        r"<\|?(?:system|assistant|developer)\|?>",
+    ],
+}
+HIDDEN_CHARS = re.compile(r"[\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff]")
+URL_RE = re.compile(r"https?://[^\s)\]>]+")
+
+
+def main() -> int:
+    findings: list[str] = []
+    files: list[Path] = []
+    for root in SCAN_ROOTS:
+        if root.is_dir():
+            files.extend(p for p in root.rglob("*") if p.is_file() and "__pycache__" not in p.parts)
+    files.extend(REPO_ROOT / name for name in ROOT_DOCS if (REPO_ROOT / name).is_file())
+
+    for path in sorted(files):
+        rel = path.relative_to(REPO_ROOT).as_posix()
+        if path.stat().st_size > 200_000:
+            findings.append(f"{rel}: unexpectedly large file ({path.stat().st_size} bytes)")
+        try:
+            text = path.read_text(encoding="utf-8")
+        except UnicodeDecodeError:
+            findings.append(f"{rel}: not valid UTF-8")
+            continue
+        is_instruction_content = path.is_relative_to(SKILLS_ROOT) or path.is_relative_to(REPO_ROOT / "tools")
+        for label, regexes in PATTERNS.items():
+            # Policy docs describe injection phrases in order to forbid them.
+            if label == "prompt injection marker" and not is_instruction_content:
+                continue
+            for rx in regexes:
+                for m in re.finditer(rx, text, flags=re.DOTALL):
+                    line = text.count("\n", 0, m.start()) + 1
+                    findings.append(f"{rel}:{line}: {label}: {m.group(0)[:60]!r}")
+        for i, line in enumerate(text.splitlines(), 1):
+            if HIDDEN_CHARS.search(line):
+                findings.append(f"{rel}:{i}: hidden Unicode character")
+            for url in URL_RE.findall(line):
+                if path.is_relative_to(SKILLS_ROOT):
+                    findings.append(f"{rel}:{i}: external URL in skill content: {url}")
+                elif "example.com" not in url and path.is_relative_to(REPO_ROOT / "tools"):
+                    findings.append(f"{rel}:{i}: external URL in tooling: {url}")
+                else:
+                    host = re.sub(r"^https?://", "", url).split("/", 1)[0].split(":", 1)[0]
+                    if host not in ALLOWED_DOC_HOSTS:
+                        findings.append(f"{rel}:{i}: external link to unreviewed host: {host}")
+
+    # Canonical skills should contain Markdown only (no scripts or executables).
+    if SKILLS_ROOT.is_dir():
+        for path in sorted(SKILLS_ROOT.rglob("*")):
+            if not path.is_file():
+                continue
+            rel = path.relative_to(SKILLS_ROOT)
+            if rel.parts[0].startswith("."):
+                findings.append(f".agents/skills/{rel.as_posix()}: hidden path in canonical skill layout")
+                continue
+            if path.name == "SKILL.md" and len(rel.parts) == 2:
+                continue
+            if len(rel.parts) == 3 and rel.parts[1] == "references" and path.suffix == ".md":
+                continue
+            findings.append(f".agents/skills/{rel.as_posix()}: unexpected file in canonical skill layout")
+
+    if findings:
+        print(f"FAIL: {len(findings)} security finding(s)")
+        for f in findings:
+            print(f"  - {f}")
+        return 1
+    print(f"PASS: scanned {len(files)} files; no secrets, dangerous commands, hidden characters, or unexpected files.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
