@@ -25,6 +25,43 @@ def shingles(text: str, size: int = 5) -> set[tuple[str, ...]]:
     return {tuple(words[i : i + size]) for i in range(max(0, len(words) - size + 1))}
 
 
+def strip_frontmatter(text: str) -> str:
+    lines = text.splitlines()
+    if lines and lines[0].strip() == "---":
+        for i in range(1, len(lines)):
+            if lines[i].strip() == "---":
+                return "\n".join(lines[i + 1 :])
+    return text
+
+
+def split_references_section(body: str) -> tuple[str, str] | None:
+    """Split body at the real '## References' heading outside fenced code blocks."""
+    in_fence = False
+    lines = body.splitlines()
+    for i, line in enumerate(lines):
+        if line.lstrip().startswith(("```", "~~~")):
+            in_fence = not in_fence
+            continue
+        if not in_fence and re.match(r"^## +References\s*$", line):
+            return "\n".join(lines[:i]), "\n".join(lines[i + 1 :])
+    return None
+
+
+def has_exact_case_file(base: Path, rel_posix: str) -> bool:
+    current = base.resolve()
+    for part in [p for p in rel_posix.split("/") if p and p != "."]:
+        if part == "..":
+            current = current.parent
+            continue
+        try:
+            if part not in {e.name for e in current.iterdir()}:
+                return False
+        except OSError:
+            return False
+        current = current / part
+    return current.is_file()
+
+
 def main() -> int:
     problems: list[str] = []
     ref_infos: list[dict] = []
@@ -35,29 +72,36 @@ def main() -> int:
         if not skill_md.is_file():
             problems.append(f"{skill_dir.name}: missing SKILL.md")
             continue
-        body = skill_md.read_text(encoding="utf-8")
-        if "## References" not in body:
+        body = strip_frontmatter(skill_md.read_text(encoding="utf-8"))
+        split = split_references_section(body)
+        if split is None:
             problems.append(f"{skill_dir.name}: missing '## References' section")
             continue
-        before_refs, _, refs_section = body.partition("## References")
+        before_refs, refs_section = split
 
         linked = {}
         for text, target in LINK_RE.findall(refs_section):
-            target = target.split("#", 1)[0]
+            target = target.split("#", 1)[0].strip()
             if target.startswith("references/"):
                 linked[target] = (text.strip(), refs_section)
                 if not re.search(re.escape(target) + r"[^\n]*\bRead\b", refs_section):
                     problems.append(f"{skill_dir.name}: link to {target} has no 'Read ...' guidance")
                 if len(text.strip()) < 8:
                     problems.append(f"{skill_dir.name}: link text for {target} is not descriptive")
+                if not has_exact_case_file(skill_dir, target):
+                    problems.append(f"{skill_dir.name}: link target case or path does not exist: {target}")
 
-        if LINK_RE.findall(before_refs):
-            for text, target in LINK_RE.findall(before_refs):
-                if target.startswith("references/"):
-                    problems.append(
-                        f"{skill_dir.name}: reference {target} is mentioned before the References section; "
-                        "the main file should stay usable alone"
-                    )
+        for text, target in LINK_RE.findall(before_refs):
+            if target.strip().startswith("references/"):
+                problems.append(
+                    f"{skill_dir.name}: reference {target} is mentioned before the References section; "
+                    "the main file should stay usable alone"
+                )
+        for bare in re.findall(r"(?<![\w/.-])references/[A-Za-z0-9._-]+\.md", before_refs):
+            problems.append(
+                f"{skill_dir.name}: reference path {bare} is mentioned before the References section; "
+                "the main file should stay usable alone"
+            )
 
         ref_dir = skill_dir / "references"
         files = sorted(ref_dir.glob("*.md")) if ref_dir.is_dir() else []
@@ -80,9 +124,15 @@ def main() -> int:
             if f.name == "SKILL.md":
                 problems.append(f"{rel}: reference must not be named SKILL.md")
             for _, target in LINK_RE.findall(text):
-                target = target.split("#", 1)[0]
-                if target and not target.startswith(("http://", "https://", "mailto:")):
-                    if not (f.parent / target).resolve().is_file():
+                target = target.strip().split("#", 1)[0]
+                if target and not target.lower().startswith(("http://", "https://", "mailto:")):
+                    resolved = (f.parent / target).resolve()
+                    try:
+                        resolved.relative_to(skill_dir.resolve())
+                    except ValueError:
+                        problems.append(f"{rel}: local link escapes skill directory: {target}")
+                        continue
+                    if not resolved.is_file() or not has_exact_case_file(f.parent, target):
                         problems.append(f"{rel}: broken local link: {target}")
             ref_infos.append(
                 {

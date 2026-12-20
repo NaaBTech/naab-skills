@@ -32,7 +32,7 @@ Supply chain risk covers everything that becomes part of your build or runtime:
 ## Secure Builds
 
 - Build from version-controlled source in a controlled CI environment. Do not build release artifacts on personal machines.
-- Pin CI actions and build images by commit or digest, not by mutable tags.
+- Pin CI actions and build images by full commit SHA or digest, not by mutable tags.
 - Protect CI secrets. Use short-lived credentials and least-privilege tokens. Avoid giving pull requests write access to secrets.
 - Require review and branch protection on build configuration and release scripts.
 - Produce build artifacts once and promote the same artifact through environments.
@@ -41,7 +41,7 @@ Supply chain risk covers everything that becomes part of your build or runtime:
 ## Release Integrity
 
 - Sign release artifacts, images, or packages where supported and verify signatures on deploy.
-- Open registries to authenticated or trusted publishers. Use immutable versions.
+- Restrict publishing on registries to authenticated, trusted publishers. Use immutable versions.
 - Publish checksums alongside downloads. Avoid mutable download URLs or unpinned installer scripts.
 - Keep release signing keys in a protected store or managed service, with access limited and audited.
 
@@ -64,7 +64,7 @@ Use diff review on lockfiles and build configuration. Alert on registry and sour
 2. Stop using the affected version; pin to a safe version or apply a patch or virtual patch.
 3. Determine whether the malicious code ran (build logs, network logs, process logs) and what it could reach.
 4. Rotate credentials and secrets that the build or runtime could access.
-5. Rebuild and redeploy artifacts from clean state.
+5. Invalidate potentially poisoned dependency or build caches, verify CI runner integrity, and rebuild and redeploy artifacts from a clean state.
 6. Document impact and add controls to prevent recurrence.
 
 ## Verification Checklist
@@ -72,7 +72,7 @@ Use diff review on lockfiles and build configuration. Alert on registry and sour
 - [ ] Lockfile committed and enforced in CI.
 - [ ] Audit runs in CI with defined failure rules.
 - [ ] SBOM or dependency inventory generated per release.
-- [ ] CI actions and build images pinned.
+- [ ] CI actions and build images pinned by full commit SHA or digest.
 - [ ] Release artifacts built once and promoted.
 - [ ] Signatures and checksums verified on deploy.
 - [ ] Secrets in CI are short-lived and least privilege.

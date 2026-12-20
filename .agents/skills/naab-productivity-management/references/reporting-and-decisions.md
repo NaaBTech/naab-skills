@@ -45,7 +45,7 @@ Read this for status reports, decision logs, and action item tracking.
 - **On track:** expected to meet milestones with current plan.
 - **At risk:** may miss if a risk or issue is not resolved; mitigation exists.
 - **Off track:** expected to miss without intervention.
-- **Blocked:** no progress possible until a decision or action from an outside owner.
+- **Blocked:** no progress possible until an external or upstream dependency, decision, or issue is resolved.
 
 ## Decision Log
 
@@ -107,12 +107,15 @@ After:
 - Send notes within a day: decisions, actions, open questions.
 - Add decisions to the decision log and actions to the action list.
 
-Notes format:
+For facilitation guidance and meeting formats, see `delivery-and-meetings.md` (read directly from the parent Skill's References). Notes format:
 
 ```markdown
 # <Meeting>: <topic> — YYYY-MM-DD
 Attendees:
 Purpose:
+
+## Discussion summary
+- ...
 
 ## Decisions
 - ...
@@ -121,6 +124,9 @@ Purpose:
 - [ ] Action — owner — due date
 
 ## Open questions
+- ...
+
+## Next steps
 - ...
 ```
 
@@ -134,6 +140,8 @@ Purpose:
 ## Verification Checklist
 
 - [ ] Status claims match the task list and counts
+- [ ] Facts are clearly separated from forecasts and estimates
+- [ ] No credentials, private data, or confidential details appear in shared reports
 - [ ] Every action item has an owner and due date
 - [ ] Decisions record the owner, options, and consequences
 - [ ] Open decisions needed from stakeholders are listed with deadlines

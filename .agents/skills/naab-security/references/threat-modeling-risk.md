@@ -54,7 +54,7 @@ Simple scoring works for most teams. Use a consistent scale and explain the rati
 | Medium | Limited data or one account or service affected |
 | Low | Minor disruption or hard-to-exploit issue |
 
-Combine likelihood and impact into a priority (for example high-high = critical, one high and one medium = high). Adjust for exposure and data sensitivity. Accept that scoring is a judgment; record the reason.
+Combine likelihood and impact into a priority (for example high-high = critical, one high and one medium = high, medium-medium = medium, low-low = low). Adjust for exposure and data sensitivity. Accept that scoring is a judgment; record the reason.
 
 ## Mitigation Selection
 
@@ -83,6 +83,12 @@ Combine likelihood and impact into a priority (for example high-high = critical,
 **Threats:** table with path, existing controls, gap, severity.  
 **Actions:** ordered list with owner and verification.  
 **Residual risk and assumptions:** short list.
+
+## Verification
+
+- Confirm every high and critical threat has a concrete attack path, an assigned mitigation, and a test or check proving the mitigation works.
+- Confirm residual risks are explicitly recorded and accepted by the appropriate owner.
+- Confirm the threat model is scheduled for review whenever trust boundaries, data classes, or integrations change.
 
 ## Pitfalls
 

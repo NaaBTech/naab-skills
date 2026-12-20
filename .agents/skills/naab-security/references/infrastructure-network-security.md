@@ -6,7 +6,7 @@ Read this for host hardening, network design, firewalls, SSH, TLS, and security 
 
 ### Access
 
-- Disable password login over SSH when possible. Use keys or short-lived certificates.
+- Disable password login over SSH when possible. Use keys or short-lived certificates. Before applying changes, validate SSH configuration (`sshd -t`), keep an existing session open, and test key login and privilege escalation in a new session to avoid lockout.
 - Set `PermitRootLogin no`. Require non-root users for administration and use privilege escalation with a clear audit trail.
 - Restrict SSH, database, and management ports by source address in the firewall or security group.
 - Use a bastion host, VPN, or access proxy for private networks.
@@ -49,7 +49,7 @@ Read this for host hardening, network design, firewalls, SSH, TLS, and security 
 ### Segmentation
 
 - Separate public, application, and data tiers by network or security group. Allow only required flows between tiers.
-- Deny inbound by default. Allow explicit ports and sources. Review rules on a schedule and remove stale ones.
+- Deny inbound by default. Allow explicit ports and sources (confirm management access rules are active first to avoid lockout). Review rules on a schedule and remove stale ones.
 - Restrict outbound traffic where practical to reduce data-leak and command-and-control paths.
 - Keep management networks separate from workload networks.
 
@@ -62,7 +62,7 @@ Read this for host hardening, network design, firewalls, SSH, TLS, and security 
 
 ### DNS
 
-- Use DNSSEC where supported and registrar locks to prevent domain hijacking.
+- Use DNSSEC where supported to protect against DNS response tampering, and use registrar locks with MFA to prevent domain hijacking.
 - Restrict who can change DNS records; enable audit logs.
 - Split-horizon DNS must not reveal internal details publicly.
 - Monitor for expiring domains and unexpected record changes.
@@ -99,7 +99,8 @@ Avoid denial-of-service, brute-force volume, or destructive tests on production.
 
 - Effective firewall rules and default policy, with source and port scope.
 - Listening ports mapped to owning services.
-- SSH effective configuration showing password login disabled and root login restricted.
+- Remote access (SSH/RDP/WinRM) effective configuration showing strong authentication, restricted sources, and privileged login controls.
+- On Windows Server: SMBv1 disabled, endpoint protection and Windows Update status, and event log forwarding active.
 - Certificate chain, hostname match, protocol version, and expiry date.
 - Patch status and update logs.
 - Log shipping status and alert rules.

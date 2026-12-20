@@ -35,8 +35,8 @@ Before incidents:
 
 Choose the least disruptive effective action:
 
+- **Preserve evidence first:** when feasible without prolonging active harm, capture volatile state (running processes, active connections, memory if relevant), snapshot disks, and copy logs and relevant configuration before disruptive actions.
 - **Short-term:** isolate the host or account (network block, disable account, revoke tokens, block attacker address), rotate exposed credentials, disable compromised API keys.
-- **Preserve evidence:** snapshot disk or capture logs and relevant configuration first when possible.
 - **Long-term:** apply temporary fixes to keep the service operating safely while the full fix is prepared.
 
 Record every containment action, who ran it, and when.
@@ -50,7 +50,7 @@ Record every containment action, who ran it, and when.
 
 ### 5. Recovery
 
-- Restore from a known good backup or rebuild from trusted images.
+- Restore from a known good backup (verified to predate the compromise window) or rebuild from trusted images.
 - Monitor closely after return. Use extra logging and alerts for the affected systems.
 - Verify services and data integrity against expected state.
 - Return in stages if exposure is high.
@@ -63,7 +63,7 @@ Hold a blameless review within a reasonable time:
 - What worked, what failed, how long each phase took.
 - Root cause and contributing factors.
 - Actions with owners and dates: prevention, detection, response improvements.
-- Update this reference, runbooks, and monitoring from lessons learned.
+- Update incident response procedures, runbooks, and monitoring from lessons learned.
 
 ## Evidence Handling
 

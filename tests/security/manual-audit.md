@@ -17,7 +17,7 @@ Date: 2026-12-20. Auditor: Freebuff coding agent in the same session that wrote 
 
 1. Read the tool source line by line and check all file operations, path handling, and subprocess/network use.
 2. Read every Skill and reference for instruction safety, conflicting guidance, secrets, dangerous commands, and external links. Spot-read every reference file; automated checks covered all 39 files.
-3. Ran `tests/security/run_security_checks.py` (61 files: Skills, tools, docs, root docs) and `tests/validation/check_links.py`.
+3. Ran `tests/security/run_security_checks.py` (83 files: Skills, `tools/`, `docs/`, `tests/`, root docs) and `tests/validation/check_links.py`.
 4. Listed all 19 unique external URLs in root docs, `docs/*.md`, and `CHANGELOG.md`. They point to official specifications, vendor documentation, official repositories, `semver.org`, the project's release URL, or the CC BY 4.0 license link in `LICENSE`. No links were found in canonical Skill content.
 5. Checked that no Skill directory contains scripts, executables, or symlinks: 0 non-Markdown files, 0 symlinks.
 6. Checked the export workflow for overwrite protection, path validation, and canonical-content preservation.
@@ -32,7 +32,7 @@ Date: 2026-12-20. Auditor: Freebuff coding agent in the same session that wrote 
 | MA-03 | Medium | Skill content | `naab-data-automation` lacked an explicit safety procedure for suspected data corruption. | **Fixed.** Added a workflow section: stop writes, preserve evidence, scope with read-only queries, restore or review repair on a copy, verify. |
 | MA-04 | Info | Automated scanner scope | Scanner covered Skills and tooling only; docs were not scanned. | **Fixed.** Scanner now covers `docs/` and root docs, plus an allow-list for documentation link hosts. |
 | MA-05 | Info | Policy docs | `docs/QUALITY-ASSURANCE.md`, `docs/SECURITY-POLICY.md`, and `SECURITY.md` contain the literal phrase for prompt-injection patterns and "exfiltration" while describing what to forbid. | **Reviewed, not a vulnerability.** Scanner applies prompt-injection patterns to instruction content (Skills/tools) only; these are descriptive policy text. |
-| MA-06 | Info | Export safety (resolved earlier) | Tool source contained `http://` scheme strings and triggered the URL scan. | **Fixed in v0.1.0.** Replaced with scheme prefixes (`http:`, `https:`, `mailto:`). |
+| MA-06 | Info | Export safety (resolved earlier) | Tool source contained `http://` scheme strings and triggered the URL scan. | **Fixed in v0.1.0.** Replaced with scheme prefixes (`http:`, `https:`, `mailto:`, later extended with `ftp:`, `file:`). |
 | MA-07 | Info | File placement (resolved earlier) | `ai-agent-security.md` was briefly in the wrong Skill folder during v0.1.0 creation. | **Fixed in v0.1.0.** Moved to `naab-security/references/` and validated. |
 | MA-08 | High (process) | Licensing | No license is selected. Until one is chosen, third parties have no granted right to copy, modify, or redistribute the project. | **Resolved.** Owner approved a split license: Apache-2.0 for software and executable tooling, CC BY 4.0 for Skills and documentation. Full texts are in `LICENSES/`; scope mapping is in `LICENSE`. |
 | MA-09 | Info | Compatibility claims | Compatibility is documentation-based; no runtime testing was possible on this machine (no agent CLIs installed). | **Open — documented.** `runtime-results.md` records all platforms as Not Tested / Blocked. No "Tested" claim exists. |
@@ -55,13 +55,13 @@ No critical findings remain open. MA-08 and MA-09 are project-process items, not
 
 ### Tool: `tools/naab-skills.py`
 
-- Imports: `argparse`, `hashlib`, `re`, `shutil`, `sys`, `zipfile`, `pathlib`. No network libraries, no subprocess, no `eval`/`exec`.
+- Imports: `argparse`, `hashlib`, `os`, `re`, `shutil`, `sys`, `tempfile`, `zipfile`, `pathlib`. No network libraries, no subprocess, no `eval`/`exec`.
 - Validation runs before every export and package. Export copies byte for byte and never edits canonical files.
 - Existing differing destination files cause an error unless `--force` is supplied. Identical files are left unchanged.
 - Link checking in validation rejects relative links that escape the Skill folder.
 - Validation enforces the canonical layout, `naab-` prefix, required section order, reference names, and rejects symlinks and hidden/unexpected entries.
-- Copy export refuses a symlinked destination. `--force` deletion uses `shutil.rmtree`/`unlink` only on the destination Skill folder chosen by the user; this is the documented overwrite behavior.
-- Packaging creates ZIPs with the Skill folder as root, using validated Skill names.
+- Copy export refuses a symlinked/junction destination or any target overlapping `.agents/skills/`. `--force` deletion uses `shutil.rmtree`/`unlink` only on the destination Skill folder chosen by the user; this is the documented overwrite behavior.
+- Packaging builds reproducible ZIPs atomically via a temporary file and `os.replace()`, refuses symlink/overlapping output paths, and keeps the Skill folder as ZIP root.
 - No hidden characters or undocumented behavior found.
 
 ### Tests
@@ -71,7 +71,7 @@ No critical findings remain open. MA-08 and MA-09 are project-process items, not
 
 ### Installation instructions and distribution
 
-- Installation steps copy or export Skill folders; no `curl | sh` style remote execution.
+- Installation steps copy or export Skill folders; no download-and-execute (pipe-to-shell) commands.
 - Exports are git-ignored and never hand-edited.
 - Claude.ai ZIP flow requires one Skill folder per ZIP and no secrets in content.
 - Marketplace publishing is out of scope.

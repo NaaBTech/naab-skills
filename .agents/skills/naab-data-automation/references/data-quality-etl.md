@@ -50,7 +50,7 @@ Keep raw data so you can reprocess after fixing a transformation bug.
 Choose based on data size and source:
 
 - **Full replace by partition:** delete and reload a day or key range inside one transaction, or atomically swap partitions.
-- **Upsert by key:** insert or update rows by stable ID with a modified timestamp.
+- **Upsert by key:** insert or update rows by stable ID with a modified timestamp, and only overwrite when the incoming timestamp is newer (unless full replay is intended).
 - **Append with deduplication key:** append immutable events; deduplicate downstream by event ID.
 - **Watermark incremental load:** track the last processed timestamp or sequence; handle late-arriving data with a lookback window or separate repair job.
 
@@ -83,7 +83,8 @@ On failure: stop, keep raw input, write a clear error with sample failing rows (
 
 - [ ] Schema contract validated at input and output
 - [ ] Duplicate, null, range, and referential checks implemented
-- [ ] Job is idempotent and safe to re-run
-- [ ] Failure stops publish and reports sample rows without secrets
+- [ ] Job re-run on sample data to confirm idempotency (no duplicates or stale overwrites)
+- [ ] Failure handling tested with bad input: stops publish and reports sample rows without secrets
+- [ ] Totals reconciled against source data
 - [ ] Raw data retained for reprocessing
 - [ ] Backfill procedure documented and bounded

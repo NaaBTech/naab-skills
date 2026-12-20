@@ -102,3 +102,5 @@ Prefer reading system state with standard tools before changing anything.
 - Configuration test mode output before reload.
 - Logs show no new errors after the change.
 - Disk, memory, and load remain normal.
+- On Windows, pending reboot state is cleared; remote access and firewall rules still allow authorized access.
+- Backups have a verified restore test where data or configuration changed.

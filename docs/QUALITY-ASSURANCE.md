@@ -7,9 +7,9 @@ A Skill is complete only when structure, activation data, behavior, security, an
 
 ## 1. Structural Validation (Automated)
 
-Tools: `python tools/naab-skills.py validate` and `python tests/validation/run_validation.py`
+Tools: `python tools/naab-skills.py validate`, `python tests/validation/run_validation.py`, and `python tests/validation/check_tool.py`
 
-Checks: strict folder layout (`SKILL.md` plus direct lowercase kebab-case `references/*.md` files only), YAML frontmatter (only `name` and `description`), naming rules including the `naab-` prefix, directory/name match, description quality and length, required sections present once and in standard order, body size limits (under 24,000 bytes, 500 lines), relative links stay inside the Skill folder, every reference is linked, no nested `SKILL.md`, no duplicate names, no symbolic links or hidden/unexpected entries in Skill folders or the skills root, and the expected inventory of 9 Skills with at least 3 references each.
+Checks: strict folder layout (`SKILL.md` plus direct lowercase kebab-case `references/*.md` files only), YAML frontmatter (only `name` and `description`, with quoted-string unescaping), naming rules including the `naab-` prefix, directory/name match, description quality and length, required sections present once and in standard order (including duplicate detection when another section is missing), body size limits (under 24,000 bytes, 500 lines), relative links stay inside the Skill folder with forward slashes and exact case matching, no external URLs, every reference is linked, no nested `SKILL.md`, no duplicate names, no symbolic links/junctions or hidden/unexpected entries in Skill folders or the skills root, safe non-overlapping export/package targets, reproducible atomic ZIP builds, and the expected inventory of 9 Skills with at least 3 references each.
 
 ## 2. Reference Integrity (Automated)
 
@@ -21,7 +21,7 @@ Checks all 39 references: existence, link from parent `SKILL.md`, descriptive li
 
 Tool: `python tests/validation/check_links.py`
 
-Checks local links in `README.md`, `CATALOG.md`, `CONTRIBUTING.md`, `CHANGELOG.md`, `SECURITY.md`, `LICENSE`, and `docs/*.md`. Also confirms canonical Skills contain no external URLs.
+Checks local links in `README.md`, `CATALOG.md`, `CONTRIBUTING.md`, `CHANGELOG.md`, `SECURITY.md`, `LICENSE`, `docs/*.md`, and `tests/**/*.md`. Also confirms canonical Skills contain no external URLs (case-insensitive, including `ftp://`, `file://`, and protocol-relative links).
 
 ## 4. Activation Testing
 
@@ -46,14 +46,14 @@ Phase 2 results:
 
 Tools: `python tests/security/run_security_checks.py`; report: `tests/security/manual-audit.md`.
 
-Automated scan (61 files: Skills, tools, docs, root docs):
+Automated scan (83 files: Skills, `tools/`, `docs/`, `tests/`, and root docs):
 
-- Credential and private-key patterns.
-- Dangerous command patterns.
-- Prompt-injection markers in Skill and tool content.
-- Hidden Unicode characters.
-- External URLs in Skills and allow-listed hosts in docs.
-- Unexpected files or hidden paths in the canonical layout (only `SKILL.md` and direct `references/*.md` files allowed).
+- Credential and private-key patterns (including `api_key`, `client_secret`, and `auth_token`).
+- Dangerous command patterns (including `rm -rf /` flag/wildcard variants).
+- Prompt-injection markers in Skill and tool content (scanner regex definitions exempt).
+- Hidden Unicode characters (including Trojan Source bidirectional override/isolate controls).
+- External URLs in Skills and tooling; documentation and test-record URLs parsed structurally and restricted to allow-listed hosts without userinfo.
+- Unexpected files, symbolic links (including broken links), or hidden paths in the canonical layout (only `SKILL.md` and direct `references/*.md` files allowed).
 - Oversized files.
 
 Manual audit findings: symlink handling in the validator (fixed), Cline/Continue compatibility misclassification (fixed), missing corruption-recovery guidance in `naab-data-automation` (fixed), documentation scan coverage (improved), license pending (resolved by the split license in `LICENSE`), runtime claims (documented as not tested). No critical code or content vulnerability was found. Automated checks cannot replace manual review; their limits are listed in the audit.
@@ -75,15 +75,16 @@ Commands run on 2026-12-20 with the recorded results:
 |---|---|---|
 | Structural validation | `python tools/naab-skills.py validate` | Passed: 9 skills, 39 references, 0 problems |
 | Validation inventory | `python tests/validation/run_validation.py` | Passed |
+| Tool regression & safety | `python tests/validation/check_tool.py` | Passed |
 | Reference integrity | `python tests/validation/check_references.py` | Passed: 39 references, 0 duplicates |
 | Doc link check | `python tests/validation/check_links.py` | Passed: 25 local links, no URLs in Skills |
 | Activation data | `python tests/activation/check_activation.py` | Passed: 45 positive, 27 negative prompts (data check only) |
 | Behavioral structure | `python tests/behavior/check_behavior_cases.py` | Passed: 90 scenarios |
 | Behavioral model evaluation | Manual; see `tests/behavior/behavioral-results.md` | Partially Passed: 27 of 90 evaluated; 1 gap fixed |
-| Security scan | `python tests/security/run_security_checks.py` | Passed: 61 files |
+| Security scan | `python tests/security/run_security_checks.py` | Passed: 83 files |
 | Manual security audit | `tests/security/manual-audit.md` | Completed; licensing resolved (split Apache-2.0 / CC BY 4.0); runtime testing remains Not Tested |
-| Compatibility and export | `python tests/compatibility/check_compatibility.py` | Passed (static) |
-| REUSE compliance | `reuse lint` (REUSE 6.3.0) | Passed: 82 files, 0 missing copyright or license information |
+| Compatibility and export | `python tests/compatibility/check_compatibility.py` | Passed (static): 14 platforms documented, 90 export/package checks |
+| REUSE compliance | `reuse lint` (REUSE 6.3.0, prior run) | Passed previously on 82 files; not re-run after latest edits (`reuse` CLI not installed) |
 | Runtime platform tests | `tests/compatibility/runtime-results.md` | Not Tested (no agent runtime installed) |
 
 REUSE compliance note: `reuse lint` (REUSE 6.3.0, run in a temporary Python environment) verifies file-level metadata against REUSE Specification 3.3. It confirms that project files have copyright and license information and that license texts are in `LICENSES/`. It does not verify legal ownership or the origin of content; those points need owner review.

@@ -10,8 +10,8 @@ Read this for Docker and Kubernetes practices, image management, and cloud resou
 - Use multi-stage builds to keep compilers and build tools out of the final image.
 - Combine related package install and cache cleanup in one layer. Order layers so dependency changes rebuild less often.
 - Create and use a non-root user. Set explicit user in the image.
-- Use a clear `ENTRYPOINT` and default `CMD` that handle signals correctly so the app stops gracefully.
-- Add a `HEALTHCHECK` or health endpoint for the orchestrator.
+- Use a clear `ENTRYPOINT` and default `CMD` in exec form (JSON array) or with an init process so PID 1 receives signals and stops gracefully.
+- Add a `HEALTHCHECK` or health endpoint for the orchestrator (note that Kubernetes ignores Dockerfile `HEALTHCHECK` and uses `livenessProbe`, `readinessProbe`, and `startupProbe`).
 - Do not copy repository secrets or environment files into the image. Use runtime injection.
 - Add a `.dockerignore` to exclude source control, build output, and local secrets.
 
@@ -34,7 +34,7 @@ Read this for Docker and Kubernetes practices, image management, and cloud resou
 
 - Organize with namespaces per environment or team and apply quotas.
 - Define resource requests and limits, liveness and readiness probes, and pod disruption budgets for critical services.
-- Use ConfigMaps for non-secret settings and Secret objects or an external secret manager for credentials.
+- Use ConfigMaps for non-secret settings and Secret objects (with encryption at rest enabled) or an external secret manager for credentials. Note that Kubernetes `Secret` objects are only base64-encoded by default.
 - Apply network policies with default deny and explicit allowed flows.
 - Apply least-privilege role-based access control. Avoid cluster-admin for workloads.
 - Use rolling updates with health probes, and keep previous revisions for rollback.
@@ -61,7 +61,7 @@ Read this for Docker and Kubernetes practices, image management, and cloud resou
 
 - Manage resources with versioned code and review changes like application code.
 - Inspect the plan before applying. Watch for deletions, replacements, public access, and broad permissions.
-- Keep state encrypted and access-controlled. Lock state during apply.
+- Keep state encrypted and access-controlled (for state-file IaC tools). Lock state during apply.
 - Tag resources by owner, environment, and cost center.
 
 ## Deployment Patterns
@@ -79,4 +79,5 @@ Read this for Docker and Kubernetes practices, image management, and cloud resou
 - [ ] Logs and metrics arrive from the new version
 - [ ] Rollback path is known and tested
 - [ ] Cloud resource plan reviewed with no unexpected deletions
-- [ ] Access uses least privilege and no static workload keys
+- [ ] Access uses least privilege, network policies/RBAC restrict traffic, and no static workload keys exist
+- [ ] Database migrations remain backward compatible with rollback

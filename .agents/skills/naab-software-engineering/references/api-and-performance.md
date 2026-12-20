@@ -13,7 +13,7 @@ Read this for API design and integration, database schema and migrations, and pe
 
 ### Requests and responses
 
-- Validate all input: required fields, types, ranges, enums, and unknown fields.
+- Validate all input: required fields, types, ranges, enums, and reject (or explicitly handle) unknown fields.
 - Use explicit response fields instead of leaking database rows directly.
 - Paginate list endpoints with a stable sort and cursor or page parameters. Set maximum page sizes.
 - Provide idempotency keys for create or payment style operations that may be retried.
@@ -24,7 +24,7 @@ Read this for API design and integration, database schema and migrations, and pe
 
 - Authenticate and authorize at the boundary and on each object.
 - Enforce timeouts on incoming requests and outbound calls.
-- Retry only safe, idempotent outbound calls with backoff and a limit.
+- Retry only idempotent outbound calls (or those guarded by an idempotency key) with backoff, jitter, and a limit.
 - Use transactions or compensating actions for multi-step writes.
 - Validate webhook signatures and process idempotently.
 - Keep handlers thin; put rules in testable functions or services.
@@ -48,7 +48,7 @@ Read this for API design and integration, database schema and migrations, and pe
 ### Migrations
 
 - Keep migrations small, versioned, and reviewed.
-- Use expand-and-contract for zero-downtime changes: add new column or table, deploy code writing both, backfill, switch reads, remove old structure later.
+- Use expand-and-contract for zero-downtime changes: add new column or table, deploy code writing both, backfill, switch reads, stop writing to the old structure, and remove the old structure later.
 - Test migrations on production-shaped data for lock time and duration.
 - Avoid destructive changes without backup and explicit approval. Provide rollback or forward fix steps.
 
@@ -95,9 +95,9 @@ Avoid `SELECT *`, functions on indexed columns in filters where they prevent ind
 - Bound every queue and worker pool. Apply backpressure instead of unbounded growth.
 - Make background work idempotent and observable.
 
-### Verification
+## Verification
 
-- Measure before and after with the same workload. Report the numbers and any variance.
-- Re-run functional tests to confirm correctness.
-- Check memory and CPU under load, not only single-request latency.
+- For API changes: test backward compatibility with existing callers, validation errors, authorization boundaries, and idempotent retries.
+- For database changes: test migrations on production-shaped data and verify rollback or forward-fix steps.
+- For performance work: measure before and after with the same workload, check memory and CPU under load, and re-run functional tests.
 - Document trade-offs and new operational requirements such as cache invalidation or extra jobs.

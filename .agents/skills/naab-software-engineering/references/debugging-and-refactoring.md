@@ -9,7 +9,7 @@ Read this for difficult defects, legacy code analysis, or large refactors.
 - Capture exact steps, input, environment, version, and frequency.
 - Reduce to the smallest failing example.
 - Record the exact error message, stack trace, and logs.
-- Confirm the reproduction is stable before changing code.
+- Confirm the reproduction is stable before changing code (or add targeted diagnostics if the issue is intermittent).
 
 ### 2. Gather evidence
 
@@ -89,7 +89,7 @@ Prefer incremental refactoring. A rewrite is justified only when the current des
 
 - [ ] Original reproduction no longer fails.
 - [ ] Regression test added and passing.
-- [ ] Related tests pass.
+- [ ] Build, type checks, linters, and related tests pass.
 - [ ] No debug output or temporary files left.
 - [ ] Behavior preserved in refactoring, or behavior change is isolated and tested.
 - [ ] Diff contains only intended changes.

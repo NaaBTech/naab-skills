@@ -38,7 +38,7 @@ Rules apply to copies: backups, logs, analytics, test data, caches, and exports 
 ### Logging and monitoring
 
 - Never log passwords, tokens, private keys, full card numbers, or government IDs.
-- Mask or hash identifiers such as email addresses, phone numbers, and user IDs where possible.
+- Mask or use a keyed hash (HMAC) or salted hash for identifiers such as email addresses, phone numbers, and user IDs where possible (plain unsalted hashes of low-entropy values can be reversed; treat hashed identifiers as pseudonymous, not anonymous).
 - Prefer structured logs with an allow-list of fields rather than dumping full request or response bodies.
 - Set log retention limits. Restrict who can read logs.
 - Redact data in error messages and crash reports.
@@ -86,6 +86,14 @@ Rules apply to copies: backups, logs, analytics, test data, caches, and exports 
 - Sending identifiers to third-party analytics without review.
 - Treating hashed identifiers as anonymous when they can be linked back.
 - Forgetting backups, search indexes, and caches during deletion.
+
+## Verification
+
+- Inspect sample logs, error responses, and telemetry payloads to confirm no secrets, tokens, or unredacted personal data appear.
+- Test access controls with an unauthorized and a restricted role against sensitive records and exports.
+- Confirm encryption at rest and in transit is enabled on data stores and backups.
+- Check outbound analytics or third-party integrations for unintended personal identifiers.
+- Verify retention and deletion rules on a test record across primary storage, caches, indexes, and exports.
 
 ## Boundaries
 

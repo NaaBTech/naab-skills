@@ -68,13 +68,20 @@ Prefer a single agent with well-designed tools over multiple agents unless paral
 - Set a maximum number of reasoning or tool iterations.
 - Detect repeated identical calls or no progress and stop.
 - Set per-run token, time, and cost budgets.
-- Require confirmation for writes, sends, deletions, payments, and production changes.
+- Require confirmation for writes, sends, deletions, payments, data uploads, and production changes.
 - Provide a safe stop path: report what was done, what failed, and what remains.
 
 ## Observability
 
-Record for each step: timestamp, step number, model and prompt version, input summary, tool name and arguments (secrets redacted), result summary, token use, and latency. Keep trace IDs so a user report can be matched to a run.
+Record for each step: timestamp, step number, model and prompt version, input summary, tool name and arguments (secrets and personal data redacted), result summary, error (if any), token use, and latency. Keep trace IDs so a user report can be matched to a run.
 
 ## Platform-Agnostic Design
 
 Do not assume a specific agent runtime, tool name, or file system. Describe capabilities ("read a file", "call an HTTP API") and map them to available tools. When writing Agent Skills, follow progressive disclosure and keep the main instructions usable without references.
+
+## Verification
+
+- Confirm loop limits, timeouts, and token/cost budgets trigger a safe stop with partial status.
+- Confirm sensitive actions require explicit approval in code, not only in prompts.
+- Inspect traces/logs to verify errors are recorded and secrets and personal data are redacted.
+- Check that tool and Skill descriptions stay platform-agnostic.

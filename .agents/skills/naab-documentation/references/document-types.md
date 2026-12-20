@@ -7,7 +7,7 @@ Read this when starting a new document and you need a proven structure.
 ```markdown
 # Project Name
 
-One-sentence description of what it does and who it is for.
+One-sentence description of what it does and who it is for. Applies to `<version>`.
 
 ## Features
 - ...
@@ -24,6 +24,7 @@ Minimal working example with expected output.
 
 ## Configuration
 | Option | Default | Description |
+|---|---|---|
 
 ## Usage
 Common tasks with examples.
@@ -42,13 +43,15 @@ Keep the README short. Link to deeper documents.
 ```markdown
 # Installation
 
+**Applies to:** `<version>`
+
 ## Prerequisites
 - Supported OS and versions
 - Required tools and permissions
 
 ## Steps
 1. Exact command or action
-2. Expected result
+   - Expected result: ...
 
 ## Verify the Installation
 Command and expected output.
@@ -91,7 +94,7 @@ Links to next steps or reference.
 ```markdown
 # ADR-NNN: <Decision title>
 
-- Status: proposed | accepted | superseded by ADR-XXX
+- Status: proposed | accepted | superseded by ADR-NNN
 - Date: YYYY-MM-DD
 - Owner: <name or team>
 
@@ -109,6 +112,9 @@ What was decided and the main reasons.
 - Positive:
 - Negative:
 - Follow-up work:
+
+## References
+- ...
 ```
 
 ## Changelog Entry Template
@@ -168,6 +174,7 @@ One paragraph answer.
 Steps, concept, or explanation.
 
 ## Related Articles
+- ...
 ```
 
 ## Choosing the Right Type
@@ -180,3 +187,10 @@ Steps, concept, or explanation.
 - A changelog records all notable changes; release notes highlight what matters now.
 
 Do not turn a README into a full manual. Do not put decision history inside an API reference. Keep each type focused and link between them.
+
+## Verification Checklist
+
+- [ ] Document type matches the reader's task and audience.
+- [ ] Template placeholders are replaced with verified details (no leftovers).
+- [ ] Version, owner, and review date are populated for volatile documents.
+- [ ] Links resolve and secrets are replaced with placeholders.

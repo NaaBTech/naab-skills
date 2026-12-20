@@ -36,6 +36,7 @@ Reviewers check:
 
 - [ ] `python tools/naab-skills.py validate` passes.
 - [ ] `python tests/validation/run_validation.py` passes.
+- [ ] `python tests/validation/check_tool.py` passes.
 - [ ] `python tests/validation/check_references.py` passes.
 - [ ] `python tests/validation/check_links.py` passes.
 - [ ] `python tests/activation/check_activation.py` passes.

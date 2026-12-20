@@ -13,7 +13,7 @@ Read this for test automation design, CI integration, flaky test handling, and p
 
 ### Isolation
 
-- Replace external services with test doubles only at the boundary. Prefer real databases or in-memory equivalents that match real behavior for queries.
+- Replace external services with test doubles only at the boundary. Prefer real databases or faithful containers for query tests (in-memory stand-ins may differ on SQL dialect, locking, and migrations).
 - Control time with an injectable clock. Control randomness with a fixed seed.
 - Avoid depending on test execution order. Run in random order periodically to detect coupling.
 - Wait for conditions, not fixed sleeps. Use polling with a timeout.
@@ -46,7 +46,7 @@ Do not retry tests to hide flakiness. Quarantine with an owner and fix or remove
 - Run integration tests on pull requests or merges depending on runtime cost.
 - Run end-to-end and full regression before release or on a schedule.
 - Parallelize test suites by shard or module. Keep ordering deterministic where shared resources exist.
-- Cache dependencies by lockfile hash, never test results.
+- Pin test tool versions and cache dependencies by lockfile hash; never cache test results blindly across changed inputs or environments (only via strict content-addressed input hashing if supported).
 - Publish reports and artifacts (logs, screenshots, coverage) for failed runs.
 - Fail the pipeline on test failures; do not allow silent skips.
 
@@ -90,16 +90,16 @@ Set targets explicitly with the requester, for example:
 
 - p95 latency under 300 ms for a read endpoint at target traffic.
 - Error rate under 0.1% during steady state.
-- No memory growth over a one-hour soak at normal load.
+- No unbounded or sustained upward memory growth after warm-up over a one-hour soak at normal load.
 - Database connection pool stays below 80% during peak.
 
 These are illustrative; real targets depend on the product requirements.
 
 ## Verification Checklist
 
-- [ ] Tests run reliably in CI and locally
+- [ ] Tests run reliably in CI, locally, and in random order where supported
 - [ ] No fixed sleeps in new tests
 - [ ] New tests fail when the behavior is broken
-- [ ] Performance test environment and workload documented
+- [ ] Performance test environment, workload, and production-capacity limitations documented
 - [ ] Baseline and result recorded with percentiles and error rate
-- [ ] Flaky tests tracked with owner and deadline
+- [ ] Untested paths disclosed; flaky tests tracked with owner and deadline

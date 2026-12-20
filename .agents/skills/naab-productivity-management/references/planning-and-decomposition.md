@@ -66,8 +66,8 @@ For multi-phase work:
 
 ## Critical Path
 
-- Build the dependency graph of tasks.
-- Find the longest chain to completion; this is the critical path.
+- Build the dependency graph of tasks and check for cycles.
+- Find the longest chain of dependent tasks by duration; this is the critical path.
 - Shorten or add buffer for high-risk items on the critical path first.
 - Tasks outside the critical path have slack; do not over-optimize them at the cost of the critical path.
 
@@ -78,11 +78,11 @@ For multi-phase work:
 - Include review, support, and coordination overhead.
 - If demand exceeds capacity, make the trade-off explicit: reduce scope, extend time, add capacity, or accept lower quality. Present options to the owner.
 
-## Plan Review Questions
+## Verification Checklist
 
-- Is the goal measurable and are boundaries clear?
-- Does every task have an owner, output, and done criterion?
-- Are reviews, tests, rollout, and communication included?
-- Are the riskiest and unknown items scheduled early?
-- Is the critical path realistic with buffer?
-- Are assumptions and exclusions stated?
+- [ ] Goal is measurable, milestones have objective exit criteria, and boundaries/exclusions are stated.
+- [ ] Every task has an owner (or is explicitly marked unassigned), output, and done criterion.
+- [ ] Dependencies have no cycles and include reviews, tests, rollout, and communication.
+- [ ] Dates and capacity assumptions are consistent; riskiest unknowns are scheduled early.
+- [ ] Risks have owners and responses; critical path includes buffer.
+- [ ] Open questions and decisions needed list an owner and date.

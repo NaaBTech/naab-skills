@@ -8,7 +8,7 @@ Read this when reviewing application code, designing APIs, or fixing authenticat
 
 - Validate input at the boundary with allow-lists: type, length, range, format, and allowed values.
 - Reject unknown or extra fields in JSON and form payloads.
-- Encode output for its exact context: HTML body, HTML attribute, URL, JavaScript, CSS, and SQL.
+- Encode output for its exact context: HTML body, HTML attribute, URL, JavaScript, and CSS (parameterize SQL instead of encoding).
 - Use framework auto-escaping. Do not disable it with raw output helpers unless content is sanitized with a maintained library.
 - Never pass raw input to shell commands, dynamic code evaluation, file paths, redirects, or template strings.
 - Normalize and canonicalize paths before checking that they stay inside an allowed directory.
@@ -36,7 +36,7 @@ Common failures: checking only the UI, trusting a client-sent role or user ID, m
 - Store passwords with a current adaptive hash (Argon2id or bcrypt with a safe cost) and per-password salt. Rehash on login when parameters change.
 - Enforce password or passkey policy that resists guessing without harming usability. Block common passwords.
 - Use multi-factor authentication for admin and sensitive accounts.
-- Sessions: random high-entropy IDs, secure cookie attributes (HttpOnly, Secure, SameSite), short idle and absolute timeouts, rotation after login and privilege change, invalidation on logout.
+- Sessions: random high-entropy IDs, secure cookie attributes (HttpOnly, Secure, SameSite), CSRF protections (anti-CSRF tokens or Origin/Referer checks) for cookie-authenticated state-changing requests, short idle and absolute timeouts, rotation after login and privilege change, invalidation on logout.
 - Reset and recovery flows: single-use expiring tokens, no account enumeration, notify the user of changes.
 
 ### API protections
@@ -53,23 +53,23 @@ Common failures: checking only the UI, trusting a client-sent role or user ID, m
 - Content-Security-Policy to limit script and resource sources.
 - Strict-Transport-Security on HTTPS sites.
 - X-Content-Type-Options: nosniff.
-- Frame embedding controls (frame-ancestors) to reduce clickjacking.
+- Frame embedding controls using Content-Security-Policy `frame-ancestors` (and `X-Frame-Options` for legacy clients) to reduce clickjacking.
 - Referrer-Policy set to a conservative value.
 
 ## OWASP-Aligned Review Areas
 
-Use the current OWASP Top 10 and ASVS as the primary reference. A practical review list:
+Use the current OWASP Top 10 edition and ASVS as the primary reference (verify current category numbering against the official publication). Practical review areas:
 
-1. Access control failures, including missing checks and privilege escalation.
-2. Cryptographic failures: weak algorithms, plaintext sensitive data, bad key handling.
+1. Access control failures, including missing checks, privilege escalation, and server-side request forgery (SSRF).
+2. Cryptographic failures: weak algorithms, plaintext sensitive data, and bad key handling.
 3. Injection: SQL, command, template, LDAP, log, and expression injection.
-4. Insecure design: missing threat model, missing limits, unsafe business logic.
-5. Security misconfiguration: defaults, debug mode, exposed admin tools, verbose errors.
-6. Outdated or vulnerable components.
+4. Insecure design: missing threat model, missing limits, and unsafe business logic.
+5. Security misconfiguration: defaults, debug mode, exposed admin tools, and verbose errors.
+6. Software supply chain and vulnerable components: outdated dependencies, unverified builds, and compromised packages.
 7. Authentication and session failures.
-8. Software and data integrity failures: unsigned updates, untrusted deserialization.
-9. Logging and monitoring failures.
-10. Server-side request forgery: validate outbound URLs and block internal address ranges.
+8. Software and data integrity failures: unsigned updates and untrusted deserialization.
+9. Logging, alerting, and monitoring failures.
+10. Mishandling of exceptional conditions: failing open, swallowed errors, or unsafe error recovery.
 
 ## Review Procedure
 
@@ -83,7 +83,7 @@ Use the current OWASP Top 10 and ASVS as the primary reference. A practical revi
 ## Verification Examples
 
 - Send the same request as another user and confirm access is denied.
-- Send an extra or unknown field and confirm it is rejected or ignored safely.
+- Send an extra or unknown field and confirm it is rejected (unless the API contract explicitly specifies ignoring it safely).
 - Send an input with quote, script, and control characters and confirm correct storage and display.
 - Call an endpoint without a token, with an expired token, and with the wrong role; all must fail closed.
 - Inspect response headers and error bodies for leaks.

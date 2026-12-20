@@ -18,7 +18,7 @@ DOC_FILES = [
     REPO_ROOT / "CHANGELOG.md",
     REPO_ROOT / "SECURITY.md",
     REPO_ROOT / "LICENSE",
-] + sorted((REPO_ROOT / "docs").glob("*.md"))
+] + sorted((REPO_ROOT / "docs").glob("*.md")) + sorted((REPO_ROOT / "tests").rglob("*.md"))
 
 
 def main() -> int:
@@ -31,7 +31,7 @@ def main() -> int:
         text = path.read_text(encoding="utf-8")
         for _, target in LINK_RE.findall(text):
             target = target.strip().split("#", 1)[0]
-            if not target or target.startswith(("http://", "https://", "mailto:")):
+            if not target or target.lower().startswith(("http://", "https://", "mailto:")):
                 continue
             checked += 1
             resolved = (path.parent / target).resolve()
@@ -42,14 +42,19 @@ def main() -> int:
             except ValueError:
                 problems.append(f"{path.relative_to(REPO_ROOT).as_posix()}: link escapes repository: {target}")
 
-    # Canonical Skills must not contain external URLs.
+    # Canonical Skills must not contain external URLs or non-portable scheme links.
     for skill_file in sorted((REPO_ROOT / ".agents" / "skills").rglob("*.md")):
         text = skill_file.read_text(encoding="utf-8")
         for i, line in enumerate(text.splitlines(), 1):
-            if re.search(r"https?://", line):
+            if re.search(r"(?:https?|ftp|file)://", line, re.IGNORECASE):
                 problems.append(
                     f"{skill_file.relative_to(REPO_ROOT).as_posix()}:{i}: external URL in canonical Skill content"
                 )
+            for _, target in LINK_RE.findall(line):
+                if target.strip().startswith("//"):
+                    problems.append(
+                        f"{skill_file.relative_to(REPO_ROOT).as_posix()}:{i}: protocol-relative link in canonical Skill content"
+                    )
 
     if problems:
         print(f"FAIL: {len(problems)} link problem(s)")

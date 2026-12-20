@@ -33,7 +33,7 @@ Use for running totals, rankings, previous or next row, and deduplication:
 
 ```sql
 SELECT id, customer_id, amount,
-       ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY created_at DESC) AS rn
+       ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY created_at DESC, id DESC) AS rn
 FROM orders;
 ```
 
@@ -59,22 +59,23 @@ SELECT customer_id, total FROM paid WHERE total > 100;
 
 1. Preview with the same `WHERE` clause: `SELECT COUNT(*)` and a sample of rows.
 2. Confirm the target environment and authorization with the user.
-3. For large or risky changes, run inside a transaction, check affected row count, then commit or roll back.
+3. For risky changes, run inside a transaction, check affected row count, then commit or roll back. For very large updates or deletes, batch them into smaller transactions to avoid long locks (note that DDL auto-commits in some engines such as MySQL and Oracle).
 4. Prefer soft delete or an archive table when data may be needed later.
 5. Ensure a backup or point-in-time recovery exists before large changes.
 
 ### Upsert / idempotent load
 
-Use an upsert keyed by a natural or stable ID so re-running does not duplicate rows:
+Use an upsert keyed by a natural or stable ID so re-running does not duplicate rows (PostgreSQL/SQLite example with `:param` placeholders):
 
 ```sql
 INSERT INTO users (id, email, updated_at)
 VALUES (:id, :email, :updated_at)
 ON CONFLICT (id) DO UPDATE
-SET email = EXCLUDED.email, updated_at = EXCLUDED.updated_at;
+SET email = EXCLUDED.email, updated_at = EXCLUDED.updated_at
+WHERE EXCLUDED.updated_at >= users.updated_at;
 ```
 
-Some engines use `MERGE` instead. Check the engine's syntax and locking behavior.
+The `WHERE` guard prevents stale or out-of-order replays from overwriting newer rows. Some engines use `MERGE` or `ON DUPLICATE KEY UPDATE` instead. Check the engine's syntax and locking behavior.
 
 ### Transactions
 
@@ -86,7 +87,7 @@ Some engines use `MERGE` instead. Check the engine's syntax and locking behavior
 
 - Add indexes for columns used in frequent filters, joins, and sorting. Consider composite indexes in the order of equality then range conditions.
 - Avoid duplicate or unused indexes; they slow writes and use space.
-- Inspect the query plan (for example `EXPLAIN` or `EXPLAIN ANALYZE`) for full scans on large tables, bad row estimates, and expensive sorts.
+- Inspect the query plan (for example `EXPLAIN` or `EXPLAIN ANALYZE`) for full scans on large tables, bad row estimates, and expensive sorts. **Warning:** `EXPLAIN ANALYZE` actually executes the statement in engines such as PostgreSQL and MySQL (and is not available in SQLite); use plain `EXPLAIN` or test write plans on non-production or inside a rolled-back transaction.
 - Rewrite queries before adding indexes when a simpler fix exists.
 
 ## Migrations
@@ -106,12 +107,14 @@ Some engines use `MERGE` instead. Check the engine's syntax and locking behavior
 
 Verify syntax for the specific engine and version before delivering SQL.
 
-## Verification Queries
+## Verification Checklist
 
-- Row counts before and after a write.
-- Duplicate check on the intended key.
-- Null and outlier checks on transformed columns.
-- Referential integrity check for orphan rows.
-- Reconciliation of totals against source data.
+- [ ] Row counts checked before and after a write (and after each join step)
+- [ ] Duplicate check on the intended key
+- [ ] Null and outlier checks on transformed columns
+- [ ] Referential integrity check for orphan rows
+- [ ] Reconciliation of totals against source data
+- [ ] Queries are parameterized (no raw input concatenation)
+- [ ] Write/load job re-run to confirm idempotency
 
 Report assumptions and any data issues discovered.

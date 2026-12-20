@@ -12,7 +12,7 @@ Read this for risk registers, dependency tracking, and escalation in cross-team 
 | Risk | What could happen and cause impact (cause -> event -> effect) |
 | Likelihood | High, medium, low |
 | Impact | High, medium, low on schedule, scope, quality, or cost |
-| Score | Combined priority |
+| Score | Combined priority (for example 1–3 × 1–3 = 1–9, or a simple High/Medium/Low matrix) |
 | Owner | One person responsible for the response |
 | Response | Avoid, reduce, transfer, or accept |
 | Mitigation | Concrete actions and dates |
@@ -49,8 +49,8 @@ For each major risk, define a signal that shows it is becoming real (for example
 ### Tracking format
 
 ```markdown
-| ID | Need | Provider | Needed by | Status | Contact | Next check |
-|---|---|---|---|---|---|---|
+| ID | Need | Provider | Needed by | Status | Contact | Fallback / impact | Next check |
+|---|---|---|---|---|---|---|---|
 ```
 
 Rules:
@@ -95,6 +95,7 @@ Escalate early enough that the issue can still be fixed. Do not wait until the d
 - [ ] Top risks have cause-event-effect statements and owners
 - [ ] Each risk has a response and mitigation action
 - [ ] Critical risks have early-warning triggers
-- [ ] Dependencies have provider contact, needed-by date, and status
+- [ ] Dependencies have provider contact, confirmed needed-by date, fallback/impact, and status
+- [ ] No circular dependencies exist
 - [ ] Blocker escalation path is clear and used early
 - [ ] Register reviewed and cleaned at the latest milestone

@@ -66,7 +66,7 @@ Out of scope: fabricated sources or citations, presenting guesses as facts, and 
 1. Split the claim into checkable parts.
 2. Find the most authoritative primary source for each part.
 3. Check the source date and the exact wording or number.
-4. Verdict: supported, partly supported, unsupported, misleading, or cannot verify.
+4. Verdict: supported, partly supported, misleading, unsupported, contradicted, or unverifiable (cannot verify).
 5. Quote the relevant evidence and note what the source does not say.
 
 ### Technology evaluation workflow

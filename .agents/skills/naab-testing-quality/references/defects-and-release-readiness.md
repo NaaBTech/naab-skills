@@ -67,9 +67,9 @@ Report coverage with the test scope and note exclusions such as generated code.
 - [ ] No open critical or blocking defects; high defects reviewed and accepted
 - [ ] Changed and high-risk areas have adequate coverage
 - [ ] Performance checks meet agreed thresholds
-- [ ] Security checks and dependency audit complete; no unresolved critical findings
+- [ ] Security checks and dependency audit complete; no unresolved critical findings, and high-severity findings reviewed and accepted or mitigated
 - [ ] Migration and rollback procedures tested
-- [ ] Configuration and secrets verified for target environment
+- [ ] Configuration and secrets verified for target environment (without exposing secret values in logs or reports)
 - [ ] Monitoring, alerts, and runbooks ready for new behavior
 - [ ] Known limitations and accepted risks documented
 - [ ] Go/no-go decision recorded with owner
@@ -78,7 +78,8 @@ Report coverage with the test scope and note exclusions such as generated code.
 
 **Release:** version or commit, date.  
 **Scope:** main changes included.  
-**Verification summary:** test counts, pass rates, performance, security, migration checks.  
+**Verification summary:** test counts (passed, failed, skipped, not-run, flaky), pass rates, performance, security, migration checks.  
+**Not tested:** explicit list of gaps.  
 **Defects:** open counts by severity, notable accepted issues.  
 **Known limitations:** list.  
 **Risks and mitigations:** list.  

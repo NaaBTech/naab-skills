@@ -89,3 +89,9 @@ Positive, negative, follow-up work, risks.
 - How is the system deployed, observed, backed up, and rolled back?
 - What is the expected load, and how does the design scale?
 - What is the simplest option that meets the requirements?
+
+## Verification
+
+- Prototype or benchmark the riskiest seam, integration, or performance assumption before full build.
+- Walk through failure modes (dependency timeout, outage, duplicate message) and confirm each has an explicit handling path.
+- Confirm ADRs for major decisions are reviewed and accepted by the relevant owners.

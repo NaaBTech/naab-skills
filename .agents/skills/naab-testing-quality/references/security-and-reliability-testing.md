@@ -27,8 +27,9 @@ The most valuable test pattern: create two users in different tenants and verify
 
 ### Input handling tests
 
-- Quotes, angle brackets, script text, and control characters are stored and returned safely.
-- Unknown or extra fields are rejected or ignored per contract.
+- Quotes, angle brackets, script text, and control characters are stored and returned safely; parameterized queries prevent SQL/command injection.
+- Unknown/extra fields are rejected or ignored per contract, and privileged known fields (for example `role`, `isAdmin`, `tenantId`) cannot be mass-assigned by callers.
+- Cookie-authenticated state-changing endpoints enforce CSRF protections (token or Origin/Referer checks).
 - Oversized payloads and deeply nested data are rejected by limits.
 - Invalid types and boundary values return clean validation errors.
 - File uploads restrict type and size and do not allow path traversal.
@@ -50,7 +51,7 @@ The most valuable test pattern: create two users in different tenants and verify
 
 - Run dependency audit and static analysis in CI.
 - Add project-appropriate security linters to the pipeline.
-- Track findings and fail on new high-severity issues for reachable code.
+- Track findings and fail on new critical or high-severity issues for reachable code (triage manually whenever reachability is uncertain).
 
 ## Reliability and Resilience Testing
 
@@ -102,9 +103,11 @@ For each resilience or security test, record: scenario, setup, action, observed 
 
 ## Verification Checklist
 
+- [ ] Authentication and session tests reject invalid, expired, and cross-audience tokens
 - [ ] Negative authorization cases covered for each role
-- [ ] Input abuse and limit tests present
+- [ ] Input abuse, mass-assignment, CSRF (where cookie-auth applies), and limit tests present
+- [ ] AI/untrusted-content prompt-injection tests run where applicable
 - [ ] Error responses and logs checked for leaks
-- [ ] Dependency failure modes tested with timeouts and bounded retries
-- [ ] Recovery and restore paths verified
+- [ ] Dependency failure modes, idempotency, and data consistency tested with timeouts and bounded retries
+- [ ] Recovery and restore paths verified; injected faults and test hooks cleaned up
 - [ ] No destructive tests run without authorization

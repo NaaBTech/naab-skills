@@ -15,7 +15,7 @@ Read this when creating a test strategy or plan, choosing test levels, or defini
 |---|---|---|---|
 | Unit | One function or class | Fast | Logic, boundaries, errors |
 | Integration | Module with real boundary (DB, API, queue, filesystem) | Medium | Serialization, queries, auth, contracts |
-| System | Deployed system or environment | Slow | Configuration, migrations, end-to-end behavior |
+| System | Deployed system or environment | Slow | System-wide integration, deployment, configuration, migrations, and recovery |
 | End-to-end | Full stack through the UI or public API | Slowest | Critical user journeys |
 | Acceptance | Business criteria with requester | Varies | Release sign-off |
 | Exploratory | Unscripted human testing | Varies | Usability, unknown issues, edge discovery |
@@ -35,7 +35,7 @@ A healthy suite has many fast unit tests, a solid layer of integration tests at 
 
 ## Test Data
 
-- Use synthetic or anonymized data. Never use live personal data without authorization.
+- Never use real personal data or live credentials in test data. Use synthetic data or masked copies.
 - Create data per test or per run with unique identifiers. Clean up afterward.
 - Use factories or fixtures with clear defaults and explicit overrides.
 - Include edge data: empty values, unicode text, long strings, boundaries, duplicates, and invalid formats.
@@ -54,7 +54,7 @@ Define gates by stage, for example:
 | Stage | Gate |
 |---|---|
 | Pull request | Build, lint, type check, unit tests, changed-area coverage |
-| Merge | Integration tests, security scan, no new high-severity findings |
+| Merge | Integration tests, security scan, no unresolved critical or high-severity findings unless risk-accepted with approval |
 | Release candidate | Full regression, performance thresholds, security checks, no blocking defects, migration and rollback verified |
 | Post-deploy | Smoke tests pass, error rate and latency normal |
 
@@ -78,11 +78,11 @@ Gates must be objective and automated where possible. Manual gates need a named 
 **Reporting and schedule**  
 **Assumptions and out-of-scope**
 
-## Review Questions
+## Verification Checklist
 
-- Are the highest-risk areas tested deeply enough?
-- Are there real boundary tests that mocks cannot cover?
-- Can a developer run the main checks quickly before pushing?
-- Do gates block release on the right conditions?
-- Is test data safe and isolated?
-- Are slow or flaky tests handled with owners?
+- [ ] Highest-risk areas are covered across appropriate test levels (not only mocked unit tests).
+- [ ] Entry and exit criteria are measurable and have a named sign-off owner.
+- [ ] Quality gates are enforced automatically in CI where possible.
+- [ ] Test data is synthetic/masked, isolated, and cleaned up; test hooks are disabled outside test environments.
+- [ ] Untested areas and accepted risks are documented explicitly.
+- [ ] Slow or flaky tests are tracked with owners and deadlines.

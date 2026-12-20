@@ -21,6 +21,8 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[2]
 TOOL_PATH = REPO_ROOT / "tools" / "naab-skills.py"
 MATRIX_PATH = REPO_ROOT / "docs" / "PLATFORM-COMPATIBILITY.md"
+README_PATH = REPO_ROOT / "README.md"
+CATALOG_PATH = REPO_ROOT / "CATALOG.md"
 ALLOWED_STATUSES = {
     "Native", "Importable", "Adapter Required", "Documentation Verified", "Tested", "Unknown",
 }
@@ -62,16 +64,54 @@ def main() -> int:
     for platform, spec in tool.PLATFORMS.items():
         if platform not in rows:
             continue
-        status, row = rows[platform]
+        status, _ = rows[platform]
         if status != spec["status"]:
             problems.append(
                 f"platform '{platform}': status '{spec['status']}' does not match compatibility row '{status}'"
             )
-        if "Tested" in row and "Not tested" not in row and "not been tested" not in row:
-            problems.append(f"platform '{platform}': row claims 'Tested' without evidence")
-    for platform, (status, _) in rows.items():
+    for platform, (status, row) in rows.items():
         if status not in ALLOWED_STATUSES:
             problems.append(f"platform '{platform}': unknown status label '{status}'")
+        if "Tested" in row and "Not tested" not in row and "not been tested" not in row:
+            problems.append(f"platform '{platform}': row claims 'Tested' without evidence")
+
+    # Check README platform table stays aligned with the compatibility matrix.
+    readme_text = README_PATH.read_text(encoding="utf-8")
+    readme_section = readme_text.split("## Supported Platforms", 1)[1].split("\n## ", 1)[0]
+    readme_rows: dict[str, str] = {}
+    for line in readme_section.splitlines():
+        if line.startswith("| ") and not line.startswith("| Platform") and not line.startswith("|---"):
+            cols = [c.strip() for c in line.strip().strip("|").split("|")]
+            if len(cols) == 3:
+                readme_rows[cols[0]] = cols[2]
+    if len(readme_rows) != len(expected_platforms):
+        problems.append(
+            f"README.md Supported Platforms has {len(readme_rows)} rows; expected {len(expected_platforms)}"
+        )
+    for label, status in readme_rows.items():
+        if status not in ALLOWED_STATUSES:
+            problems.append(f"README.md platform '{label}': unexpected status label '{status}'")
+
+    # Check CATALOG.md lists every canonical skill with matching frontmatter description.
+    catalog_text = CATALOG_PATH.read_text(encoding="utf-8")
+    catalog_skills = set(re.findall(r"^## `(naab-[a-z0-9-]+)`\s*$", catalog_text, re.MULTILINE))
+    canonical_skills = {info["name"] for info in infos}
+    if catalog_skills != canonical_skills:
+        missing_cat = sorted(canonical_skills - catalog_skills)
+        extra_cat = sorted(catalog_skills - canonical_skills)
+        if missing_cat:
+            problems.append(f"CATALOG.md is missing canonical skills: {missing_cat}")
+        if extra_cat:
+            problems.append(f"CATALOG.md lists unknown skills: {extra_cat}")
+    for info in infos:
+        name = info["name"]
+        m = re.search(rf"## `{re.escape(name)}`.*?- \*\*Description:\*\* (.+)", catalog_text, re.S)
+        if not m:
+            problems.append(f"CATALOG.md is missing Description for '{name}'")
+            continue
+        cat_desc = m.group(1).splitlines()[0].strip()
+        if cat_desc != info["meta"]["description"]:
+            problems.append(f"CATALOG.md description differs from SKILL.md for '{name}'")
 
     checked = 0
     with tempfile.TemporaryDirectory(prefix="naab-export-") as tmp:
@@ -130,7 +170,7 @@ def main() -> int:
             print(f"  - {p}")
         return 1
     print(
-        f"PASS: {len(tool.PLATFORMS)} platforms documented; "
+        f"PASS: {len(expected_platforms)} platforms documented ({len(tool.PLATFORMS)} in tool registry + chatgpt); "
         f"{checked} export/package checks matched the canonical source byte for byte."
     )
     return 0

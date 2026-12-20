@@ -9,13 +9,12 @@ Read this for pipeline design, observability, backup and disaster recovery, and 
 Order stages from fast feedback to slow verification:
 
 1. Validate configuration and syntax, lint, format check.
-2. Build the artifact once.
-3. Unit tests.
-4. Security checks: dependency audit, secret scan, image scan.
-5. Integration tests.
-6. Package or publish the artifact with a unique version.
-7. Deploy to staging, run smoke tests.
-8. Manual or automated approval, then deploy to production.
+2. Fast security checks (secret scan, dependency audit) and unit tests.
+3. Build and package the artifact once with a unique version.
+4. Integration tests and artifact/image scan.
+5. Publish or promote the verified artifact.
+6. Deploy to staging and run smoke tests.
+7. Manual or automated approval, then deploy to production.
 
 ### Practices
 
@@ -82,11 +81,11 @@ Order stages from fast feedback to slow verification:
 
 ### Backup design
 
-- Back up databases, configuration, object storage metadata, and secrets needed for recovery.
+- Back up databases, configuration, object storage data and metadata (unless replicated or versioned), and secrets needed for recovery (encrypted with a separately held recovery key).
 - Use separate credentials and failure domains for backup storage. Protect against deletion (retention lock or versioning).
-- Encrypt backups and test access restore from them.
+- Encrypt backups and test restoring from them.
 - Automate and alert on backup failures. Check that backups complete and have expected size.
-- Document the restore procedure and perform restore drills on a schedule. Record the actual RTO measured.
+- Document the restore procedure and perform restore drills on a schedule. Record the actual RPO and RTO measured.
 
 ### Disaster scenarios
 
@@ -100,3 +99,10 @@ Order stages from fast feedback to slow verification:
 - Keep runbooks for known failure modes and link them from alerts.
 - After incidents, record the root cause, resolution, and prevention actions.
 - Patch regularly, review capacity trends, and remove unused resources.
+
+## Verification
+
+- Confirm the pipeline runs deterministically from clean state and rolls back cleanly on a failed staging check.
+- Trigger a test alert and verify notification delivery and runbook links.
+- Run scheduled restore drills and confirm measured RPO and RTO meet targets.
+- Verify failover or graceful degradation paths in a non-production environment.

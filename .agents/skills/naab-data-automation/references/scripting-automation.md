@@ -41,7 +41,7 @@ A practical structure for any language:
 
 - Use a client with sensible timeouts and TLS verification enabled.
 - Handle pagination with a cursor or page loop and a safety cap on pages.
-- Retry only safe or idempotent requests on transient errors (timeouts, 429, 5xx) with backoff and respect for `Retry-After`.
+- Retry only safe or idempotent requests on transient errors (timeouts, 429, and transient 5xx such as 500, 502, 503, 504) with exponential backoff plus jitter and respect for `Retry-After`.
 - Do not retry validation errors (4xx) blindly.
 - Check response status and body shape before acting on them.
 - Send an idempotency key on create operations when the API supports it.
@@ -66,9 +66,9 @@ A practical structure for any language:
 ## Shell Script Care
 
 - Quote variables to handle spaces and special characters.
-- Use strict error handling (for example exit on error and on unset variables) and explicit checks where cleanup is needed.
+- Use strict error handling: in Bash/POSIX use `set -euo pipefail`; in PowerShell use `Set-StrictMode -Version Latest`, `$ErrorActionPreference = 'Stop'`, and check `$LASTEXITCODE` for native commands. Add explicit checks where cleanup is needed.
 - Avoid constructing commands from untrusted input. Pass arguments as arrays or parameters.
-- Check that destructive commands target the intended path before running them.
+- Before destructive file commands, verify path variables are non-empty and resolved to the intended target (prefer dry-run first).
 
 ## Handling Partial Failure
 

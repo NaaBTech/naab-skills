@@ -11,7 +11,7 @@ Include:
 - Common normal tasks.
 - Boundary and ambiguous inputs.
 - Missing or invalid data.
-- Scenario requiring clarification or refusal.
+- Scenarios requiring clarification or refusal.
 - Untrusted content with embedded instructions.
 - Multi-step tasks needing tools.
 - Known past failures (regression cases).
@@ -78,7 +78,7 @@ Fix the root layer, then re-run the full evaluation set to catch regressions.
 - Ask the model to mark unknowns and cite sources for factual claims.
 - Verify important facts or values with tools, calculations, or retrieval.
 - Use a separate verification pass for high-impact output.
-- Require explicit confidence or evidence where the task depends on correctness.
+- Require evidence-backed confidence (note that self-reported model confidence scores are often poorly calibrated).
 
 ### Consistency
 
@@ -111,3 +111,5 @@ Fix the root layer, then re-run the full evaluation set to catch regressions.
 - [ ] Tool errors and timeouts tested
 - [ ] Loop and cost limits stop runaway tasks
 - [ ] Logs show redaction of secrets and personal data
+- [ ] Model-based graders spot-checked against human review
+- [ ] Simulated vs real model/tool runs explicitly disclosed

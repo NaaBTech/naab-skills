@@ -60,10 +60,11 @@ Avoid presenting estimates as facts or hiding gaps.
 
 ## Criteria and Weights
 | Criterion | Weight | Why it matters |
+|---|---|---|
 
 ## Comparison
-| Criterion | Option A | Option B | Option C |
-|---|---|---|---|
+| Criterion | Weight | Option A | Option B | Option C |
+|---|---|---|---|---|
 
 ## Key Trade-offs
 - ...
@@ -90,7 +91,7 @@ Avoid presenting estimates as facts or hiding gaps.
 <Context, nuance, or corrections.>
 ```
 
-Verdicts: supported, partly supported, unsupported, contradicted, unverifiable.
+Verdicts: supported, partly supported, misleading, unsupported, contradicted, unverifiable (cannot verify).
 
 ## Feasibility Report Template
 
@@ -105,7 +106,7 @@ Feasible | Feasible with conditions | Not feasible now — <one line reason>
 ## Findings
 - Technical:
 - Operational:
-- Cost and effort:
+- Economic (cost and effort):
 - Schedule and risk:
 
 ## Conditions and Next Steps
@@ -119,11 +120,11 @@ Feasible | Feasible with conditions | Not feasible now — <one line reason>
 # Root Cause Analysis: <incident or problem>
 
 ## Summary
-<Confirmed cause in 1–3 sentences.>
+<Confirmed / Probable / Inconclusive cause in 1–3 sentences.>
 
 ## Impact and Timeline
-- Detected:
 - Started:
+- Detected:
 - Resolved or mitigated:
 
 ## Evidence
@@ -131,6 +132,7 @@ Feasible | Feasible with conditions | Not feasible now — <one line reason>
 
 ## Causes Examined
 | Hypothesis | Evidence | Result |
+|---|---|---|
 
 ## Confirmed Cause and Contributing Factors
 
@@ -166,3 +168,6 @@ Feasible | Feasible with conditions | Not feasible now — <one line reason>
 - The recommendation follows from the criteria and evidence shown.
 - Limitations and uncertainty are visible.
 - No fabricated sources, numbers, or quotes.
+- Calculations and weighted totals were recomputed with a tool.
+- Claims resting on memory without current verification are explicitly labeled.
+- Secrets and personal data are redacted from quoted evidence and outputs.

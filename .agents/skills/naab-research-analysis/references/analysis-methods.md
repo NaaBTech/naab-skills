@@ -8,7 +8,7 @@ Read this for comparative evaluation, feasibility analysis, root cause analysis,
 
 Work with the requester to list requirements and separate must-have from nice-to-have. Include non-functional factors: cost, effort, operations, security, lock-in, support, and team skills.
 
-Assign weights if criteria differ in importance. State the scale (for example 1–5) and what each score means.
+Assign weights if criteria differ in importance. State the numeric scale (for example 1–5) and how qualitative weights (such as low/medium/high) map to numbers. Evaluate must-have criteria as pass/fail gates so a high nice-to-have score cannot offset a failed must-have.
 
 ### 2. Select options
 
@@ -86,3 +86,10 @@ Beware of stopping at the first plausible cause without confirmation.
 - Treating a proof of concept as proof of production readiness.
 - Root cause analysis without confirming the cause.
 - Missing options such as keeping the current system or a simpler alternative.
+
+## Verification
+
+- Confirm must-have requirements were checked as pass/fail gates before weighted scoring.
+- Recompute weighted totals and cost estimates with a tool to avoid arithmetic errors.
+- Confirm sensitivity check identifies whether small weight changes flip the recommendation.
+- Confirm root-cause conclusions are backed by evidence rather than the first plausible hypothesis.

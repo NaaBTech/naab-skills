@@ -76,6 +76,10 @@ def main() -> int:
         text = path.read_text(encoding="utf-8")
         if f"`{skill}`" not in text:
             problems.append(f"{path.name}: does not name its Skill `{skill}`")
+        known_skills = set(EXPECTED_SKILLS)
+        for ref_skill in sorted(set(re.findall(r"`(naab-[a-z0-9-]+)`", text))):
+            if ref_skill not in known_skills:
+                problems.append(f"{path.name}: references unknown Skill `{ref_skill}`")
         sections = split_sections(text)
         for kind, minimum in MIN_COUNTS.items():
             items = sections[kind]
@@ -102,6 +106,20 @@ def main() -> int:
                     m = re.search(r"\*\*Prompt:\*\* *(.+)", body)
                     if not m or len(m.group(1).strip()) < 20:
                         problems.append(f"{path.name}: scenario '{sid}' prompt is empty or too short")
+                if kind == "Positive":
+                    act = re.search(r"\*\*Expected activation:\*\* *(.*)", body)
+                    if act and f"`{skill}`" not in act.group(1):
+                        problems.append(
+                            f"{path.name}: positive scenario '{sid}' Expected activation must name `{skill}`"
+                        )
+                if kind == "Complex":
+                    inv = re.search(r"\*\*Skills involved:\*\* *(.*)", body)
+                    if inv:
+                        involved = set(re.findall(r"`(naab-[a-z0-9-]+)`", inv.group(1)))
+                        if len(involved) < 2:
+                            problems.append(
+                                f"{path.name}: complex scenario '{sid}' must list at least 2 Skills involved"
+                            )
 
     if problems:
         print(f"FAIL: {len(problems)} behavioral scenario structure problem(s)")

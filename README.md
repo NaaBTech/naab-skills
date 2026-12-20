@@ -62,7 +62,7 @@ The canonical source is `.agents/skills/`. The exact discovery path for each pla
 | Cline | Export to `.cline/skills/` | Adapter Required |
 | Roo Code | `.roo/skills/` or `.agents/skills/` | Native |
 | Continue | Export to `.continue/skills/` (official source loader) | Adapter Required |
-| Freebuff | Desktop reads `.agents/skills/`; single `SKILL.md` upload is also supported | Native / Importable |
+| Freebuff | Desktop reads `.agents/skills/`; single `SKILL.md` upload is also supported | Native |
 
 No runtime platform testing has been performed yet. All entries are **Documentation Verified** only. Phase 2 checked the validation machine: no agent CLIs were installed, so runtime tests are recorded as Not Tested in [tests/compatibility/runtime-results.md](tests/compatibility/runtime-results.md). See [docs/PLATFORM-COMPATIBILITY.md](docs/PLATFORM-COMPATIBILITY.md).
 
@@ -132,6 +132,7 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/AUTHORING-STANDARD.md](docs/AU
 ```bash
 python tools/naab-skills.py validate
 python tests/validation/run_validation.py
+python tests/validation/check_tool.py
 python tests/validation/check_references.py
 python tests/validation/check_links.py
 python tests/activation/check_activation.py

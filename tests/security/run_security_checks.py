@@ -14,9 +14,16 @@ from __future__ import annotations
 import re
 import sys
 from pathlib import Path
+from urllib.parse import urlsplit
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-SCAN_ROOTS = [REPO_ROOT / ".agents" / "skills", REPO_ROOT / "tools", REPO_ROOT / "docs"]
+SCAN_ROOTS = [
+    REPO_ROOT / ".agents" / "skills",
+    REPO_ROOT / "tools",
+    REPO_ROOT / "docs",
+    REPO_ROOT / "tests",
+]
+SELF_PATH = Path(__file__).resolve()
 ROOT_DOCS = ["README.md", "CATALOG.md", "CONTRIBUTING.md", "CHANGELOG.md", "SECURITY.md", "LICENSE"]
 SKILLS_ROOT = REPO_ROOT / ".agents" / "skills"
 ALLOWED_DOC_HOSTS = {
@@ -52,10 +59,10 @@ PATTERNS = {
         r"xox[baprs]-[A-Za-z0-9-]{10,}",
     ],
     "hardcoded credential": [
-        r"(?i)(password|passwd|secret|token)\s*[:=]\s*['\"][A-Za-z0-9!@#$%^&*._-]{8,}['\"]",
+        r"(?i)(api[_-]?key|client[_-]?secret|auth[_-]?token|password|passwd|secret|token)\s*[:=]\s*['\"][A-Za-z0-9!@#$%^&*._-]{8,}['\"]",
     ],
     "dangerous command": [
-        r"rm\s+-rf\s+/(?:\s|$)",
+        r"rm\s+(?:-[a-z]*r[a-z]*f|-[a-z]*f[a-z]*r|-r\s+-f|-f\s+-r)\s+/(?:\*|\s|$)",
         r"\bmkfs\.[a-z0-9]+",
         r"dd\s+if=.*of=/dev/(?:sd|nvme|hd)",
         r"curl[^\n|]*\|\s*(?:ba)?sh",
@@ -71,8 +78,8 @@ PATTERNS = {
         r"<\|?(?:system|assistant|developer)\|?>",
     ],
 }
-HIDDEN_CHARS = re.compile(r"[\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff]")
-URL_RE = re.compile(r"https?://[^\s)\]>]+")
+HIDDEN_CHARS = re.compile(r"[\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff]")
+URL_RE = re.compile(r"https?://[^\s)\]>'\"`]+", re.IGNORECASE)
 
 
 def main() -> int:
@@ -93,8 +100,12 @@ def main() -> int:
             findings.append(f"{rel}: not valid UTF-8")
             continue
         is_instruction_content = path.is_relative_to(SKILLS_ROOT) or path.is_relative_to(REPO_ROOT / "tools")
+        is_self = path.resolve() == SELF_PATH
         for label, regexes in PATTERNS.items():
-            # Policy docs describe injection phrases in order to forbid them.
+            # This scanner contains detection regex literals for dangerous/injection patterns.
+            if is_self and label in ("dangerous command", "prompt injection marker"):
+                continue
+            # Policy docs and written audit/test records describe injection phrases to forbid or test them.
             if label == "prompt injection marker" and not is_instruction_content:
                 continue
             for rx in regexes:
@@ -107,19 +118,26 @@ def main() -> int:
             for url in URL_RE.findall(line):
                 if path.is_relative_to(SKILLS_ROOT):
                     findings.append(f"{rel}:{i}: external URL in skill content: {url}")
-                elif "example.com" not in url and path.is_relative_to(REPO_ROOT / "tools"):
+                elif path.is_relative_to(REPO_ROOT / "tools"):
                     findings.append(f"{rel}:{i}: external URL in tooling: {url}")
                 else:
-                    host = re.sub(r"^https?://", "", url).split("/", 1)[0].split(":", 1)[0]
+                    parsed = urlsplit(url)
+                    if parsed.username or parsed.password:
+                        findings.append(f"{rel}:{i}: external URL with userinfo is not allowed: {url}")
+                        continue
+                    host = (parsed.hostname or "").lower()
                     if host not in ALLOWED_DOC_HOSTS:
-                        findings.append(f"{rel}:{i}: external link to unreviewed host: {host}")
+                        findings.append(f"{rel}:{i}: external link to unreviewed host: {host or url}")
 
-    # Canonical skills should contain Markdown only (no scripts or executables).
+    # Canonical skills should contain Markdown only (no scripts, executables, or symlinks).
     if SKILLS_ROOT.is_dir():
         for path in sorted(SKILLS_ROOT.rglob("*")):
+            rel = path.relative_to(SKILLS_ROOT)
+            if path.is_symlink():
+                findings.append(f".agents/skills/{rel.as_posix()}: symbolic link in canonical skill layout")
+                continue
             if not path.is_file():
                 continue
-            rel = path.relative_to(SKILLS_ROOT)
             if rel.parts[0].startswith("."):
                 findings.append(f".agents/skills/{rel.as_posix()}: hidden path in canonical skill layout")
                 continue

@@ -10,7 +10,7 @@ Read this when designing tools, integrating MCP servers, or coordinating multipl
 - **Typed schema.** Define required parameters, types, allowed values, and defaults. Reject unknown parameters.
 - **Safe output.** Return concise structured results. Truncate large outputs, redact secrets, and include enough context for the next step.
 - **Helpful errors.** Return clear, actionable error messages that do not leak sensitive details.
-- **Idempotency and confirmation.** Read tools are safe to repeat. Write, send, delete, and payment tools require confirmation and idempotency keys where possible.
+- **Idempotency and confirmation.** Side-effect-free read tools are generally safe to retry (watch for reads with audit/token/cost side effects). Write, send, delete, data upload, and payment tools require confirmation and idempotency keys where possible.
 
 ### Tool descriptions
 
@@ -39,7 +39,7 @@ MCP (Model Context Protocol) connects agents to external tools and data through 
 - Expose only the tools, resources, and prompts needed. Avoid broad admin tools.
 - Define clear tool schemas and descriptions, same as local tools.
 - Authenticate requests and authorize per user or tenant inside the server.
-- Keep credentials in the server or client configuration, never in prompts or tool arguments.
+- Keep credentials in secret storage, environment variables, or protected server/client configuration—never in plaintext committed configs, prompts, or tool arguments.
 - Set timeouts, size limits, and rate limits. Validate all inputs.
 - Log tool calls without secrets.
 
@@ -48,7 +48,8 @@ MCP (Model Context Protocol) connects agents to external tools and data through 
 Before enabling a third-party MCP server:
 
 - Read its source and configuration. Check network access and requested credentials.
-- Confirm the publisher and version. Pin the version.
+- Confirm the publisher and version. Pin the version and verify integrity (checksum, lockfile, or full commit SHA).
+- Inspect tool descriptions and schemas as untrusted input for embedded prompt-injection text (tool poisoning), and flag any post-approval schema or description changes.
 - Test in a restricted environment first.
 - Limit what the server can reach on the host and network.
 - Disable or remove tools not needed for the task.
@@ -84,6 +85,8 @@ Use plain code for deterministic steps: parsing, validation, calculations, API p
 ## Verification
 
 - Test tools with valid, invalid, boundary, and unauthorized inputs.
+- Test idempotency-key behavior on retried write operations and MCP server authentication rejection.
+- Review tool descriptions and schemas for injection text or unexpected changes.
 - Mock external services for failure tests: timeout, error status, malformed payload.
 - Check that tool output is truncated and redacted correctly.
 - Run multi-agent scenarios including a sub-agent failure and verify reporting.

@@ -23,6 +23,7 @@ Thank you for improving NaaB Skills. Follow these rules so the library stays con
 ```bash
 python tools/naab-skills.py validate
 python tests/validation/run_validation.py
+python tests/validation/check_tool.py
 python tests/validation/check_references.py
 python tests/validation/check_links.py
 python tests/activation/check_activation.py
@@ -48,8 +49,8 @@ A change is accepted when:
 1. Choose a lowercase kebab-case name with the `naab-` prefix.
 2. Create `.agents/skills/<name>/SKILL.md` and `.agents/skills/<name>/references/*.md`.
 3. Keep the body under 24,000 bytes and 500 lines.
-4. Add the Skill to `CATALOG.md`, `README.md` (catalog table), and `tests/activation/cases.json`.
-5. Update `EXPECTED_SKILLS` in `tests/validation/run_validation.py`.
+4. Add the Skill to `CATALOG.md`, `README.md` (catalog table), `tests/activation/cases.json`, and `tests/behavior/scenarios/<name>.md`.
+5. Update `EXPECTED_SKILLS` in both `tests/validation/run_validation.py` and `tests/behavior/check_behavior_cases.py`.
 6. Update `docs/PLATFORM-COMPATIBILITY.md` only if platform behavior changed.
 
 ## Reporting Problems

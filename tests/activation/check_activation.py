@@ -54,11 +54,28 @@ def main() -> int:
     descriptions = load_descriptions()
     problems: list[str] = []
     stats = {"positive": 0, "negative": 0}
+    seen_prompts: dict[str, str] = {}
+
+    extra_top = set(cases) - {"description", "skills"}
+    if extra_top:
+        problems.append(f"unexpected top-level keys in cases.json: {sorted(extra_top)}")
+    if not isinstance(cases.get("skills"), dict):
+        problems.append("cases.json 'skills' must be an object")
+        print(f"FAIL: {len(problems)} problem(s)")
+        for p in problems:
+            print(f"  - {p}")
+        return 1
 
     for skill, payload in cases["skills"].items():
         if skill not in descriptions:
             problems.append(f"cases reference unknown skill: {skill}")
             continue
+        if not isinstance(payload, dict):
+            problems.append(f"{skill}: payload must be an object")
+            continue
+        extra_keys = set(payload) - {"positive", "negative"}
+        if extra_keys:
+            problems.append(f"{skill}: unexpected keys in cases.json: {sorted(extra_keys)}")
         desc_tokens = tokens(descriptions[skill])
         positives = payload.get("positive", [])
         negatives = payload.get("negative", [])
@@ -66,18 +83,25 @@ def main() -> int:
             problems.append(f"{skill}: needs at least 3 positive cases")
         if len(negatives) < 3:
             problems.append(f"{skill}: needs at least 3 negative cases")
-        for prompt in positives:
-            stats["positive"] += 1
-            overlap = tokens(prompt) & desc_tokens
-            if len(overlap) < 2:
-                problems.append(f"{skill}: positive prompt has weak description overlap: {prompt!r}")
-        for prompt in negatives:
-            stats["negative"] += 1
-            overlap = tokens(prompt) & desc_tokens
-            if len(overlap) > 1:
-                problems.append(
-                    f"{skill}: negative prompt overlaps description too much ({sorted(overlap)}): {prompt!r}"
-                )
+        for kind, prompts in (("positive", positives), ("negative", negatives)):
+            for prompt in prompts:
+                if not isinstance(prompt, str) or not prompt.strip():
+                    problems.append(f"{skill}: empty or non-string {kind} prompt")
+                    continue
+                norm = prompt.strip().lower()
+                if norm in seen_prompts:
+                    problems.append(
+                        f"{skill}: duplicate {kind} prompt (already in {seen_prompts[norm]}): {prompt!r}"
+                    )
+                seen_prompts[norm] = f"{skill}/{kind}"
+                stats[kind] += 1
+                overlap = tokens(prompt) & desc_tokens
+                if kind == "positive" and len(overlap) < 2:
+                    problems.append(f"{skill}: positive prompt has weak description overlap: {prompt!r}")
+                if kind == "negative" and len(overlap) > 1:
+                    problems.append(
+                        f"{skill}: negative prompt overlaps description too much ({sorted(overlap)}): {prompt!r}"
+                    )
 
     missing = set(descriptions) - set(cases["skills"])
     if missing:

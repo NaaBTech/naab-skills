@@ -73,24 +73,24 @@ Read this when configuring cloud accounts, identity policies, storage, container
 - Use secrets encryption at rest and external secret managers. Restrict who can read secrets.
 - Restrict who can create workloads that mount sensitive volumes or run on privileged nodes.
 - Keep admission policies or controllers that reject unsafe pod specifications.
-- Monitor audit logs and runtime alerts. Keep etcd and control plane endpoints private and backed up.
+- Monitor audit logs and runtime alerts. Keep etcd and control plane endpoints private and backed up (for self-managed clusters; confirm managed provider backup settings otherwise).
 
 ## Serverless and Managed Services
 
 - Apply least-privilege execution roles per function. Avoid a shared role with broad access.
 - Validate event input. Limit concurrency and timeout to contain abuse and cost.
-- Keep dependencies small and patched. Avoid bundling secrets in code or environment in plain text.
+- Keep dependencies small and patched. Avoid bundling secrets in code or plain-text environment files; inject from a secret manager or runtime secret store.
 - Use managed databases and message queues with private networking and encryption.
 - Set budgets and alarms to catch unexpected usage and abuse.
 
-## Checklist
+## Verification Checklist
 
-- [ ] Environments separated by account or project.
-- [ ] No long-lived workload keys; least-privilege roles reviewed.
-- [ ] Admin MFA enforced; owner roles limited.
-- [ ] Public storage blocked; encryption enabled.
-- [ ] Default-deny network rules; egress limited.
-- [ ] Audit logs enabled and alerted.
-- [ ] Images pinned, minimal, scanned, non-root.
-- [ ] Kubernetes RBAC, network policies, and pod security restricted.
-- [ ] Secrets injected at runtime; no secrets in state files, images, or logs.
+- [ ] Environments separated by account or project (verified against account inventory).
+- [ ] No long-lived workload keys; effective IAM policies reviewed for wildcards and least privilege.
+- [ ] Admin MFA enforced; owner roles limited and confirmed in identity provider.
+- [ ] Public storage blocked and encryption enabled (verified via policy/configuration query).
+- [ ] Default-deny network rules and egress limits verified with allowed and denied connection tests.
+- [ ] Audit logs enabled and alert rules tested.
+- [ ] Images pinned, minimal, and scanned; running containers confirmed non-root.
+- [ ] Kubernetes RBAC (`auth can-i`), network policies, and pod security admission verified.
+- [ ] Secrets injected at runtime; no secrets found in state files, images, or logs.

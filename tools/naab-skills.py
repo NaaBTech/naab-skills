@@ -19,9 +19,11 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import os
 import re
 import shutil
 import sys
+import tempfile
 import zipfile
 from pathlib import Path
 
@@ -34,6 +36,8 @@ NAME_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 REF_NAME_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*\.md$")
 LINK_RE = re.compile(r"\]\(([^)]+)\)")
 REF_PATH_RE = re.compile(r"(?<![\w/.-])references/[A-Za-z0-9._-]+\.md")
+EXTERNAL_URL_RE = re.compile(r"https?://", re.IGNORECASE)
+ZIP_FIXED_DATE = (2026, 1, 1, 0, 0, 0)
 
 MAX_NAME_LEN = 64
 MAX_DESC_LEN = 1024
@@ -137,6 +141,59 @@ def sha256_file(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def is_link_or_junction(path: Path) -> bool:
+    """Return True if path is a symbolic link or (on Windows Python 3.12+) an NTFS junction."""
+    if path.is_symlink():
+        return True
+    is_junction = getattr(path, "is_junction", None)
+    return bool(is_junction and is_junction())
+
+
+def has_exact_case_path(base: Path, rel_posix: str) -> bool:
+    """Verify every path segment under base matches filesystem case exactly.
+
+    Prevents links that pass on case-insensitive filesystems (Windows/macOS)
+    from breaking on Linux.
+    """
+    current = base.resolve()
+    parts = [p for p in rel_posix.split("/") if p and p != "."]
+    for part in parts:
+        if part == "..":
+            current = current.parent
+            continue
+        try:
+            entries = {entry.name for entry in current.iterdir()}
+        except OSError:
+            return False
+        if part not in entries:
+            return False
+        current = current / part
+    return current.is_file()
+
+
+def overlaps_skills_root(target: Path, skills_root: Path = SKILLS_ROOT) -> bool:
+    """Return True if target equals, contains, or is inside the canonical skills root."""
+    target_resolved = target.resolve()
+    skills_resolved = skills_root.resolve()
+    return target_resolved.is_relative_to(skills_resolved) or skills_resolved.is_relative_to(
+        target_resolved
+    )
+
+
+def unescape_yaml_quoted(raw: str) -> str:
+    """Unescape basic single- or double-quoted YAML scalar values."""
+    if len(raw) >= 2 and raw[0] == "'" and raw[-1] == "'":
+        return raw[1:-1].replace("''", "'")
+    if len(raw) >= 2 and raw[0] == '"' and raw[-1] == '"':
+        inner = raw[1:-1]
+        return re.sub(
+            r'\\([\\"\'nt])',
+            lambda m: {"\\": "\\", '"': '"', "'": "'", "n": "\n", "t": "\t"}[m.group(1)],
+            inner,
+        )
+    return raw
+
+
 def parse_frontmatter(text: str) -> tuple[dict[str, str], str]:
     """Parse the restricted YAML frontmatter used by canonical skills.
 
@@ -187,8 +244,7 @@ def parse_frontmatter(text: str) -> tuple[dict[str, str], str]:
             raise ValidationError(
                 f"unsupported YAML value for '{key}': canonical frontmatter must be a plain string or block scalar"
             )
-        if len(value) >= 2 and value[0] == value[-1] and value[0] in ("'", '"'):
-            value = value[1:-1]
+        value = unescape_yaml_quoted(value)
         data[key] = value
         i += 1
 
@@ -214,21 +270,21 @@ def parse_skill(skill_dir: Path) -> dict:
         "references": [],
     }
     skill_md = skill_dir / "SKILL.md"
-    if not skill_md.is_file() or skill_md.is_symlink():
+    if not skill_md.is_file() or is_link_or_junction(skill_md):
         errors.append("missing SKILL.md (or SKILL.md is a symbolic link)")
         return info
-    if skill_dir.is_symlink():
-        errors.append("skill directory must not be a symbolic link")
+    if is_link_or_junction(skill_dir):
+        errors.append("skill directory must not be a symbolic link or junction")
     if not NAME_RE.match(skill_dir.name) or len(skill_dir.name) > MAX_NAME_LEN:
         errors.append(f"directory name '{skill_dir.name}' is not valid kebab-case (max {MAX_NAME_LEN})")
     if not skill_dir.name.startswith("naab-"):
         errors.append("skill directory name must start with 'naab-'")
 
     # Canonical layout: only SKILL.md and direct references/*.md files.
-    for path in skill_dir.rglob("*"):
+    for path in sorted(skill_dir.rglob("*")):
         rel = path.relative_to(skill_dir)
         rel_posix = rel.as_posix()
-        if path.is_symlink():
+        if is_link_or_junction(path):
             errors.append(f"symbolic links are not allowed in canonical skills: {rel_posix}")
             continue
         if path.is_dir():
@@ -236,6 +292,10 @@ def parse_skill(skill_dir: Path) -> dict:
                 errors.append(f"unexpected directory in canonical skill layout: {rel_posix}")
             continue
         if rel_posix == "SKILL.md":
+            continue
+        # Nested SKILL.md files would create unintended discoverable skills.
+        if path.name == "SKILL.md":
+            errors.append(f"unexpected nested SKILL.md: {rel_posix}")
             continue
         if len(rel.parts) == 2 and rel.parts[0] == "references" and path.suffix.lower() == ".md":
             if not REF_NAME_RE.match(path.name):
@@ -250,11 +310,6 @@ def parse_skill(skill_dir: Path) -> dict:
     except UnicodeDecodeError:
         errors.append("SKILL.md is not valid UTF-8")
         return info
-
-    # Nested SKILL.md files would create unintended discoverable skills.
-    for nested in skill_dir.rglob("SKILL.md"):
-        if nested != skill_md:
-            errors.append(f"unexpected nested SKILL.md: {nested.relative_to(skill_dir)}")
 
     try:
         meta, body = parse_frontmatter(text)
@@ -306,7 +361,10 @@ def parse_skill(skill_dir: Path) -> dict:
         if section not in headings:
             errors.append(f"missing required section: '## {section}'")
     found_required = [h for h in heading_list if h in REQUIRED_SECTIONS]
-    if all(section in headings for section in REQUIRED_SECTIONS) and found_required != list(REQUIRED_SECTIONS):
+    duplicates = sorted({h for h in found_required if found_required.count(h) > 1})
+    if duplicates:
+        errors.append("duplicate required section(s): " + ", ".join(duplicates))
+    elif all(section in headings for section in REQUIRED_SECTIONS) and found_required != list(REQUIRED_SECTIONS):
         errors.append(
             "required sections must each appear once, in the standard order: "
             + ", ".join(REQUIRED_SECTIONS)
@@ -321,13 +379,28 @@ def parse_skill(skill_dir: Path) -> dict:
             f"SKILL.md body has {info['body_lines']} lines; limit is {MAX_BODY_LINES}"
         )
 
-    # Relative links and reference paths must exist and stay inside the skill.
+    # Canonical Skills must not contain external URLs.
+    if EXTERNAL_URL_RE.search(body):
+        errors.append("external URL is not allowed in canonical SKILL.md content")
+
+    # Relative links and reference paths must exist, match case, and stay inside the skill.
     referenced: set[str] = set()
     candidates = set(LINK_RE.findall(body)) | set(REF_PATH_RE.findall(body))
-    remote_schemes = ("http:", "https:", "mailto:")
-    for target in sorted(candidates):
-        target = target.strip().split("#", 1)[0]
-        if not target or target.startswith(remote_schemes):
+    remote_schemes = ("http:", "https:", "mailto:", "ftp:", "file:")
+    for raw_target in sorted(candidates):
+        target = raw_target.strip()
+        if target.startswith("<") and ">" in target:
+            target = target[1 : target.index(">")].strip()
+        else:
+            target = re.split(r'\s+["\']', target, maxsplit=1)[0].strip()
+        target = target.split("#", 1)[0].strip()
+        if not target:
+            continue
+        if target.startswith("//") or target.lower().startswith(remote_schemes):
+            errors.append(f"external or non-portable link target is not allowed: {raw_target}")
+            continue
+        if "\\" in target:
+            errors.append(f"link must use forward slashes ('/'), not backslashes: {target}")
             continue
         resolved = (skill_dir / target).resolve()
         try:
@@ -337,8 +410,10 @@ def parse_skill(skill_dir: Path) -> dict:
             continue
         if not resolved.is_file():
             errors.append(f"linked file does not exist: {target}")
+        elif not has_exact_case_path(skill_dir, target):
+            errors.append(f"link path case does not match filesystem: {target}")
         else:
-            referenced.add(target.replace("\\", "/"))
+            referenced.add(target)
 
     ref_dir = skill_dir / "references"
     if ref_dir.is_dir():
@@ -352,11 +427,11 @@ def parse_skill(skill_dir: Path) -> dict:
 
 def validate_all(root: Path = SKILLS_ROOT) -> tuple[list[dict], list[str]]:
     errors: list[str] = []
-    if root.is_symlink():
-        errors.append(f"skills root must not be a symbolic link: {root}")
+    if is_link_or_junction(root):
+        errors.append(f"skills root must not be a symbolic link or junction: {root}")
     if root.is_dir():
         for entry in sorted(root.iterdir()):
-            if entry.is_symlink():
+            if is_link_or_junction(entry):
                 errors.append(f"{entry.name}: symbolic links are not allowed in the skills root")
             elif entry.is_dir():
                 if entry.name.startswith("."):
@@ -387,28 +462,61 @@ def validate_all(root: Path = SKILLS_ROOT) -> tuple[list[dict], list[str]]:
 def iter_skill_files(skill_dir: Path) -> list[Path]:
     return sorted(
         p for p in skill_dir.rglob("*")
-        if p.is_file() and not p.is_symlink() and "__pycache__" not in p.parts
+        if p.is_file() and not is_link_or_junction(p) and "__pycache__" not in p.parts
     )
 
 
-def export_copy(infos: list[dict], target_root: Path, force: bool) -> int:
+def _skill_tree_snapshot(root: Path) -> tuple[list[str], list[str], bool]:
+    """Return (files, dirs, has_link) relative POSIX paths inside root."""
+    files: list[str] = []
+    dirs: list[str] = []
+    has_link = False
+    for path in sorted(root.rglob("*")):
+        rel = path.relative_to(root).as_posix()
+        if is_link_or_junction(path):
+            has_link = True
+        elif path.is_dir():
+            dirs.append(rel)
+        elif path.is_file():
+            files.append(rel)
+    return files, dirs, has_link
+
+
+def export_copy(
+    infos: list[dict],
+    target_root: Path,
+    force: bool,
+    skills_root: Path = SKILLS_ROOT,
+) -> int:
     exit_code = 0
+    if is_link_or_junction(target_root):
+        print(f"error: target directory is a symbolic link or junction, refusing to export: {target_root}")
+        return 1
+    if overlaps_skills_root(target_root, skills_root):
+        print(
+            f"error: target directory '{target_root}' overlaps the canonical skills root "
+            f"'{skills_root}'; refusing to write into canonical source."
+        )
+        return 1
     if target_root.exists() and not target_root.is_dir():
         print(f"error: target exists and is not a directory: {target_root}")
         return 1
     for info in infos:
         src: Path = info["dir"]
         dest = target_root / src.name
-        if dest.is_symlink():
-            print(f"error: destination is a symbolic link, refusing to overwrite: {dest}")
+        if is_link_or_junction(dest):
+            print(f"error: destination is a symbolic link or junction, refusing to overwrite: {dest}")
             exit_code = 1
             continue
         if dest.exists():
             if dest.is_dir():
-                src_files = sorted(p.relative_to(src).as_posix() for p in iter_skill_files(src))
-                dst_files = sorted(p.relative_to(dest).as_posix() for p in iter_skill_files(dest))
-                identical = src_files == dst_files and all(
-                    sha256_file(src / rel) == sha256_file(dest / rel) for rel in src_files
+                src_files, src_dirs, _ = _skill_tree_snapshot(src)
+                dst_files, dst_dirs, dst_has_link = _skill_tree_snapshot(dest)
+                identical = (
+                    not dst_has_link
+                    and src_files == dst_files
+                    and src_dirs == dst_dirs
+                    and all(sha256_file(src / rel) == sha256_file(dest / rel) for rel in src_files)
                 )
                 if identical:
                     print(f"unchanged  {src.name} -> {dest}")
@@ -434,18 +542,40 @@ def export_copy(infos: list[dict], target_root: Path, force: bool) -> int:
     return exit_code
 
 
-def build_zip(skill_dir: Path, out_dir: Path) -> Path:
+def build_zip(skill_dir: Path, out_dir: Path, skills_root: Path = SKILLS_ROOT) -> Path:
+    if is_link_or_junction(out_dir):
+        raise ValidationError(f"output directory is a symbolic link or junction: {out_dir}")
+    if overlaps_skills_root(out_dir, skills_root):
+        raise ValidationError(
+            f"output directory '{out_dir}' overlaps the canonical skills root '{skills_root}'"
+        )
+    if out_dir.exists() and not out_dir.is_dir():
+        raise ValidationError(f"output path exists and is not a directory: {out_dir}")
     out_dir.mkdir(parents=True, exist_ok=True)
     zip_path = out_dir / f"{skill_dir.name}-{VERSION}.zip"
-    with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
-        for path in iter_skill_files(skill_dir):
-            arc = f"{skill_dir.name}/{path.relative_to(skill_dir).as_posix()}"
-            zf.write(path, arc)
+    if is_link_or_junction(zip_path):
+        raise ValidationError(f"refusing to overwrite symbolic link ZIP path: {zip_path}")
+    fd, tmp_name = tempfile.mkstemp(prefix=f".{skill_dir.name}-", suffix=".zip.tmp", dir=out_dir)
+    os.close(fd)
+    tmp_path = Path(tmp_name)
+    try:
+        with zipfile.ZipFile(tmp_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+            for path in iter_skill_files(skill_dir):
+                arc = f"{skill_dir.name}/{path.relative_to(skill_dir).as_posix()}"
+                zi = zipfile.ZipInfo(arc, date_time=ZIP_FIXED_DATE)
+                zi.compress_type = zipfile.ZIP_DEFLATED
+                zi.external_attr = 0o100644 << 16
+                zf.writestr(zi, path.read_bytes())
+        os.replace(tmp_path, zip_path)
+    except Exception:
+        if tmp_path.exists():
+            tmp_path.unlink()
+        raise
     return zip_path
 
 
 def cmd_list(_: argparse.Namespace) -> int:
-    infos, _ = validate_all()
+    infos, errors = validate_all()
     if not infos:
         print("No skills found.")
         return 1
@@ -456,6 +586,12 @@ def cmd_list(_: argparse.Namespace) -> int:
             f"{info['name']:<32} {info.get('body_lines', 0):>5} "
             f"{info.get('body_bytes', 0):>6} {len(info['references']):>4}"
         )
+    if errors:
+        print(
+            f"warning: {len(errors)} validation problem(s) found; run 'validate' for details.",
+            file=sys.stderr,
+        )
+        return 1
     return 0
 
 
@@ -496,9 +632,13 @@ def cmd_export(args: argparse.Namespace) -> int:
         target = (Path.cwd() / target).resolve()
 
     if spec["mode"] == "package":
-        for info in infos:
-            zip_path = build_zip(info["dir"], target)
-            print(f"packaged   {info['name']} -> {zip_path}")
+        try:
+            for info in infos:
+                zip_path = build_zip(info["dir"], target)
+                print(f"packaged   {info['name']} -> {zip_path}")
+        except ValidationError as exc:
+            print(f"error: {exc}")
+            return 1
         return 0
     return export_copy(infos, target, args.force)
 
@@ -517,7 +657,11 @@ def cmd_package(args: argparse.Namespace) -> int:
     out_dir = Path(args.output) if args.output else DIST_DIR
     if not out_dir.is_absolute():
         out_dir = (Path.cwd() / out_dir).resolve()
-    zip_path = build_zip(by_name[args.skill]["dir"], out_dir)
+    try:
+        zip_path = build_zip(by_name[args.skill]["dir"], out_dir)
+    except ValidationError as exc:
+        print(f"error: {exc}")
+        return 1
     print(f"packaged   {args.skill} -> {zip_path}")
     return 0
 

@@ -11,9 +11,11 @@ All notable changes to NaaB Skills are recorded here. This project follows [Sema
 
 - Behavioral scenario suite: 90 scenarios across 9 files in `tests/behavior/scenarios/` (5 positive, 3 negative, 2 complex per Skill) and `tests/behavior/check_behavior_cases.py` structure checker.
 - `tests/behavior/behavioral-results.md`: 27 evaluated scenarios with condensed representative outputs and limitations.
-- `tests/security/manual-audit.md`: manual security review, findings, and automated-check limits.
+- Deep content and technical accuracy audit across all 39 reference files: fixed broken Markdown tables (`document-types.md`, `reporting-templates.md`), `EXPLAIN ANALYZE` execution hazard and stale-write/tie-breaker SQL issues (`sql-and-databases.md`), DNSSEC vs domain-hijacking and SSH/firewall anti-lockout guidance (`infrastructure-network-security.md`), SQL output-encoding contradiction and OWASP/CSRF alignment (`application-security.md`), unsalted identifier hashing (`privacy-data-protection.md`), prompt-injection delimiter breakout and MCP tool-poisoning notes (`prompt-context-engineering.md`, `tools-mcp-orchestration.md`), Kubernetes Secret base64/stateful-firewall/exec-form clarifications (`containers-cloud.md`, `networking-tls.md`, `cicd-monitoring-reliability.md`), Bash `pipefail`/PowerShell strict mode (`scripting-automation.md`), fact-check verdict taxonomy alignment across `naab-research-analysis`, and standardized security/test-data gates across `naab-testing-quality`.
+- `tests/security/manual-audit.md`: updated scanned file count (`83`), `tools/naab-skills.py` imports, and export/ZIP safety notes.
 - `tests/validation/check_references.py`: reference existence, link guidance, local resolution, duplication, and standalone-SKILL checks.
 - `tests/validation/check_links.py`: local documentation link check and no-external-URL check for Skills.
+- `tests/validation/check_tool.py`: regression and safety test suite for `tools/naab-skills.py` covering YAML unescaping, validation edge cases, symlink/junction handling, export overlap/drift protection, reproducible atomic ZIP builds, and `list` exit code behavior.
 - Runtime test record in `tests/compatibility/runtime-results.md` with environment inventory.
 
 ### Changed

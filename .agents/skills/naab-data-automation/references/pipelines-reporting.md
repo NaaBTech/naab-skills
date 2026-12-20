@@ -108,6 +108,8 @@ Ask what action the reader takes from the report. Include only data that support
 - [ ] Runs are idempotent and safe to retry
 - [ ] Validation gates block bad data from publishing
 - [ ] Row counts, freshness, and failures are monitored and alerted
+- [ ] Dev/test runs are isolated from production targets; overlap prevented where required
+- [ ] Secrets and personal data are redacted from logs/alerts; least-privilege access applied
 - [ ] Backfill procedure bounded and documented
 - [ ] Report metrics defined with date range, time zone, and source
 - [ ] At least one metric reconciled against an independent source

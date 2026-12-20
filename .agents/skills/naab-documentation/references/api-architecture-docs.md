@@ -18,12 +18,12 @@ For each endpoint or public function:
 
 ### Example format
 
-```markdown
+````markdown
 ## Create a Project
 
 `POST /v1/projects`
 
-Creates a project for the authenticated user.
+Creates a project for the authenticated user. Requires header `Authorization: Bearer YOUR_API_KEY`.
 
 ### Request
 | Field | Type | Required | Notes |
@@ -32,7 +32,14 @@ Creates a project for the authenticated user.
 | region | string | no | Defaults to `eu-west-1` |
 
 ### Response `201 Created`
+```json
 { "id": "proj_123", "name": "Website", "region": "eu-west-1" }
+```
+
+### Error example `409 Conflict`
+```json
+{ "error": { "code": "name_taken", "message": "A project with this name already exists." } }
+```
 
 ### Errors
 | Status | Code | Meaning |
@@ -40,7 +47,7 @@ Creates a project for the authenticated user.
 | 400 | invalid_name | Missing or invalid name |
 | 401 | unauthorized | Missing or invalid credentials |
 | 409 | name_taken | Name already exists in the account |
-```
+````
 
 Use realistic placeholders such as `YOUR_API_KEY`, never real credentials.
 
@@ -92,4 +99,5 @@ When API definitions are generated from a schema, treat the schema as the source
 - [ ] Architecture shows components, boundaries, data flow, and deployment
 - [ ] Decisions and limitations recorded
 - [ ] Links between architecture docs, ADRs, and API docs work
+- [ ] Examples verified against the API/schema, or labeled untested
 - [ ] Version or date shown for volatile details

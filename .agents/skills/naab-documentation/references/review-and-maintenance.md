@@ -11,6 +11,8 @@ Read this when reviewing documentation, planning maintenance, or organizing a kn
 - [ ] Version and platform scope are correct.
 - [ ] Error messages and troubleshooting entries match real behavior.
 - [ ] No features are documented that do not exist, and no required steps are missing.
+- [ ] Untested commands or examples are explicitly labeled rather than presented as verified.
+- [ ] No personal data, internal hosts, or sensitive operational access paths appear in public docs.
 - [ ] Links and cross-references point to existing content.
 
 ### Completeness
