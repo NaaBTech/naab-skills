@@ -34,27 +34,27 @@ Reason: the validation machine had no agent runtimes installed (see environment 
 
 | Platform | Product version | OS | Discovery | Activation | Reference loading | Upload / import | Status |
 |---|---|---|---|---|---|---|---|
-| Google Antigravity | Not tested | — | Blocked: CLI not installed | Blocked | Blocked | — | Not Tested |
-| OpenCode | Not tested | — | Blocked: CLI not installed | Blocked | Blocked | — | Not Tested |
-| Freebuff Desktop | This session (version not shown) | Windows | Static only: `.agents/skills/` contains 9 valid Skills | Not Tested: the session skill list was captured before the Skills existed and did not include them | Not Tested | Not performed | Partially Passed (location only) |
-| Freebuff manual upload | — | — | — | — | — | Not performed | Not Tested |
 | Claude Code | Not tested | — | Blocked: CLI not installed; export to `.claude/skills/` verified statically | Blocked | Blocked | — | Not Tested |
 | Claude.ai / Claude Desktop | Not tested | — | Import flow only | — | — | ZIP structure verified statically; upload not performed | Not Tested |
-| OpenAI Codex CLI | Not tested | — | Blocked: CLI not installed | Blocked | Blocked | — | Not Tested |
 | ChatGPT Desktop | Not tested | — | Upload flow only | — | — | Not performed; account eligibility and plan not checked | Not Tested (Blocked by account/UI access) |
-| Cursor | Not tested | — | Blocked: CLI not installed | Blocked | Blocked | — | Not Tested |
+| OpenAI Codex CLI | Not tested | — | Blocked: CLI not installed | Blocked | Blocked | — | Not Tested |
+| Google Antigravity | Not tested | — | Blocked: CLI not installed | Blocked | Blocked | — | Not Tested |
 | Gemini CLI | Not tested | — | Blocked: CLI not installed | Blocked | Blocked | — | Not Tested |
 | GitHub Copilot | Not tested | — | Copilot runtime not installed; `gh` 2.106.0 is available | Blocked | Blocked | — | Not Tested |
+| Cursor | Not tested | — | Blocked: CLI not installed | Blocked | Blocked | — | Not Tested |
 | Windsurf / Devin | Not tested | — | App not available in this session | Blocked | Blocked | — | Not Tested |
+| OpenCode | Not tested | — | Blocked: CLI not installed | Blocked | Blocked | — | Not Tested |
 | Cline | Not tested | — | Blocked: not installed; export to `.cline/skills/` verified statically | Blocked | Blocked | — | Not Tested |
 | Roo Code | Not tested | — | Blocked: not installed | Blocked | Blocked | — | Not Tested |
 | Continue | Not tested | — | Blocked: CLI not installed; export to `.continue/skills/` verified statically | Blocked | Blocked | — | Not Tested |
+| Freebuff Desktop | This session (version not shown) | Windows | Static only: `.agents/skills/` contains 9 valid Skills | Not Tested: the session skill list was captured before the Skills existed and did not include them | Not Tested | Not performed | Partially Passed (location only) |
+| Freebuff manual upload | — | — | — | — | — | Not performed | Not Tested |
 
 ## What Was Verified (Static, Not Runtime)
 
 - All 9 canonical Skills exist at `.agents/skills/<name>/SKILL.md` and pass validation.
 - All 39 references exist at relative paths and resolve from their parent Skill folder (`tests/validation/check_references.py` passed).
-- Export to `.opencode/skills/`, `.cursor/skills/`, `.claude/skills/`, `.github/skills/`, `.gemini/skills/`, `.cline/skills/`, `.roo/skills/`, `.devin/skills/`, and `.continue/skills/` produced byte-identical copies.
+- Export to `.claude/skills/`, `.gemini/skills/`, `.github/skills/`, `.cursor/skills/`, `.devin/skills/`, `.opencode/skills/`, `.cline/skills/`, `.roo/skills/`, and `.continue/skills/` produced byte-identical copies.
 - `claude-ai` packaging produced 9 ZIPs with the Skill folder as ZIP root and identical `SKILL.md` content.
 - Native platforms (Antigravity, Codex, Freebuff Desktop) require no export because `.agents/skills/` is their documented project path.
 

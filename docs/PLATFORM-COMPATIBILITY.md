@@ -26,20 +26,20 @@ In the table below, the Status column records installation mode. All entries are
 
 | Platform | Discovery or import method | Status | Runtime | Limitations and evidence |
 |---|---|---|---|---|
-| `antigravity` (Google Antigravity App, CLI, IDE) | Project `.agents/skills/` (legacy `.agent/skills/` read); global `~/.gemini/config/skills/`; CLI also reads `~/.gemini/antigravity-cli/skills/` and `~/.gemini/skills/`. Remote Agents read repository `.agents/skills/`. | Native | Not tested (CLI not installed) | Preload truncates body over 24,000 bytes; shared 20,000-token customization budget; per-read ceiling 800 lines or 45 KiB. Source: Antigravity docs, 2026-12-20. |
-| `opencode` (OpenCode) | Project `.agents/skills/` and `.opencode/skills/`; compatibility `.claude/skills/`; global `~/.config/opencode/skills/` and `~/.agents/skills/`. | Native | Not tested (CLI not installed) | Skill ID is path-derived and case-sensitive; `name` is a display label only; later sources override duplicate IDs. Source: OpenCode docs, 2026-12-20. |
-| `freebuff` (Freebuff Desktop and web) | Desktop reads project `.agents/skills/`. Settings -> Skills: Discover, Create, or Upload a single `SKILL.md`; run with `/name`. Skills sync across web and Desktop. | Native | Not tested (Desktop session started before Skills existed; upload not attempted) | Web has no project filesystem discovery. Reference loading after single-file upload not verified. Source: Freebuff docs (published 2026-12-07). |
 | `claude-code` (Claude Code) | Project `.claude/skills/<name>/SKILL.md`; personal `~/.claude/skills/`. Export with `--platform claude-code`. | Adapter Required | Not tested (CLI not installed) | Official docs do not list `.agents/skills/` as a discovery path. Combined description is truncated at 1,536 characters in the skill listing. Source: Claude Code docs, 2026-12-20. |
 | `claude-ai` (Claude.ai and Claude Desktop Skills) | Upload one ZIP per Skill (ZIP root = Skill folder). Export with `--platform claude-ai`. | Importable | Not tested (upload not attempted; ZIP structure checked statically) | Requires code execution. Skills do not sync to Claude Code or the API. Help Center lists a 200-character description guidance while the open spec allows 1,024; keep descriptions concise. Source: Claude Help Center (updated 2026-10-30) and platform docs. |
-| `codex` (OpenAI Codex CLI) | Repository `.agents/skills/` from working directory to repository root; user `~/.agents/skills/`; admin `/etc/codex/skills`. | Native | Not tested (CLI not installed) | From Codex CLI 0.176.0 the initial skill list omits descriptions by default; explicit naming may be needed. Optional `agents/openai.yaml` is not included. Source: OpenAI build-skills docs, 2026-12-20. |
 | `chatgpt` (ChatGPT Desktop Skills) | Manual import only: Plugins -> Skills tab -> Add -> Upload from your computer (folder/zip or `SKILL.md`). ChatGPT scans uploads; skills can be marked Needs Review or Blocked. | Importable | Not tested (account/UI access not available) | No project filesystem discovery. Official help lists eligible Business, Enterprise, Healthcare, and Edu plans subject to workspace settings; standalone skills are in the ChatGPT desktop app, while plugin-bundled skills also reach web and mobile. Source: OpenAI Help Center article 20001066 (updated December 2026) and build-skills docs. |
-| `cursor` (Cursor IDE and CLI) | Project `.agents/skills/` and `.cursor/skills/`; user `~/.agents/skills/` and `~/.cursor/skills/`; compatibility `.claude/skills/` and `.codex/skills/`. | Native | Not tested (CLI not installed) | Terminal surface reads project `.grok/skills/` and `~/.grok/skills/`; only `~/.cursor/skills/` syncs to Cloud Agents. Platform-specific fields (`paths`, `icon`, `color`) are not used. Source: Cursor docs, 2026-12-20. |
+| `codex` (OpenAI Codex CLI) | Repository `.agents/skills/` from working directory to repository root; user `~/.agents/skills/`; admin `/etc/codex/skills`. | Native | Not tested (CLI not installed) | From Codex CLI 0.176.0 the initial skill list omits descriptions by default; explicit naming may be needed. Optional `agents/openai.yaml` is not included. Source: OpenAI build-skills docs, 2026-12-20. |
+| `antigravity` (Google Antigravity App, CLI, IDE) | Project `.agents/skills/` (legacy `.agent/skills/` read); global `~/.gemini/config/skills/`; CLI also reads `~/.gemini/antigravity-cli/skills/` and `~/.gemini/skills/`. Remote Agents read repository `.agents/skills/`. | Native | Not tested (CLI not installed) | Preload truncates body over 24,000 bytes; shared 20,000-token customization budget; per-read ceiling 800 lines or 45 KiB. Source: Antigravity docs, 2026-12-20. |
 | `gemini-cli` (Gemini CLI) | Workspace `.gemini/skills/` or `.agents/skills/`; user `~/.gemini/skills/` or `~/.agents/skills/`. | Native | Not tested (CLI not installed) | Activation needs user consent in the UI. Gemini CLI was replaced by Antigravity CLI for unpaid and Google One tiers on 2026-06-18. Source: Gemini CLI docs (updated 2026-04-30). |
 | `copilot` (GitHub Copilot app, CLI, cloud agent, IDE agent mode) | Repository `.github/skills/`, `.claude/skills/`, or `.agents/skills/`; personal `~/.copilot/skills/` or `~/.agents/skills/`. | Native | Not tested (`gh` 2.106.0 installed, but no Copilot runtime test performed) | Supported paths depend on the surface; cloud sandboxes need skills in `.copilot/skills` in dotfiles; IDE support depends on version. Source: GitHub Copilot docs, 2026-12-20. |
+| `cursor` (Cursor IDE and CLI) | Project `.agents/skills/` and `.cursor/skills/`; user `~/.agents/skills/` and `~/.cursor/skills/`; compatibility `.claude/skills/` and `.codex/skills/`. | Native | Not tested (CLI not installed) | Terminal surface reads project `.grok/skills/` and `~/.grok/skills/`; only `~/.cursor/skills/` syncs to Cloud Agents. Platform-specific fields (`paths`, `icon`, `color`) are not used. Source: Cursor docs, 2026-12-20. |
 | `windsurf` (Windsurf / Devin Cascade) | Workspace `.devin/skills/` (`.agents/skills/` and legacy `.windsurf/skills/` are also read); global `~/.config/devin/skills/` and `~/.agents/skills/`. | Native | Not tested (app not available) | Documentation now uses Devin branding and shares the harness with Devin CLI. Export target is `.devin/skills/`. Source: Windsurf/Devin docs, 2026-12-20. |
+| `opencode` (OpenCode) | Project `.agents/skills/` and `.opencode/skills/`; compatibility `.claude/skills/`; global `~/.config/opencode/skills/` and `~/.agents/skills/`. | Native | Not tested (CLI not installed) | Skill ID is path-derived and case-sensitive; `name` is a display label only; later sources override duplicate IDs. Source: OpenCode docs, 2026-12-20. |
 | `cline` (Cline) | Project `.cline/skills/`, `.clinerules/skills/`, or `.claude/skills/`; global `~/.cline/skills/`. Export with `--platform cline` to `.cline/skills/`. | Adapter Required | Not tested (not installed) | Official Cline docs do not list `.agents/skills/`, so native discovery is not claimed. Global skill overrides project skill of same name. Supporting files are read on demand by relative path. Source: Cline docs, 2026-12-20. |
 | `roo` (Roo Code) | Project `.roo/skills/` or `.agents/skills/`; global `~/.roo/skills/` or `~/.agents/skills/`. | Native | Not tested (not installed) | `.roo/` paths take precedence over `.agents/`; mode-specific `skills-{mode}/` folders exist and are not used. `name` must match directory or symlink name. Source: Roo Code docs, 2026-12-20. |
 | `continue` (Continue CLI and extension) | `.continue/skills/` (project and `$CONTINUE_HOME/skills/`) or `.claude/skills/`. Export with `--platform continue` to `.continue/skills/`. | Adapter Required | Not tested (CLI not installed) | Does not read `.agents/skills/`. Evidence: official Continue repository loader (`loadMarkdownSkills.ts`) and merged PRs #9353 and #9696 (January 2026). A dedicated public docs page was not published at the review date (tracked in repository issue #11758). Frontmatter `name` and `description` are required. |
+| `freebuff` (Freebuff Desktop and web) | Desktop reads project `.agents/skills/`. Settings -> Skills: Discover, Create, or Upload a single `SKILL.md`; run with `/name`. Skills sync across web and Desktop. | Native | Not tested (Desktop session started before Skills existed; upload not attempted) | Web has no project filesystem discovery. Reference loading after single-file upload not verified. Source: Freebuff docs (published 2026-12-07). |
 
 ## Export Targets
 
@@ -47,35 +47,37 @@ In the table below, the Status column records installation mode. All entries are
 
 | Platform key | Mode | Output |
 |---|---|---|
-| `antigravity`, `codex`, `freebuff` | native | No copy needed; `.agents/skills/` is read directly |
-| `opencode` | copy | `.opencode/skills/` |
 | `claude-code` | copy | `.claude/skills/` |
-| `cursor` | copy | `.cursor/skills/` |
-| `copilot` | copy | `.github/skills/` |
-| `gemini-cli` | copy | `.gemini/skills/` |
-| `cline` | copy | `.cline/skills/` |
-| `roo` | copy | `.roo/skills/` |
-| `windsurf` | copy | `.devin/skills/` |
-| `continue` | copy | `.continue/skills/` |
 | `claude-ai` | package | `dist/claude-ai/<skill>-0.1.0.zip`, one Skill per ZIP |
 | ChatGPT Desktop (no CLI export key) | manual | Use `python tools/naab-skills.py package --skill <name>` to build a ZIP, then upload in the ChatGPT Skills UI |
+| `codex` | native | No copy needed; `.agents/skills/` is read directly |
+| `antigravity` | native | No copy needed; `.agents/skills/` is read directly |
+| `gemini-cli` | copy | `.gemini/skills/` |
+| `copilot` | copy | `.github/skills/` |
+| `cursor` | copy | `.cursor/skills/` |
+| `windsurf` | copy | `.devin/skills/` |
+| `opencode` | copy | `.opencode/skills/` |
+| `cline` | copy | `.cline/skills/` |
+| `roo` | copy | `.roo/skills/` |
+| `continue` | copy | `.continue/skills/` |
+| `freebuff` | native | No copy needed; `.agents/skills/` is read directly |
 
 ## Installation Notes
 
-- **Antigravity:** keep `.agents/skills/` in the repository, or copy to `~/.gemini/config/skills/` for all projects.
-- **OpenCode:** native discovery of `.agents/skills/`. Optionally export to `.opencode/skills/`.
-- **Freebuff:** Desktop discovers `.agents/skills/` in the project. For single-file use, upload `.agents/skills/<skill>/SKILL.md` in Settings -> Skills.
 - **Claude Code:** run `python tools/naab-skills.py export --platform claude-code`, then keep `.claude/skills/` available to the project.
 - **Claude.ai / Claude Desktop:** run `python tools/naab-skills.py export --platform claude-ai`, then upload each ZIP in Customize -> Skills.
-- **Codex CLI:** native discovery of `.agents/skills/` from the working directory to repository root.
 - **ChatGPT Desktop:** run `python tools/naab-skills.py package --skill <name>` and upload the ZIP in Plugins -> Skills -> Add -> Upload from your computer. Check account eligibility and workspace permissions first.
-- **Cursor:** native discovery of `.agents/skills/` and `.cursor/skills/`.
+- **Codex CLI:** native discovery of `.agents/skills/` from the working directory to repository root.
+- **Antigravity:** keep `.agents/skills/` in the repository, or copy to `~/.gemini/config/skills/` for all projects.
 - **Gemini CLI:** native discovery of `.agents/skills/` (alias) and `.gemini/skills/`.
 - **GitHub Copilot:** native discovery of `.agents/skills/`, `.github/skills/`, and `.claude/skills/`.
+- **Cursor:** native discovery of `.agents/skills/` and `.cursor/skills/`.
 - **Windsurf / Devin:** native discovery of `.agents/skills/` and `.devin/skills/`.
+- **OpenCode:** native discovery of `.agents/skills/`. Optionally export to `.opencode/skills/`.
 - **Cline:** run `python tools/naab-skills.py export --platform cline`.
 - **Roo Code:** native discovery of `.agents/skills/` and `.roo/skills/`.
 - **Continue:** run `python tools/naab-skills.py export --platform continue`.
+- **Freebuff:** Desktop discovers `.agents/skills/` in the project. For single-file use, upload `.agents/skills/<skill>/SKILL.md` in Settings -> Skills.
 
 ## Phase 2 Verification Notes
 
@@ -86,21 +88,21 @@ In the table below, the Status column records installation mode. All entries are
 ## Official Documentation and Sources Reviewed
 
 - Agent Skills specification: https://agentskills.io/specification
-- Google Antigravity Skills: https://antigravity.google/docs/skills/
-- OpenCode Skills: https://opencode.ai/docs/skills
-- Freebuff Skills: https://freebuff.com/docs/skills
 - Claude Agent Skills overview: https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview
 - Claude Code Skills: https://code.claude.com/docs/en/skills
 - Claude custom skills guide: https://support.claude.com/en/articles/12512198-creating-custom-skills
 - OpenAI build skills (ChatGPT and Codex): https://learn.chatgpt.com/docs/build-skills
 - Skills in ChatGPT (OpenAI Help Center): https://help.openai.com/en/articles/20001066-skills-in-chatgpt
-- Cursor Skills: https://cursor.com/docs/skills
+- Google Antigravity Skills: https://antigravity.google/docs/skills/
 - Gemini CLI Skills: https://geminicli.com/docs/cli/skills/
 - GitHub Copilot Agent Skills: https://docs.github.com/en/copilot/concepts/customizations/agent-skills
+- Cursor Skills: https://cursor.com/docs/skills
 - Windsurf / Devin Skills: https://docs.windsurf.com/windsurf/cascade/skills
+- OpenCode Skills: https://opencode.ai/docs/skills
 - Cline Skills: https://docs.cline.bot/customization/skills
 - Roo Code Skills: https://docs.roocode.com/features/skills
 - Continue repository and loader source: https://github.com/continuedev/continue
+- Freebuff Skills: https://freebuff.com/docs/skills
 
 ## Known Limitations
 

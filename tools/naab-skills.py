@@ -61,24 +61,34 @@ REQUIRED_SECTIONS = (
 #   copy     -> platform needs a copy in its own directory.
 #   package  -> platform needs one ZIP per skill.
 PLATFORMS = {
-    "antigravity": {
-        "mode": "native",
-        "target": ".agents/skills",
-        "status": "Native",
+    "claude-code": {
+        "mode": "copy",
+        "target": ".claude/skills",
+        "status": "Adapter Required",
+    },
+    "claude-ai": {
+        "mode": "package",
+        "target": "dist/claude-ai",
+        "status": "Importable",
     },
     "codex": {
         "mode": "native",
         "target": ".agents/skills",
         "status": "Native",
     },
-    "freebuff": {
+    "antigravity": {
         "mode": "native",
         "target": ".agents/skills",
         "status": "Native",
     },
-    "opencode": {
+    "gemini-cli": {
         "mode": "copy",
-        "target": ".opencode/skills",
+        "target": ".gemini/skills",
+        "status": "Native",
+    },
+    "copilot": {
+        "mode": "copy",
+        "target": ".github/skills",
         "status": "Native",
     },
     "cursor": {
@@ -86,19 +96,14 @@ PLATFORMS = {
         "target": ".cursor/skills",
         "status": "Native",
     },
-    "claude-code": {
+    "windsurf": {
         "mode": "copy",
-        "target": ".claude/skills",
-        "status": "Adapter Required",
-    },
-    "copilot": {
-        "mode": "copy",
-        "target": ".github/skills",
+        "target": ".devin/skills",
         "status": "Native",
     },
-    "gemini-cli": {
+    "opencode": {
         "mode": "copy",
-        "target": ".gemini/skills",
+        "target": ".opencode/skills",
         "status": "Native",
     },
     "cline": {
@@ -111,20 +116,15 @@ PLATFORMS = {
         "target": ".roo/skills",
         "status": "Native",
     },
-    "windsurf": {
-        "mode": "copy",
-        "target": ".devin/skills",
-        "status": "Native",
-    },
     "continue": {
         "mode": "copy",
         "target": ".continue/skills",
         "status": "Adapter Required",
     },
-    "claude-ai": {
-        "mode": "package",
-        "target": "dist/claude-ai",
-        "status": "Importable",
+    "freebuff": {
+        "mode": "native",
+        "target": ".agents/skills",
+        "status": "Native",
     },
 }
 
@@ -474,7 +474,7 @@ def cmd_validate(_: argparse.Namespace) -> int:
 def cmd_export(args: argparse.Namespace) -> int:
     platform = args.platform
     if platform not in PLATFORMS:
-        print(f"error: unknown platform '{platform}'. Known platforms: {', '.join(sorted(PLATFORMS))}")
+        print(f"error: unknown platform '{platform}'. Known platforms: {', '.join(PLATFORMS)}")
         return 2
     infos, errors = validate_all()
     if errors:
@@ -534,7 +534,7 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("validate", help="validate all canonical skills").set_defaults(func=cmd_validate)
 
     p_export = sub.add_parser("export", help="export canonical skills for a platform")
-    p_export.add_argument("--platform", required=True, help=f"one of: {', '.join(sorted(PLATFORMS))}")
+    p_export.add_argument("--platform", required=True, help=f"one of: {', '.join(PLATFORMS)}")
     p_export.add_argument("--target", help="override the destination directory")
     p_export.add_argument("--force", action="store_true", help="overwrite existing differing files")
     p_export.set_defaults(func=cmd_export)

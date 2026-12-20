@@ -18,6 +18,7 @@ All notable changes to NaaB Skills are recorded here. This project follows [Sema
 
 ### Changed
 
+- Platform lists and documentation ordered by popularity while keeping vendor platforms grouped (Claude Code/Claude.ai, ChatGPT/OpenAI Codex CLI, Google Antigravity/Gemini CLI, and so on).
 - **Licensing metadata hardened for REUSE:** added `REUSE.toml` for canonical Skill files and `tests/activation/cases.json`; added `SPDX-FileCopyrightText` lines to Markdown and Python headers; removed the non-standard `spdxLicense` key from `tests/activation/cases.json`; mapped `REUSE.toml` and `.gitignore` to Apache-2.0 in `LICENSE`. `reuse lint` (REUSE 6.3.0) reports zero problems.
 - **Licensing adopted (owner-approved split license):** Apache-2.0 for software and executable tooling (`tools/`, `tests/**/*.py`, `tests/activation/cases.json`); CC BY 4.0 for Skills and documentation (`.agents/skills/`, docs, README, catalog, written behavioral scenarios and reports). Official texts added as `LICENSES/Apache-2.0.txt` and `LICENSES/CC-BY-4.0.txt`; `LICENSE` now gives the scope mapping, attribution example, and third-party rules; README, CONTRIBUTING, SECURITY, and architecture docs updated; SPDX identifiers added to source files.
 - Compatibility correction: Cline and Continue changed from Native/Unknown to `Adapter Required` (neither reads `.agents/skills/` per official docs/source).

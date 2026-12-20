@@ -49,20 +49,20 @@ The canonical source is `.agents/skills/`. The exact discovery path for each pla
 
 | Platform | How to use NaaB Skills | Status |
 |---|---|---|
-| Google Antigravity | Canonical `.agents/skills/` is read directly | Native |
-| OpenCode | Canonical `.agents/skills/` is read directly; `.opencode/skills/` also supported | Native |
-| Freebuff | Desktop reads `.agents/skills/`; single `SKILL.md` upload is also supported | Native / Importable |
 | Claude Code | Export to `.claude/skills/` | Adapter Required |
 | Claude.ai / Claude Desktop | Upload one skill ZIP per skill | Importable |
-| OpenAI Codex CLI | Canonical `.agents/skills/` is read directly | Native |
 | ChatGPT Desktop | Upload ZIP or `SKILL.md` in Plugins → Skills (eligible plans) | Importable |
-| Cursor | Canonical `.agents/skills/` is read directly; `.cursor/skills/` also supported | Native |
+| OpenAI Codex CLI | Canonical `.agents/skills/` is read directly | Native |
+| Google Antigravity | Canonical `.agents/skills/` is read directly | Native |
 | Gemini CLI | `.gemini/skills/` or `.agents/skills/` | Native |
 | GitHub Copilot | `.github/skills/`, `.claude/skills/`, or `.agents/skills/` | Native |
+| Cursor | Canonical `.agents/skills/` is read directly; `.cursor/skills/` also supported | Native |
 | Windsurf (Devin Cascade) | `.devin/skills/` or `.agents/skills/` | Native |
+| OpenCode | Canonical `.agents/skills/` is read directly; `.opencode/skills/` also supported | Native |
 | Cline | Export to `.cline/skills/` | Adapter Required |
 | Roo Code | `.roo/skills/` or `.agents/skills/` | Native |
 | Continue | Export to `.continue/skills/` (official source loader) | Adapter Required |
+| Freebuff | Desktop reads `.agents/skills/`; single `SKILL.md` upload is also supported | Native / Importable |
 
 No runtime platform testing has been performed yet. All entries are **Documentation Verified** only. Phase 2 checked the validation machine: no agent CLIs were installed, so runtime tests are recorded as Not Tested in [tests/compatibility/runtime-results.md](tests/compatibility/runtime-results.md). See [docs/PLATFORM-COMPATIBILITY.md](docs/PLATFORM-COMPATIBILITY.md).
 
@@ -70,7 +70,7 @@ No runtime platform testing has been performed yet. All entries are **Documentat
 
 ### Use directly in a repository (native platforms)
 
-Keep `.agents/skills/` in your repository. Agents that read `.agents/skills/` (Antigravity, OpenCode, Freebuff Desktop, Codex CLI, Cursor, Gemini CLI, GitHub Copilot, Roo Code, Windsurf) discover the Skills automatically.
+Keep `.agents/skills/` in your repository. Agents that read `.agents/skills/` (OpenAI Codex CLI, Google Antigravity, Gemini CLI, GitHub Copilot, Cursor, Windsurf, OpenCode, Roo Code, Freebuff Desktop) discover the Skills automatically.
 
 To install for all projects on your machine, copy the folders to `~/.agents/skills/`:
 

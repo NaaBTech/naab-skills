@@ -43,13 +43,13 @@
 ## Single Source of Truth
 
 - All Skill content lives in `.agents/skills/`.
-- Platform directories (`.claude/skills/`, `.cursor/skills/`, `.opencode/skills/`, `.github/skills/`, `.cline/skills/`, `.roo/skills/`, `.devin/skills/`, `.gemini/skills/`, `.continue/skills/`) are generated copies. They are git-ignored and never edited by hand.
+- Platform directories (`.claude/skills/`, `.gemini/skills/`, `.github/skills/`, `.cursor/skills/`, `.devin/skills/`, `.opencode/skills/`, `.cline/skills/`, `.roo/skills/`, `.continue/skills/`) are generated copies. They are git-ignored and never edited by hand.
 - Export copies files byte for byte. Canonical content is never rewritten during export.
 - Each Skill directory contains exactly one `SKILL.md`. References use the `.md` extension without the `SKILL.md` name, so no reference becomes a discoverable Skill.
 
 ## Why `.agents/skills/`
 
-The `.agents/skills/` convention is the cross-tool interoperability path used by Antigravity, OpenCode, Codex CLI, Cursor, Gemini CLI, GitHub Copilot, Roo Code, Windsurf, and Freebuff Desktop. Platforms that use a different path (Claude Code, Cline, Continue) receive exported copies.
+The `.agents/skills/` convention is the cross-tool interoperability path used by Codex CLI, Antigravity, Gemini CLI, GitHub Copilot, Cursor, Windsurf, OpenCode, Roo Code, and Freebuff Desktop. Platforms that use a different path (Claude Code, Cline, Continue) receive exported copies.
 
 See [PLATFORM-COMPATIBILITY.md](PLATFORM-COMPATIBILITY.md) for evidence and official links.
 
