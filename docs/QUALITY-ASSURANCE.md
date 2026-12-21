@@ -46,14 +46,14 @@ Phase 2 results:
 
 Tools: `python tests/security/run_security_checks.py`; report: `tests/security/manual-audit.md`.
 
-Automated scan (83 files: Skills, `tools/`, `docs/`, `tests/`, and root docs):
+Automated scan (85 files: Skills, `tools/`, `docs/`, `tests/`, `.github/`, and root docs):
 
 - Credential and private-key patterns (including `api_key`, `client_secret`, and `auth_token`).
 - Dangerous command patterns (including `rm -rf /` flag/wildcard variants).
 - Prompt-injection markers in Skill and tool content (scanner regex definitions exempt).
 - Hidden Unicode characters (including Trojan Source bidirectional override/isolate controls).
-- External URLs in Skills and tooling; documentation and test-record URLs parsed structurally and restricted to allow-listed hosts without userinfo.
-- Unexpected files, symbolic links (including broken links), or hidden paths in the canonical layout (only `SKILL.md` and direct `references/*.md` files allowed).
+- External URLs (`http`, `https`, `ftp`, `file`) in Skills and tooling; documentation, workflow, and test-record URLs parsed structurally and restricted to allow-listed hosts without userinfo.
+- Unexpected files, symbolic links or junctions (including broken links), or hidden paths in the canonical layout (only `SKILL.md` and direct `references/*.md` files allowed).
 - Oversized files.
 
 Manual audit findings: symlink handling in the validator (fixed), Cline/Continue compatibility misclassification (fixed), missing corruption-recovery guidance in `naab-data-automation` (fixed), documentation scan coverage (improved), license pending (resolved by the split license in `LICENSE`), runtime claims (documented as not tested). No critical code or content vulnerability was found. Automated checks cannot replace manual review; their limits are listed in the audit.
@@ -81,7 +81,7 @@ Commands run on 2026-12-20 with the recorded results:
 | Activation data | `python tests/activation/check_activation.py` | Passed: 45 positive, 27 negative prompts (data check only) |
 | Behavioral structure | `python tests/behavior/check_behavior_cases.py` | Passed: 90 scenarios |
 | Behavioral model evaluation | Manual; see `tests/behavior/behavioral-results.md` | Partially Passed: 27 of 90 evaluated; 1 gap fixed |
-| Security scan | `python tests/security/run_security_checks.py` | Passed: 83 files |
+| Security scan | `python tests/security/run_security_checks.py` | Passed: 85 files |
 | Manual security audit | `tests/security/manual-audit.md` | Completed; licensing resolved (split Apache-2.0 / CC BY 4.0); runtime testing remains Not Tested |
 | Compatibility and export | `python tests/compatibility/check_compatibility.py` | Passed (static): 14 platforms documented, 90 export/package checks |
 | REUSE compliance | `reuse lint` (REUSE 6.3.0, prior run) | Passed previously on 82 files; not re-run after latest edits (`reuse` CLI not installed) |

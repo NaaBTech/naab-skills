@@ -12,10 +12,13 @@ All notable changes to NaaB Skills are recorded here. This project follows [Sema
 - Behavioral scenario suite: 90 scenarios across 9 files in `tests/behavior/scenarios/` (5 positive, 3 negative, 2 complex per Skill) and `tests/behavior/check_behavior_cases.py` structure checker.
 - `tests/behavior/behavioral-results.md`: 27 evaluated scenarios with condensed representative outputs and limitations.
 - Deep content and technical accuracy audit across all 39 reference files: fixed broken Markdown tables (`document-types.md`, `reporting-templates.md`), `EXPLAIN ANALYZE` execution hazard and stale-write/tie-breaker SQL issues (`sql-and-databases.md`), DNSSEC vs domain-hijacking and SSH/firewall anti-lockout guidance (`infrastructure-network-security.md`), SQL output-encoding contradiction and OWASP/CSRF alignment (`application-security.md`), unsalted identifier hashing (`privacy-data-protection.md`), prompt-injection delimiter breakout and MCP tool-poisoning notes (`prompt-context-engineering.md`, `tools-mcp-orchestration.md`), Kubernetes Secret base64/stateful-firewall/exec-form clarifications (`containers-cloud.md`, `networking-tls.md`, `cicd-monitoring-reliability.md`), Bash `pipefail`/PowerShell strict mode (`scripting-automation.md`), fact-check verdict taxonomy alignment across `naab-research-analysis`, and standardized security/test-data gates across `naab-testing-quality`.
-- `tests/security/manual-audit.md`: updated scanned file count (`83`), `tools/naab-skills.py` imports, and export/ZIP safety notes.
+- `tests/security/manual-audit.md`: updated scanned file count (`85`), `tools/naab-skills.py` imports, and export/ZIP safety notes.
 - `tests/validation/check_references.py`: reference existence, link guidance, local resolution, duplication, and standalone-SKILL checks.
 - `tests/validation/check_links.py`: local documentation link check and no-external-URL check for Skills.
-- `tests/validation/check_tool.py`: regression and safety test suite for `tools/naab-skills.py` covering YAML unescaping, validation edge cases, symlink/junction handling, export overlap/drift protection, reproducible atomic ZIP builds, and `list` exit code behavior.
+- `.github/workflows/validate.yml`: read-only, SHA-pinned CI workflow running all 10 validation, tool, reference, link, activation, behavior, security, and compatibility checks on Linux and Windows (Python 3.9 and 3.13), plus reusable `gitleaks` and `actionlint` jobs pinned to `NaaBTech/.github`.
+- `.github/dependabot.yml`: weekly Dependabot updates for `github-actions` matching `NaaBTech/.github` (`cooldown` 7 days, `build` prefix).
+- `.gitattributes` and `.editorconfig`: LF line-ending normalization, binary rules, and editor formatting defaults aligned with `NaaBTech/.github`.
+- `tests/validation/check_tool.py`: regression and safety test suite for `tools/naab-skills.py` covering YAML unescaping, validation edge cases, symlink/junction handling, normalized `./references/` links, `ftp://` rejection, export overlap/drift protection, reproducible atomic ZIP builds, and `list` exit code behavior.
 - Runtime test record in `tests/compatibility/runtime-results.md` with environment inventory.
 
 ### Changed
@@ -24,7 +27,7 @@ All notable changes to NaaB Skills are recorded here. This project follows [Sema
 - **Licensing metadata hardened for REUSE:** added `REUSE.toml` for canonical Skill files and `tests/activation/cases.json`; added `SPDX-FileCopyrightText` lines to Markdown and Python headers; removed the non-standard `spdxLicense` key from `tests/activation/cases.json`; mapped `REUSE.toml` and `.gitignore` to Apache-2.0 in `LICENSE`. `reuse lint` (REUSE 6.3.0) reports zero problems.
 - **Licensing adopted (owner-approved split license):** Apache-2.0 for software and executable tooling (`tools/`, `tests/**/*.py`, `tests/activation/cases.json`); CC BY 4.0 for Skills and documentation (`.agents/skills/`, docs, README, catalog, written behavioral scenarios and reports). Official texts added as `LICENSES/Apache-2.0.txt` and `LICENSES/CC-BY-4.0.txt`; `LICENSE` now gives the scope mapping, attribution example, and third-party rules; README, CONTRIBUTING, SECURITY, and architecture docs updated; SPDX identifiers added to source files.
 - Compatibility correction: Cline and Continue changed from Native/Unknown to `Adapter Required` (neither reads `.agents/skills/` per official docs/source).
-- `docs/PLATFORM-COMPATIBILITY.md`: re-verified 13 platforms against current official documentation; distinguished native discovery, adapter export, and manual upload; ChatGPT upload details updated.
+- `docs/PLATFORM-COMPATIBILITY.md`: re-verified 13 tool-registry platforms (plus ChatGPT as import-only) against current official documentation; distinguished native discovery, adapter export, and manual upload; ChatGPT upload details updated.
 - `docs/QUALITY-ASSURANCE.md`: updated methods, results, and remaining gaps.
 - Security scanner now covers documentation and root docs with an allow-list of documentation link hosts; prompt-injection patterns apply to Skill and tool content.
 - Validator now rejects symbolic links in canonical Skill folders.
@@ -37,7 +40,11 @@ All notable changes to NaaB Skills are recorded here. This project follows [Sema
 - Copy export refuses to overwrite a destination that is a symbolic link. `compatibility` checks now verify every compatibility-matrix status label (including ChatGPT), require documented rows for all platforms, and check every entry in packaged ZIPs.
 - `tests/behavior/check_behavior_cases.py` rejects unexpected scenario files and empty required fields. `tests/activation/check_activation.py` has a duplicate stopword removed.
 - Security scan rejects hidden paths in the canonical Skill layout.
-- Documentation fixes: scanner scope in `docs/SECURITY-POLICY.md`, full check lists in `CONTRIBUTING.md` and `docs/CONTRIBUTION-GUIDELINES.md`, ChatGPT export guidance in `docs/PLATFORM-COMPATIBILITY.md`, `--force` and package behavior in `README.md`, and external-link count and list in `tests/security/manual-audit.md`.
+- `naab-testing-quality`: added trust-boundary guidance in `Security and Safety` (treat test logs, bug reports, fixtures, and external artifacts as untrusted data).
+- `tests/compatibility/check_compatibility.py`: added per-platform status cross-checking for `README.md` against `docs/PLATFORM-COMPATIBILITY.md`; `tests/validation/check_links.py`: added exact-case checking for local doc links.
+- `tests/security/run_security_checks.py`: extended scanning to `.github/` (`85` files), NTFS junctions, and `ftp://`/`file://` URLs.
+- Aligned `SECURITY.md`, `README.md`, `CONTRIBUTING.md`, and `LICENSE` with `NaaBTech/.github` organization defaults (disclosure route `info@naabtech.ir` for private repos, `CODE_OF_CONDUCT.md`, `SUPPORT.md`, branch/commit defaults, and Apache-2.0 scope for `.github/`, `.gitattributes`, and `.editorconfig`).
+- Documentation fixes: scanner scope in `docs/SECURITY-POLICY.md`, full check lists (including `list` and `check_tool.py`) in `README.md`, `CONTRIBUTING.md`, and `docs/CONTRIBUTION-GUIDELINES.md`, ChatGPT export guidance in `docs/PLATFORM-COMPATIBILITY.md`, `--force` and package behavior in `README.md`, layout and export safety in `docs/ARCHITECTURE.md`, negative desk-check note in `tests/behavior/behavioral-results.md`, and external-link count and list in `tests/security/manual-audit.md`.
 
 ### Pending / Not Tested
 

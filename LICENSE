@@ -24,7 +24,8 @@ Software and executable tooling:
 | `tests/**/*.py` | Executable test and check scripts |
 | `tests/activation/cases.json` | Executable test data read by the activation checker |
 | `REUSE.toml` | Machine-readable licensing configuration |
-| `.gitignore` | Git ignore configuration |
+| `.gitignore`, `.gitattributes`, `.editorconfig` | Git ignore, line-ending, and editor formatting configuration |
+| `.github/` | Continuous integration workflows and Dependabot configuration |
 
 ### Creative Commons Attribution 4.0 International (SPDX: `CC-BY-4.0`)
 

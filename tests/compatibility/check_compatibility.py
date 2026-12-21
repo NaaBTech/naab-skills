@@ -28,6 +28,24 @@ ALLOWED_STATUSES = {
 }
 
 
+README_PLATFORM_KEYS = {
+    "Claude Code": "claude-code",
+    "Claude.ai / Claude Desktop": "claude-ai",
+    "ChatGPT Desktop": "chatgpt",
+    "OpenAI Codex CLI": "codex",
+    "Google Antigravity": "antigravity",
+    "Gemini CLI": "gemini-cli",
+    "GitHub Copilot": "copilot",
+    "Cursor": "cursor",
+    "Windsurf (Devin Cascade)": "windsurf",
+    "OpenCode": "opencode",
+    "Cline": "cline",
+    "Roo Code": "roo",
+    "Continue": "continue",
+    "Freebuff": "freebuff",
+}
+
+
 def load_tool():
     spec = importlib.util.spec_from_file_location("naab_skills_tool", TOOL_PATH)
     module = importlib.util.module_from_spec(spec)
@@ -57,7 +75,7 @@ def main() -> int:
         if match:
             rows[match.group(1)] = (match.group(3), line)
 
-    expected_platforms = list(tool.PLATFORMS) + ["chatgpt"]
+    expected_platforms = [*tool.PLATFORMS, "chatgpt"]
     for platform in expected_platforms:
         if platform not in rows:
             problems.append(f"platform '{platform}' is missing from PLATFORM-COMPATIBILITY.md")
@@ -91,6 +109,17 @@ def main() -> int:
     for label, status in readme_rows.items():
         if status not in ALLOWED_STATUSES:
             problems.append(f"README.md platform '{label}': unexpected status label '{status}'")
+        key = README_PLATFORM_KEYS.get(label)
+        if not key:
+            problems.append(f"README.md platform '{label}': unmapped platform label in check_compatibility.py")
+        elif key in rows and status != rows[key][0]:
+            problems.append(
+                f"README.md platform '{label}': status '{status}' differs from matrix status '{rows[key][0]}'"
+            )
+    if set(README_PLATFORM_KEYS) != set(readme_rows):
+        missing_rm = sorted(set(README_PLATFORM_KEYS) - set(readme_rows))
+        if missing_rm:
+            problems.append(f"README.md Supported Platforms is missing rows: {missing_rm}")
 
     # Check CATALOG.md lists every canonical skill with matching frontmatter description.
     catalog_text = CATALOG_PATH.read_text(encoding="utf-8")
@@ -105,7 +134,7 @@ def main() -> int:
             problems.append(f"CATALOG.md lists unknown skills: {extra_cat}")
     for info in infos:
         name = info["name"]
-        m = re.search(rf"## `{re.escape(name)}`.*?- \*\*Description:\*\* (.+)", catalog_text, re.S)
+        m = re.search(rf"## `{re.escape(name)}`.*?- \*\*Description:\*\* (.+)", catalog_text, re.DOTALL)
         if not m:
             problems.append(f"CATALOG.md is missing Description for '{name}'")
             continue

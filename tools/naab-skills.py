@@ -36,7 +36,7 @@ NAME_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 REF_NAME_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*\.md$")
 LINK_RE = re.compile(r"\]\(([^)]+)\)")
 REF_PATH_RE = re.compile(r"(?<![\w/.-])references/[A-Za-z0-9._-]+\.md")
-EXTERNAL_URL_RE = re.compile(r"https?://", re.IGNORECASE)
+EXTERNAL_URL_RE = re.compile(r"(?:https?|ftp|file)://", re.IGNORECASE)
 ZIP_FIXED_DATE = (2026, 1, 1, 0, 0, 0)
 
 MAX_NAME_LEN = 64
@@ -255,7 +255,11 @@ def parse_frontmatter(text: str) -> tuple[dict[str, str], str]:
 def skill_dirs(root: Path = SKILLS_ROOT) -> list[Path]:
     if not root.is_dir():
         return []
-    return sorted(p for p in root.iterdir() if p.is_dir() and not p.name.startswith("."))
+    return sorted(
+        p
+        for p in root.iterdir()
+        if p.is_dir() and not p.name.startswith(".") and not is_link_or_junction(p)
+    )
 
 
 def parse_skill(skill_dir: Path) -> dict:
@@ -413,11 +417,13 @@ def parse_skill(skill_dir: Path) -> dict:
         elif not has_exact_case_path(skill_dir, target):
             errors.append(f"link path case does not match filesystem: {target}")
         else:
-            referenced.add(target)
+            referenced.add(resolved.relative_to(skill_dir.resolve()).as_posix())
 
     ref_dir = skill_dir / "references"
-    if ref_dir.is_dir():
+    if ref_dir.is_dir() and not is_link_or_junction(ref_dir):
         for path in sorted(ref_dir.glob("*.md")):
+            if is_link_or_junction(path):
+                continue
             rel = path.relative_to(skill_dir).as_posix()
             info["references"].append(rel)
             if rel not in referenced:

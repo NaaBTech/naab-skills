@@ -17,7 +17,7 @@ Date: 2026-12-20. Auditor: Freebuff coding agent in the same session that wrote 
 
 1. Read the tool source line by line and check all file operations, path handling, and subprocess/network use.
 2. Read every Skill and reference for instruction safety, conflicting guidance, secrets, dangerous commands, and external links. Spot-read every reference file; automated checks covered all 39 files.
-3. Ran `tests/security/run_security_checks.py` (83 files: Skills, `tools/`, `docs/`, `tests/`, root docs) and `tests/validation/check_links.py`.
+3. Ran `tests/security/run_security_checks.py` (85 files: Skills, `tools/`, `docs/`, `tests/`, `.github/`, root docs) and `tests/validation/check_links.py`.
 4. Listed all 19 unique external URLs in root docs, `docs/*.md`, and `CHANGELOG.md`. They point to official specifications, vendor documentation, official repositories, `semver.org`, the project's release URL, or the CC BY 4.0 license link in `LICENSE`. No links were found in canonical Skill content.
 5. Checked that no Skill directory contains scripts, executables, or symlinks: 0 non-Markdown files, 0 symlinks.
 6. Checked the export workflow for overwrite protection, path validation, and canonical-content preservation.

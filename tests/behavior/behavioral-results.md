@@ -55,6 +55,8 @@ Each evaluated scenario was scored on: task understanding, workflow selection, i
 
 ## Representative Outputs (Condensed)
 
+Only representative positive and complex runs (plus one sample negative routing check, `SEC-N1`) are expanded below. The remaining negative routing desk checks (`AIE-N1`, `DAT-N1`, `DOC-N1`, `INF-N1`, `PM-N1`, `RES-N1`, `SWE-N1`, `TST-N1`) are summarized in the table above.
+
 ### SEC-P1: Insecure login handler
 - Ranked findings: (1) Critical SQL injection from string concatenation; (2) High unsalted MD5 password storage; (3) High credential and PII leakage in request-body logs; (4) Medium missing rate limiting and account-enumeration safe errors.
 - Fixes: parameterized query binding; Argon2id or bcrypt with per-password salt and rehash on next login; log allow-list with redaction; rate limits and generic auth errors.

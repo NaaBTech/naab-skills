@@ -22,6 +22,7 @@ SCAN_ROOTS = [
     REPO_ROOT / "tools",
     REPO_ROOT / "docs",
     REPO_ROOT / "tests",
+    REPO_ROOT / ".github",
 ]
 SELF_PATH = Path(__file__).resolve()
 ROOT_DOCS = ["README.md", "CATALOG.md", "CONTRIBUTING.md", "CHANGELOG.md", "SECURITY.md", "LICENSE"]
@@ -79,7 +80,14 @@ PATTERNS = {
     ],
 }
 HIDDEN_CHARS = re.compile(r"[\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff]")
-URL_RE = re.compile(r"https?://[^\s)\]>'\"`]+", re.IGNORECASE)
+URL_RE = re.compile(r"(?:https?|ftp|file)://[^\s)\]>'\"`]+", re.IGNORECASE)
+
+
+def is_link_or_junction(path: Path) -> bool:
+    if path.is_symlink():
+        return True
+    is_junction = getattr(path, "is_junction", None)
+    return bool(is_junction and is_junction())
 
 
 def main() -> int:
@@ -129,12 +137,12 @@ def main() -> int:
                     if host not in ALLOWED_DOC_HOSTS:
                         findings.append(f"{rel}:{i}: external link to unreviewed host: {host or url}")
 
-    # Canonical skills should contain Markdown only (no scripts, executables, or symlinks).
+    # Canonical skills should contain Markdown only (no scripts, executables, symlinks, or junctions).
     if SKILLS_ROOT.is_dir():
         for path in sorted(SKILLS_ROOT.rglob("*")):
             rel = path.relative_to(SKILLS_ROOT)
-            if path.is_symlink():
-                findings.append(f".agents/skills/{rel.as_posix()}: symbolic link in canonical skill layout")
+            if is_link_or_junction(path):
+                findings.append(f".agents/skills/{rel.as_posix()}: symbolic link or junction in canonical skill layout")
                 continue
             if not path.is_file():
                 continue

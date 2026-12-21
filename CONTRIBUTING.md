@@ -8,8 +8,9 @@ Thank you for improving NaaB Skills. Follow these rules so the library stays con
 ## Before You Start
 
 1. Read [docs/AUTHORING-STANDARD.md](docs/AUTHORING-STANDARD.md) and [docs/SECURITY-POLICY.md](docs/SECURITY-POLICY.md).
-2. Check existing Skills in `.agents/skills/` and open issues before adding a new Skill.
-3. Keep the library **one Skill per broad domain**. Add depth as a reference inside the existing Skill unless the topic is a new major domain.
+2. Follow organization defaults from [`NaaBTech/.github`](https://github.com/NaaBTech/.github/blob/main/CONTRIBUTING.md) for branch naming, Conventional Commits, [Code of Conduct](https://github.com/NaaBTech/.github/blob/main/CODE_OF_CONDUCT.md), and [Support](https://github.com/NaaBTech/.github/blob/main/SUPPORT.md) where this file is silent.
+3. Check existing Skills in `.agents/skills/` and open issues before adding a new Skill.
+4. Keep the library **one Skill per broad domain**. Add depth as a reference inside the existing Skill unless the topic is a new major domain.
 
 ## Change Workflow
 
@@ -22,6 +23,7 @@ Thank you for improving NaaB Skills. Follow these rules so the library stays con
 
 ```bash
 python tools/naab-skills.py validate
+python tools/naab-skills.py list
 python tests/validation/run_validation.py
 python tests/validation/check_tool.py
 python tests/validation/check_references.py
@@ -64,7 +66,7 @@ A change is accepted when:
 NaaB Skills uses a split license. The full scope mapping is in [LICENSE](LICENSE).
 
 - Content under `.agents/skills/` and project documentation (including this file, `README.md`, `CATALOG.md`, `docs/`, and written test scenarios) is licensed under [CC BY 4.0](LICENSES/CC-BY-4.0.txt).
-- Software and executable test code under `tools/` and `tests/**/*.py` (including executable test data and repository tooling configuration `REUSE.toml` and `.gitignore`) is licensed under [Apache-2.0](LICENSES/Apache-2.0.txt).
+- Software and executable test code under `tools/` and `tests/**/*.py` (including executable test data, `.github/` automation, and repository tooling configuration `REUSE.toml`, `.gitignore`, `.gitattributes`, and `.editorconfig`) is licensed under [Apache-2.0](LICENSES/Apache-2.0.txt).
 
 By contributing, you agree that your contribution is licensed under the license that applies to the files you change (inbound = outbound). Do not add third-party content unless its license allows it. Keep the original license and attribution notice, and record the item in `LICENSE`. Do not relicense third-party material. Do not copy or adapt content that you do not have the right to license.
 

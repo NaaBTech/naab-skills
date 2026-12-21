@@ -1,0 +1,21 @@
+# SPDX-FileCopyrightText: 2026 NaaB Skills contributors
+# SPDX-License-Identifier: Apache-2.0
+
+# Normalize text files to LF across all platforms (matches NaaBTech/.github).
+* text=auto eol=lf
+*.md text eol=lf
+*.py text eol=lf
+*.json text eol=lf
+*.toml text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.txt text eol=lf
+
+# Binary files must never be line-ending translated.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.pdf binary
+*.zip binary

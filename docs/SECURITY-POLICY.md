@@ -48,14 +48,14 @@ All scripts must be reviewed before inclusion. In v0.1.0 the repository has no s
 
 ## 6. What the Automated Scan Checks
 
-`tests/security/run_security_checks.py` scans canonical Skills, `tools/`, `docs/`, `tests/`, and root docs for:
+`tests/security/run_security_checks.py` scans canonical Skills, `tools/`, `docs/`, `tests/`, `.github/`, and root docs for:
 
 - Credential and private-key patterns (including `api_key`, `client_secret`, and `auth_token` assignments).
 - Dangerous shell patterns (including `rm -rf /` and flag/wildcard variants).
 - Prompt-injection phrases (in Skill and tool content only; the scanner itself is exempt from its own detection regex literals).
 - Hidden Unicode characters (including zero-width characters, BOM, and Trojan Source bidirectional override/isolate controls).
-- External URLs inside Skill and tool content; documentation and test-record URLs are parsed structurally and must use an allow-listed host without userinfo.
-- Unexpected files, symbolic links (including broken links), or hidden paths in the canonical Skill layout.
+- External URLs (`http`, `https`, `ftp`, `file`) inside Skill and tool content; documentation, workflow, and test-record URLs are parsed structurally and must use an allow-listed host without userinfo.
+- Unexpected files, symbolic links or junctions (including broken links), or hidden paths in the canonical Skill layout.
 - Oversized files.
 
 The scan is a baseline. It does not replace human review.

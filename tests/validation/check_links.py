@@ -18,7 +18,24 @@ DOC_FILES = [
     REPO_ROOT / "CHANGELOG.md",
     REPO_ROOT / "SECURITY.md",
     REPO_ROOT / "LICENSE",
-] + sorted((REPO_ROOT / "docs").glob("*.md")) + sorted((REPO_ROOT / "tests").rglob("*.md"))
+    *sorted((REPO_ROOT / "docs").glob("*.md")),
+    *sorted((REPO_ROOT / "tests").rglob("*.md")),
+]
+
+
+def has_exact_case_file(base: Path, rel_posix: str) -> bool:
+    current = base.resolve()
+    for part in [p for p in rel_posix.split("/") if p and p != "."]:
+        if part == "..":
+            current = current.parent
+            continue
+        try:
+            if part not in {e.name for e in current.iterdir()}:
+                return False
+        except OSError:
+            return False
+        current = current / part
+    return current.is_file()
 
 
 def main() -> int:
@@ -37,6 +54,8 @@ def main() -> int:
             resolved = (path.parent / target).resolve()
             if not resolved.is_file():
                 problems.append(f"{path.relative_to(REPO_ROOT).as_posix()}: broken local link: {target}")
+            elif not has_exact_case_file(path.parent, target):
+                problems.append(f"{path.relative_to(REPO_ROOT).as_posix()}: local link case mismatch: {target}")
             try:
                 resolved.relative_to(REPO_ROOT)
             except ValueError:

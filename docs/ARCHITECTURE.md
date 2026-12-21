@@ -21,11 +21,12 @@
 │           ├── SKILL.md              Required: frontmatter + instructions
 │           └── references/           Optional: focused Markdown references
 ├── docs/                             Project standards and policies
+├── .github/                          CI workflows and Dependabot config
 ├── tests/
-│   ├── validation/                   Structural validation runner
+│   ├── validation/                   Structural, tool, reference, and link checks
 │   ├── activation/                   Positive/negative activation cases and checker
-│   ├── behavior/                     Manual behavioral evaluation protocol
-│   ├── security/                     Static security scan
+│   ├── behavior/                     Behavioral scenarios, structure checker, and results
+│   ├── security/                     Static security scan and manual audit
 │   └── compatibility/                Export integrity and compatibility checks
 ├── tools/
 │   └── naab-skills.py                List, validate, export, package
@@ -37,6 +38,8 @@
 ├── LICENSE                           License scope mapping
 ├── LICENSES/                         Official license texts (Apache-2.0, CC BY 4.0)
 ├── REUSE.toml                        Machine-readable copyright and license metadata
+├── .gitattributes                    LF line-ending normalization
+├── .editorconfig                     Editor formatting defaults
 └── .gitignore
 ```
 
@@ -88,8 +91,8 @@ Safety behavior during export:
 
 - Canonical Skills are validated first.
 - Existing identical files are left unchanged and reported as unchanged.
-- Existing differing copy-export files cause an error unless `--force` is given. Copy export refuses to overwrite a symbolic-link destination.
-- ZIP package builds replace the target ZIP file. File structure under the Skill folder is preserved.
+- Existing differing copy-export files (including extra files, empty directories, or symlinks inside the destination) cause an error unless `--force` is given. Copy export refuses symbolic-link/junction destinations and any target overlapping `.agents/skills/`.
+- ZIP package builds write reproducibly (fixed metadata) and atomically via a temporary file, refuse symlink/junction or overlapping output paths, and preserve the file structure under the Skill folder.
 
 The baseline architecture listed `tools/validate/` and `tools/export/` as separate directories. One CLI file was chosen instead because it removes duplication and keeps the dependency-free tool easy to audit. This is the documented deviation from the baseline.
 

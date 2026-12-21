@@ -187,10 +187,16 @@ def main() -> int:
             _, errs = tool.validate_all(sym_root)
             check("symlink in skill rejected", any("symbolic link" in e for e in errs), str(errs))
 
-        # 12. cmd_list returns non-zero when validation fails.
+        # 12. cmd_list returns 0 on valid skills and non-zero when validation fails.
         orig_root = tool.SKILLS_ROOT
         orig_validate = tool.validate_all
         try:
+            tool.SKILLS_ROOT = good_root
+            tool.validate_all = lambda root=good_root: orig_validate(root)
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                rc_list_ok = tool.cmd_list(None)
+            check("cmd_list returns 0 on valid skills", rc_list_ok == 0)
+
             tool.SKILLS_ROOT = dup_root
             tool.validate_all = lambda root=dup_root: orig_validate(root)
             with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
@@ -199,6 +205,38 @@ def main() -> int:
         finally:
             tool.validate_all = orig_validate
             tool.SKILLS_ROOT = orig_root
+
+        # 13. Leading './' in relative reference link resolves cleanly.
+        dot_root = tmp_path / "dot"
+        dot_skill = write_valid_skill(dot_root)
+        dot_md = dot_skill / "SKILL.md"
+        dot_md.write_text(
+            dot_md.read_text(encoding="utf-8").replace("references/guide.md", "./references/guide.md"),
+            encoding="utf-8",
+        )
+        _, errs = tool.validate_all(dot_root)
+        check("dot-slash reference link normalized", not errs, str(errs))
+
+        # 14. ftp:// and file:// URLs are rejected in canonical SKILL.md body.
+        ftp_root = tmp_path / "ftp"
+        ftp_scheme = "f" + "tp"
+        write_valid_skill(ftp_root, extra_body=f"\nSee {ftp_scheme}://example.invalid/pub.\n")
+        _, errs = tool.validate_all(ftp_root)
+        check("ftp URL rejected in SKILL.md", any("external URL" in e for e in errs), str(errs))
+
+        # 15. Symlinked skill directory is skipped by skill_dirs and reported only once.
+        symdir_root = tmp_path / "symdir"
+        symdir_root.mkdir(parents=True, exist_ok=True)
+        try:
+            os.symlink(good_skill, symdir_root / "naab-linked", target_is_directory=True)
+            symdir_supported = True
+        except (OSError, NotImplementedError):
+            symdir_supported = False
+        if symdir_supported:
+            check("skill_dirs skips symlinked dir", not tool.skill_dirs(symdir_root))
+            _, errs = tool.validate_all(symdir_root)
+            sym_errs = [e for e in errs if "naab-linked" in e]
+            check("symlinked skill dir reported once", len(sym_errs) == 1, str(errs))
 
         # Ensure unused vars don't bother readers.
         _ = url_skill

@@ -11,7 +11,9 @@
 
 ## Reporting a Vulnerability
 
-Report security problems privately to the project maintainers. Do not open a public issue for:
+This repository overrides the organization default for Skill-specific rules, and follows the NaaB Tech disclosure route in the [organization Security Policy](https://github.com/NaaBTech/.github/blob/main/SECURITY.md).
+
+Do not open a public issue, pull request, or discussion for:
 
 - Prompt injection or hidden instructions in a Skill.
 - Data exfiltration or telemetry in a Skill or script.
@@ -19,7 +21,9 @@ Report security problems privately to the project maintainers. Do not open a pub
 - Exposed credentials or private data.
 - Supply chain risks in tooling or dependencies.
 
-Include the Skill or file name, the affected section, reproduction steps, and impact. Redact secrets and personal data. Maintainers will confirm receipt, assess the issue, and publish a fix and advisory when appropriate.
+Where GitHub private vulnerability reporting is enabled (public repositories only), use **Security → Report a vulnerability**. While this repository is private — or if private reporting is unavailable — email **[info@naabtech.ir](mailto:info@naabtech.ir)** with the subject line `Security report — naab-skills` (this is the organization's general fallback address, not a dedicated security mailbox; avoid sensitive detail in the subject line).
+
+Include the Skill or file name, the affected section, reproduction steps, and impact. Redact secrets and personal data. Maintainers will follow the coordinated-disclosure guidance in the organization policy. No SLA or safe-harbor commitment is implied.
 
 ## Security Model for Skills
 

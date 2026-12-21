@@ -66,7 +66,9 @@ def main() -> int:
     problems: list[str] = []
     ref_infos: list[dict] = []
     for skill_dir in sorted(
-        p for p in SKILLS_ROOT.iterdir() if p.is_dir() and not p.name.startswith(".")
+        p
+        for p in SKILLS_ROOT.iterdir()
+        if p.is_dir() and not p.name.startswith(".") and not p.is_symlink()
     ):
         skill_md = skill_dir / "SKILL.md"
         if not skill_md.is_file():
@@ -91,7 +93,7 @@ def main() -> int:
                 if not has_exact_case_file(skill_dir, target):
                     problems.append(f"{skill_dir.name}: link target case or path does not exist: {target}")
 
-        for text, target in LINK_RE.findall(before_refs):
+        for _text, target in LINK_RE.findall(before_refs):
             if target.strip().startswith("references/"):
                 problems.append(
                     f"{skill_dir.name}: reference {target} is mentioned before the References section; "
@@ -104,7 +106,7 @@ def main() -> int:
             )
 
         ref_dir = skill_dir / "references"
-        files = sorted(ref_dir.glob("*.md")) if ref_dir.is_dir() else []
+        files = sorted(ref_dir.glob("*.md")) if ref_dir.is_dir() and not ref_dir.is_symlink() else []
         rel_names = {f"references/{f.name}" for f in files}
         for missing in sorted(set(linked) - rel_names):
             problems.append(f"{skill_dir.name}: linked reference does not exist: {missing}")

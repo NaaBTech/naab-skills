@@ -127,10 +127,11 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for design details.
 
 ## Contributing
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/AUTHORING-STANDARD.md](docs/AUTHORING-STANDARD.md). Every change must pass:
+Read [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/AUTHORING-STANDARD.md](docs/AUTHORING-STANDARD.md). Participation follows the NaaB Tech [Code of Conduct](https://github.com/NaaBTech/.github/blob/main/CODE_OF_CONDUCT.md); for usage questions see [Support](https://github.com/NaaBTech/.github/blob/main/SUPPORT.md). Every change must pass:
 
 ```bash
 python tools/naab-skills.py validate
+python tools/naab-skills.py list
 python tests/validation/run_validation.py
 python tests/validation/check_tool.py
 python tests/validation/check_references.py
@@ -149,7 +150,7 @@ Report vulnerabilities as described in [SECURITY.md](SECURITY.md). The shared ru
 
 NaaB Skills uses a split license. The exact file-by-file scope is in [LICENSE](LICENSE):
 
-- **Software and executable tooling:** [Apache License 2.0](LICENSES/Apache-2.0.txt) (SPDX: `Apache-2.0`). This covers `tools/`, executable test scripts (`tests/**/*.py`), executable test data (`tests/activation/cases.json`), and repository tooling configuration (`REUSE.toml`, `.gitignore`).
+- **Software and executable tooling:** [Apache License 2.0](LICENSES/Apache-2.0.txt) (SPDX: `Apache-2.0`). This covers `tools/`, executable test scripts (`tests/**/*.py`), executable test data (`tests/activation/cases.json`), `.github/` automation (`workflows/`, `dependabot.yml`), and repository tooling configuration (`REUSE.toml`, `.gitignore`, `.gitattributes`, `.editorconfig`).
 - **Skills and documentation:** [Creative Commons Attribution 4.0 International](LICENSES/CC-BY-4.0.txt) (SPDX: `CC-BY-4.0`). This covers `.agents/skills/`, all documentation, and written behavioral test scenarios and reports.
 
 When you share or adapt Skills or documentation, give attribution to "NaaB Skills" by the NaaB Skills contributors, link to CC BY 4.0, and state if you made changes.
