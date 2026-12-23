@@ -35,6 +35,26 @@ Read this for API design and integration, database schema and migrations, and pe
 - Cover validation errors, unauthorized access, not found, and conflicting writes.
 - Test retries and duplicate delivery for idempotent endpoints.
 
+### API contract design (schema-first / OpenAPI)
+
+- Define contracts explicitly (for example OpenAPI, JSON Schema, or Protobuf) before parallel client/server work.
+- Classify every schema change:
+  - **Compatible:** adding an optional request field, adding a new response field (when clients tolerate unknown fields), adding an endpoint.
+  - **Breaking:** removing/renaming fields, tightening validation, changing types/units/nullability, altering status codes or error semantics.
+- Version or deprecate breaking changes with a sunset date and migration guide.
+
+**Worked example — safe API field rename:**
+1. *Context:* rename `fullName` to `displayName` used by external clients.
+2. *Approach:* add `displayName` alongside `fullName` (accept either on input, return both on output), log callers still sending `fullName`, notify owners, and remove `fullName` only after usage drops to zero and the deprecation window ends.
+3. *Common mistake:* renaming in one deploy and breaking older clients or cached mobile builds.
+
+### Dependency management and maintainability
+
+- Commit lockfiles and prefer minimal, well-maintained dependencies over trivial one-function packages.
+- Wrap volatile third-party SDKs behind a thin local adapter so upgrades or replacements affect one boundary.
+- Schedule routine upgrades separately from feature work; verify current official migration notes before major bumps.
+- Remove unused dependencies promptly to reduce upgrade friction and attack surface.
+
 ## Database Design and Operations
 
 ### Schema

@@ -71,6 +71,25 @@ Prefer a single agent with well-designed tools over multiple agents unless paral
 - Require confirmation for writes, sends, deletions, payments, data uploads, and production changes.
 - Provide a safe stop path: report what was done, what failed, and what remains.
 
+## Model Selection and Cost Optimization
+
+Choose the least expensive mechanism that meets evaluated quality targets (verify current model capabilities and pricing against official provider docs before committing):
+
+| Task class | Preferred choice | Cost control |
+| --- | --- | --- |
+| Exact parsing, math, validation, routing | Deterministic code | Zero model cost; repeatable |
+| Classification, extraction, formatting | Small/fast model with strict schema | Low token budget; cache stable system prefix |
+| Standard tool-use and coding workflows | Mid-tier general model | Progressive disclosure; trim stale tool output |
+| Ambiguous planning, complex review | Frontier reasoning model (escalate only on need) | Hard token/iteration cap; summarize before hand-off |
+
+Track cost and latency per *successful* task — a cheap model that loops 5× often costs more than one accurate call.
+
+## Failure Recovery and Checkpointing
+
+- Checkpoint structured task state (goal, completed steps, tool IDs, open items) after each meaningful step in long workflows.
+- Resume from the last verified checkpoint instead of restarting side-effecting steps; keep write actions idempotent.
+- On unrecoverable failure or budget exhaustion, preserve partial progress and return a clear status listing completed, failed, and pending items.
+
 ## Observability
 
 Record for each step: timestamp, step number, model and prompt version, input summary, tool name and arguments (secrets and personal data redacted), result summary, error (if any), token use, and latency. Keep trace IDs so a user report can be matched to a run.

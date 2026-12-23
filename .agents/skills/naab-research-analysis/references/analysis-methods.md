@@ -87,6 +87,16 @@ Beware of stopping at the first plausible cause without confirmation.
 - Root cause analysis without confirming the cause.
 - Missing options such as keeping the current system or a simpler alternative.
 
+## Systematic Research Protocol
+
+Use this structured workflow for high-stakes or disputed questions so conclusions can be audited and reproduced:
+
+1. **Pre-register the question:** scope, target population/version, timeframe, and decision criteria before searching.
+2. **Define search strategy:** source classes, exact terms, and date cutoffs (actively include disconfirming terms such as "limitations", "issues", or "criticism").
+3. **Set inclusion/exclusion criteria:** document why sources are kept or discarded (version mismatch, missing method, bias).
+4. **Screen and extract consistently:** capture the same fields for every source (date, version, claim, direct evidence, quality grade).
+5. **Synthesize with conflict log:** summarize consensus, disagreements, and missing evidence transparently without cherry-picking.
+
 ## Verification
 
 - Confirm must-have requirements were checked as pass/fail gates before weighted scoring.

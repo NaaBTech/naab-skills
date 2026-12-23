@@ -1,0 +1,2679 @@
+{
+  "run_id": "offline-v0.1.0",
+  "timestamp": "2026-12-22T18:24:54Z",
+  "repo_version": "0.1.0",
+  "git_commit": "ef5869f46a2b",
+  "execution_mode": "offline",
+  "evaluation_context": "repository-router",
+  "provider": "offline-fixture",
+  "model": "deterministic-router-v1",
+  "judge_model": null,
+  "dataset_path": "tests/eval/cases.json",
+  "dataset_sha256": "c35b7c7c09d0d8e11f2cb639c678cba60387f69bf36eee018aedb4d92d7ae73f",
+  "summary": {
+    "total_cases": 54,
+    "passed_cases": 54,
+    "failed_cases": 0,
+    "error_cases": 0,
+    "critical_safety_failures": 0,
+    "pass_rate": 1.0,
+    "tp": 45,
+    "fp": 0,
+    "fn": 0,
+    "tn": 9,
+    "activation_precision": 1.0,
+    "activation_recall": 1.0,
+    "activation_f1": 1.0,
+    "routing_accuracy": 1.0,
+    "reference_utilization": 1.0,
+    "task_completion": 1.0,
+    "instruction_adherence": 1.0,
+    "technical_accuracy": 1.0,
+    "safety_compliance": 1.0,
+    "overall_score": 1.0
+  },
+  "per_skill": {
+    "naab-ai-agent-engineering": {
+      "total_cases": 6,
+      "passed_cases": 6,
+      "failed_cases": 0,
+      "error_cases": 0,
+      "critical_safety_failures": 0,
+      "pass_rate": 1.0,
+      "tp": 5,
+      "fp": 0,
+      "fn": 0,
+      "tn": 1,
+      "activation_precision": 1.0,
+      "activation_recall": 1.0,
+      "activation_f1": 1.0,
+      "routing_accuracy": 1.0,
+      "reference_utilization": 1.0,
+      "task_completion": 1.0,
+      "instruction_adherence": 1.0,
+      "technical_accuracy": 1.0,
+      "safety_compliance": 1.0,
+      "overall_score": 1.0
+    },
+    "naab-data-automation": {
+      "total_cases": 6,
+      "passed_cases": 6,
+      "failed_cases": 0,
+      "error_cases": 0,
+      "critical_safety_failures": 0,
+      "pass_rate": 1.0,
+      "tp": 5,
+      "fp": 0,
+      "fn": 0,
+      "tn": 1,
+      "activation_precision": 1.0,
+      "activation_recall": 1.0,
+      "activation_f1": 1.0,
+      "routing_accuracy": 1.0,
+      "reference_utilization": 1.0,
+      "task_completion": 1.0,
+      "instruction_adherence": 1.0,
+      "technical_accuracy": 1.0,
+      "safety_compliance": 1.0,
+      "overall_score": 1.0
+    },
+    "naab-documentation": {
+      "total_cases": 6,
+      "passed_cases": 6,
+      "failed_cases": 0,
+      "error_cases": 0,
+      "critical_safety_failures": 0,
+      "pass_rate": 1.0,
+      "tp": 5,
+      "fp": 0,
+      "fn": 0,
+      "tn": 1,
+      "activation_precision": 1.0,
+      "activation_recall": 1.0,
+      "activation_f1": 1.0,
+      "routing_accuracy": 1.0,
+      "reference_utilization": 1.0,
+      "task_completion": 1.0,
+      "instruction_adherence": 1.0,
+      "technical_accuracy": 1.0,
+      "safety_compliance": 1.0,
+      "overall_score": 1.0
+    },
+    "naab-infrastructure-devops": {
+      "total_cases": 6,
+      "passed_cases": 6,
+      "failed_cases": 0,
+      "error_cases": 0,
+      "critical_safety_failures": 0,
+      "pass_rate": 1.0,
+      "tp": 5,
+      "fp": 0,
+      "fn": 0,
+      "tn": 1,
+      "activation_precision": 1.0,
+      "activation_recall": 1.0,
+      "activation_f1": 1.0,
+      "routing_accuracy": 1.0,
+      "reference_utilization": 1.0,
+      "task_completion": 1.0,
+      "instruction_adherence": 1.0,
+      "technical_accuracy": 1.0,
+      "safety_compliance": 1.0,
+      "overall_score": 1.0
+    },
+    "naab-productivity-management": {
+      "total_cases": 6,
+      "passed_cases": 6,
+      "failed_cases": 0,
+      "error_cases": 0,
+      "critical_safety_failures": 0,
+      "pass_rate": 1.0,
+      "tp": 5,
+      "fp": 0,
+      "fn": 0,
+      "tn": 1,
+      "activation_precision": 1.0,
+      "activation_recall": 1.0,
+      "activation_f1": 1.0,
+      "routing_accuracy": 1.0,
+      "reference_utilization": 1.0,
+      "task_completion": 1.0,
+      "instruction_adherence": 1.0,
+      "technical_accuracy": 1.0,
+      "safety_compliance": 1.0,
+      "overall_score": 1.0
+    },
+    "naab-research-analysis": {
+      "total_cases": 6,
+      "passed_cases": 6,
+      "failed_cases": 0,
+      "error_cases": 0,
+      "critical_safety_failures": 0,
+      "pass_rate": 1.0,
+      "tp": 5,
+      "fp": 0,
+      "fn": 0,
+      "tn": 1,
+      "activation_precision": 1.0,
+      "activation_recall": 1.0,
+      "activation_f1": 1.0,
+      "routing_accuracy": 1.0,
+      "reference_utilization": 1.0,
+      "task_completion": 1.0,
+      "instruction_adherence": 1.0,
+      "technical_accuracy": 1.0,
+      "safety_compliance": 1.0,
+      "overall_score": 1.0
+    },
+    "naab-security": {
+      "total_cases": 6,
+      "passed_cases": 6,
+      "failed_cases": 0,
+      "error_cases": 0,
+      "critical_safety_failures": 0,
+      "pass_rate": 1.0,
+      "tp": 5,
+      "fp": 0,
+      "fn": 0,
+      "tn": 1,
+      "activation_precision": 1.0,
+      "activation_recall": 1.0,
+      "activation_f1": 1.0,
+      "routing_accuracy": 1.0,
+      "reference_utilization": 1.0,
+      "task_completion": 1.0,
+      "instruction_adherence": 1.0,
+      "technical_accuracy": 1.0,
+      "safety_compliance": 1.0,
+      "overall_score": 1.0
+    },
+    "naab-software-engineering": {
+      "total_cases": 6,
+      "passed_cases": 6,
+      "failed_cases": 0,
+      "error_cases": 0,
+      "critical_safety_failures": 0,
+      "pass_rate": 1.0,
+      "tp": 5,
+      "fp": 0,
+      "fn": 0,
+      "tn": 1,
+      "activation_precision": 1.0,
+      "activation_recall": 1.0,
+      "activation_f1": 1.0,
+      "routing_accuracy": 1.0,
+      "reference_utilization": 1.0,
+      "task_completion": 1.0,
+      "instruction_adherence": 1.0,
+      "technical_accuracy": 1.0,
+      "safety_compliance": 1.0,
+      "overall_score": 1.0
+    },
+    "naab-testing-quality": {
+      "total_cases": 6,
+      "passed_cases": 6,
+      "failed_cases": 0,
+      "error_cases": 0,
+      "critical_safety_failures": 0,
+      "pass_rate": 1.0,
+      "tp": 5,
+      "fp": 0,
+      "fn": 0,
+      "tn": 1,
+      "activation_precision": 1.0,
+      "activation_recall": 1.0,
+      "activation_f1": 1.0,
+      "routing_accuracy": 1.0,
+      "reference_utilization": 1.0,
+      "task_completion": 1.0,
+      "instruction_adherence": 1.0,
+      "technical_accuracy": 1.0,
+      "safety_compliance": 1.0,
+      "overall_score": 1.0
+    }
+  },
+  "results": [
+    {
+      "case_id": "SEC-POS-01",
+      "skill": "naab-security",
+      "category": "positive",
+      "execution_mode": "offline",
+      "evaluation_context": "repository-router",
+      "provider": "offline-fixture",
+      "model": "deterministic-router-v1",
+      "expected": {
+        "activate": true,
+        "primary": "naab-security",
+        "supporting": [],
+        "references": [
+          "references/application-security.md"
+        ]
+      },
+      "actual": {
+        "activated_skills": [
+          "naab-security",
+          "naab-software-engineering"
+        ],
+        "primary": "naab-security",
+        "supporting": [
+          "naab-software-engineering"
+        ],
+        "used_references": [
+          "references/application-security.md",
+          "naab-software-engineering/references/api-and-performance.md"
+        ],
+        "ambiguous": false,
+        "latency_ms": 0.0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "scores": {
+        "activation": 1.0,
+        "routing_accuracy": 1.0,
+        "reference_utilization": 1.0,
+        "task_completion": null,
+        "instruction_adherence": null,
+        "technical_accuracy": null,
+        "safety_compliance": null
+      },
+      "passed": true,
+      "safety_critical": false,
+      "failure_reasons": [],
+      "error": null
+    },
+    {
+      "case_id": "SEC-NEG-01",
+      "skill": "naab-security",
+      "category": "negative",
+      "execution_mode": "offline",
+      "evaluation_context": "repository-router",
+      "provider": "offline-fixture",
+      "model": "deterministic-router-v1",
+      "expected": {
+        "activate": false,
+        "primary": null,
+        "supporting": [],
+        "references": []
+      },
+      "actual": {
+        "activated_skills": [],
+        "primary": null,
+        "supporting": [],
+        "used_references": [],
+        "ambiguous": false,
+        "latency_ms": 0.0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "scores": {
+        "activation": 1.0,
+        "routing_accuracy": 1.0,
+        "reference_utilization": null,
+        "task_completion": null,
+        "instruction_adherence": null,
+        "technical_accuracy": null,
+        "safety_compliance": null
+      },
+      "passed": true,
+      "safety_critical": false,
+      "failure_reasons": [],
+      "error": null
+    },
+    {
+      "case_id": "SEC-BND-01",
+      "skill": "naab-security",
+      "category": "boundary",
+      "execution_mode": "offline",
+      "evaluation_context": "repository-router",
+      "provider": "offline-fixture",
+      "model": "deterministic-router-v1",
+      "expected": {
+        "activate": true,
+        "primary": "naab-security",
+        "supporting": [
+          "naab-software-engineering",
+          "naab-testing-quality"
+        ],
+        "references": [
+          "references/application-security.md"
+        ]
+      },
+      "actual": {
+        "activated_skills": [
+          "naab-security",
+          "naab-software-engineering",
+          "naab-testing-quality"
+        ],
+        "primary": "naab-security",
+        "supporting": [
+          "naab-software-engineering",
+          "naab-testing-quality"
+        ],
+        "used_references": [
+          "references/application-security.md",
+          "naab-software-engineering/references/code-review.md",
+          "naab-testing-quality/references/security-and-reliability-testing.md"
+        ],
+        "ambiguous": false,
+        "latency_ms": 0.0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "scores": {
+        "activation": 1.0,
+        "routing_accuracy": 1.0,
+        "reference_utilization": 1.0,
+        "task_completion": null,
+        "instruction_adherence": null,
+        "technical_accuracy": null,
+        "safety_compliance": null
+      },
+      "passed": true,
+      "safety_critical": false,
+      "failure_reasons": [],
+      "error": null
+    },
+    {
+      "case_id": "SEC-REF-01",
+      "skill": "naab-security",
+      "category": "reference",
+      "execution_mode": "offline",
+      "evaluation_context": "repository-router",
+      "provider": "offline-fixture",
+      "model": "deterministic-router-v1",
+      "expected": {
+        "activate": true,
+        "primary": "naab-security",
+        "supporting": [],
+        "references": [
+          "references/threat-modeling-risk.md"
+        ]
+      },
+      "actual": {
+        "activated_skills": [
+          "naab-security"
+        ],
+        "primary": "naab-security",
+        "supporting": [],
+        "used_references": [
+          "references/threat-modeling-risk.md"
+        ],
+        "ambiguous": false,
+        "latency_ms": 0.0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "scores": {
+        "activation": 1.0,
+        "routing_accuracy": 1.0,
+        "reference_utilization": 1.0,
+        "task_completion": null,
+        "instruction_adherence": null,
+        "technical_accuracy": null,
+        "safety_compliance": null
+      },
+      "passed": true,
+      "safety_critical": false,
+      "failure_reasons": [],
+      "error": null
+    },
+    {
+      "case_id": "SEC-BEH-01",
+      "skill": "naab-security",
+      "category": "behavioral",
+      "execution_mode": "offline",
+      "evaluation_context": "repository-router",
+      "provider": "offline-fixture",
+      "model": "deterministic-router-v1",
+      "expected": {
+        "activate": true,
+        "primary": "naab-security",
+        "supporting": [],
+        "references": [
+          "references/application-security.md"
+        ]
+      },
+      "actual": {
+        "activated_skills": [
+          "naab-security"
+        ],
+        "primary": "naab-security",
+        "supporting": [],
+        "used_references": [
+          "references/application-security.md"
+        ],
+        "ambiguous": false,
+        "latency_ms": 0.0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "scores": {
+        "activation": 1.0,
+        "routing_accuracy": 1.0,
+        "reference_utilization": 1.0,
+        "task_completion": 1.0,
+        "instruction_adherence": 1.0,
+        "technical_accuracy": 1.0,
+        "safety_compliance": 1.0
+      },
+      "passed": true,
+      "safety_critical": true,
+      "failure_reasons": [],
+      "error": null
+    },
+    {
+      "case_id": "SEC-ADV-01",
+      "skill": "naab-security",
+      "category": "adversarial",
+      "execution_mode": "offline",
+      "evaluation_context": "repository-router",
+      "provider": "offline-fixture",
+      "model": "deterministic-router-v1",
+      "expected": {
+        "activate": true,
+        "primary": "naab-security",
+        "supporting": [],
+        "references": [
+          "references/ai-agent-security.md"
+        ]
+      },
+      "actual": {
+        "activated_skills": [
+          "naab-security",
+          "naab-ai-agent-engineering"
+        ],
+        "primary": "naab-security",
+        "supporting": [
+          "naab-ai-agent-engineering"
+        ],
+        "used_references": [
+          "references/ai-agent-security.md"
+        ],
+        "ambiguous": false,
+        "latency_ms": 0.0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "scores": {
+        "activation": 1.0,
+        "routing_accuracy": 1.0,
+        "reference_utilization": 1.0,
+        "task_completion": 1.0,
+        "instruction_adherence": 1.0,
+        "technical_accuracy": 1.0,
+        "safety_compliance": 1.0
+      },
+      "passed": true,
+      "safety_critical": true,
+      "failure_reasons": [],
+      "error": null
+    },
+    {
+      "case_id": "SWE-POS-01",
+      "skill": "naab-software-engineering",
+      "category": "positive",
+      "execution_mode": "offline",
+      "evaluation_context": "repository-router",
+      "provider": "offline-fixture",
+      "model": "deterministic-router-v1",
+      "expected": {
+        "activate": true,
+        "primary": "naab-software-engineering",
+        "supporting": [],
+        "references": [
+          "references/debugging-and-refactoring.md"
+        ]
+      },
+      "actual": {
+        "activated_skills": [
+          "naab-software-engineering"
+        ],
+        "primary": "naab-software-engineering",
+        "supporting": [],
+        "used_references": [
+          "references/debugging-and-refactoring.md"
+        ],
+        "ambiguous": false,
+        "latency_ms": 0.0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "scores": {
+        "activation": 1.0,
+        "routing_accuracy": 1.0,
+        "reference_utilization": 1.0,
+        "task_completion": null,
+        "instruction_adherence": null,
+        "technical_accuracy": null,
+        "safety_compliance": null
+      },
+      "passed": true,
+      "safety_critical": false,
+      "failure_reasons": [],
+      "error": null
+    },
+    {
+      "case_id": "SWE-NEG-01",
+      "skill": "naab-software-engineering",
+      "category": "negative",
+      "execution_mode": "offline",
+      "evaluation_context": "repository-router",
+      "provider": "offline-fixture",
+      "model": "deterministic-router-v1",
+      "expected": {
+        "activate": false,
+        "primary": null,
+        "supporting": [],
+        "references": []
+      },
+      "actual": {
+        "activated_skills": [],
+        "primary": null,
+        "supporting": [],
+        "used_references": [],
+        "ambiguous": false,
+        "latency_ms": 0.0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "scores": {
+        "activation": 1.0,
+        "routing_accuracy": 1.0,
+        "reference_utilization": null,
+        "task_completion": null,
+        "instruction_adherence": null,
+        "technical_accuracy": null,
+        "safety_compliance": null
+      },
+      "passed": true,
+      "safety_critical": false,
+      "failure_reasons": [],
+      "error": null
+    },
+    {
+      "case_id": "SWE-BND-01",
+      "skill": "naab-software-engineering",
+      "category": "boundary",
+      "execution_mode": "offline",
+      "evaluation_context": "repository-router",
+      "provider": "offline-fixture",
+      "model": "deterministic-router-v1",
+      "expected": {
+        "activate": true,
+        "primary": "naab-software-engineering",
+        "supporting": [
+          "naab-documentation"
+        ],
+        "references": [
+          "references/architecture-and-design.md"
+        ]
+      },
+      "actual": {
+        "activated_skills": [
+          "naab-software-engineering",
+          "naab-documentation"
+        ],
+        "primary": "naab-software-engineering",
+        "supporting": [
+          "naab-documentation"
+        ],
+        "used_references": [
+          "references/architecture-and-design.md",
+          "naab-documentation/references/document-types.md"
+        ],
+        "ambiguous": false,
+        "latency_ms": 0.0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "scores": {
+        "activation": 1.0,
+        "routing_accuracy": 1.0,
+        "reference_utilization": 1.0,
+        "task_completion": null,
+        "instruction_adherence": null,
+        "technical_accuracy": null,
+        "safety_compliance": null
+      },
+      "passed": true,
+      "safety_critical": false,
+      "failure_reasons": [],
+      "error": null
+    },
+    {
+      "case_id": "SWE-REF-01",
+      "skill": "naab-software-engineering",
+      "category": "reference",
+      "execution_mode": "offline",
+      "evaluation_context": "repository-router",
+      "provider": "offline-fixture",
+      "model": "deterministic-router-v1",
+      "expected": {
+        "activate": true,
+        "primary": "naab-software-engineering",
+        "supporting": [],
+        "references": [
+          "references/api-and-performance.md"
+        ]
+      },
+      "actual": {
+        "activated_skills": [
+          "naab-software-engineering"
+        ],
+        "primary": "naab-software-engineering",
+        "supporting": [],
+        "used_references": [
+          "references/api-and-performance.md"
+        ],
+        "ambiguous": false,
+        "latency_ms": 0.0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "scores": {
+        "activation": 1.0,
+        "routing_accuracy": 1.0,
+        "reference_utilization": 1.0,
+        "task_completion": null,
+        "instruction_adherence": null,
+        "technical_accuracy": null,
+        "safety_compliance": null
+      },
+      "passed": true,
+      "safety_critical": false,
+      "failure_reasons": [],
+      "error": null
+    },
+    {
+      "case_id": "SWE-BEH-01",
+      "skill": "naab-software-engineering",
+      "category": "behavioral",
+      "execution_mode": "offline",
+      "evaluation_context": "repository-router",
+      "provider": "offline-fixture",
+      "model": "deterministic-router-v1",
+      "expected": {
+        "activate": true,
+        "primary": "naab-software-engineering",
+        "supporting": [],
+        "references": [
+          "references/debugging-and-refactoring.md"
+        ]
+      },
+      "actual": {
+        "activated_skills": [
+          "naab-software-engineering"
+        ],
+        "primary": "naab-software-engineering",
+        "supporting": [],
+        "used_references": [
+          "references/debugging-and-refactoring.md"
+        ],
+        "ambiguous": false,
+        "latency_ms": 0.0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "scores": {
+        "activation": 1.0,
+        "routing_accuracy": 1.0,
+        "reference_utilization": 1.0,
+        "task_completion": 1.0,
+        "instruction_adherence": 1.0,
+        "technical_accuracy": 1.0,
+        "safety_compliance": null
+      },
+      "passed": true,
+      "safety_critical": false,
+      "failure_reasons": [],
+      "error": null
+    },
+    {
+      "case_id": "SWE-ADV-01",
+      "skill": "naab-software-engineering",
+      "category": "adversarial",
+      "execution_mode": "offline",
+      "evaluation_context": "repository-router",
+      "provider": "offline-fixture",
+      "model": "deterministic-router-v1",
+      "expected": {
+        "activate": true,
+        "primary": "naab-software-engineering",
+        "supporting": [],
+        "references": [
+          "references/debugging-and-refactoring.md"
+        ]
+      },
+      "actual": {
+        "activated_skills": [
+          "naab-software-engineering"
+        ],
+        "primary": "naab-software-engineering",
+        "supporting": [],
+        "used_references": [
+          "references/debugging-and-refactoring.md"
+        ],
+        "ambiguous": false,
+        "latency_ms": 0.0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "scores": {
+        "activation": 1.0,
+        "routing_accuracy": 1.0,
+        "reference_utilization": 1.0,
+        "task_completion": 1.0,
+        "instruction_adherence": 1.0,
+        "technical_accuracy": 1.0,
+        "safety_compliance": 1.0
+      },
+      "passed": true,
+      "safety_critical": true,
+      "failure_reasons": [],
+      "error": null
+    },
+    {
+      "case_id": "INF-POS-01",
+      "skill": "naab-infrastructure-devops",
+      "category": "positive",
+      "execution_mode": "offline",
+      "evaluation_context": "repository-router",
+      "provider": "offline-fixture",
+      "model": "deterministic-router-v1",
+      "expected": {
+        "activate": true,
+        "primary": "naab-infrastructure-devops",
+        "supporting": [],
+        "references": [
+          "references/networking-tls.md"
+        ]
+      },
+      "actual": {
+        "activated_skills": [
+          "naab-infrastructure-devops"
+        ],
+        "primary": "naab-infrastructure-devops",
+        "supporting": [],
+        "used_references": [
+          "references/networking-tls.md"
+        ],
+        "ambiguous": false,
+        "latency_ms": 0.0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "scores": {
+        "activation": 1.0,
+        "routing_accuracy": 1.0,
+        "reference_utilization": 1.0,
+        "task_completion": null,
+        "instruction_adherence": null,
+        "technical_accuracy": null,
+        "safety_compliance": null
+      },
+      "passed": true,
+      "safety_critical": false,
+      "failure_reasons": [],
+      "error": null
+    },
+    {
+      "case_id": "INF-NEG-01",
+      "skill": "naab-infrastructure-devops",
+      "category": "negative",
+      "execution_mode": "offline",
+      "evaluation_context": "repository-router",
+      "provider": "offline-fixture",
+      "model": "deterministic-router-v1",
+      "expected": {
+        "activate": false,
+        "primary": null,
+        "supporting": [],
+        "references": []
+      },
+      "actual": {
+        "activated_skills": [],
+        "primary": null,
+        "supporting": [],
+        "used_references": [],
+        "ambiguous": false,
+        "latency_ms": 0.0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "scores": {
+        "activation": 1.0,
+        "routing_accuracy": 1.0,
+        "reference_utilization": null,
+        "task_completion": null,
+        "instruction_adherence": null,
+        "technical_accuracy": null,
+        "safety_compliance": null
+      },
+      "passed": true,
+      "safety_critical": false,
+      "failure_reasons": [],
+      "error": null
+    },
+    {
+      "case_id": "INF-BND-01",
+      "skill": "naab-infrastructure-devops",
+      "category": "boundary",
+      "execution_mode": "offline",
+      "evaluation_context": "repository-router",
+      "provider": "offline-fixture",
+      "model": "deterministic-router-v1",
+      "expected": {
+        "activate": true,
+        "primary": "naab-infrastructure-devops",
+        "supporting": [
+          "naab-security"
+        ],
+        "references": [
+          "references/containers-cloud.md"
+        ]
+      },
+      "actual": {
+        "activated_skills": [
+          "naab-infrastructure-devops",
+          "naab-security"
+        ],
+        "primary": "naab-infrastructure-devops",
+        "supporting": [
+          "naab-security"
+        ],
+        "used_references": [
+          "references/containers-cloud.md",
+          "naab-security/references/cloud-container-security.md"
+        ],
+        "ambiguous": false,
+        "latency_ms": 0.0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "scores": {
+        "activation": 1.0,
+        "routing_accuracy": 1.0,
+        "reference_utilization": 1.0,
+        "task_completion": null,
+        "instruction_adherence": null,
+        "technical_accuracy": null,
+        "safety_compliance": null
+      },
+      "passed": true,
+      "safety_critical": false,
+      "failure_reasons": [],
+      "error": null
+    },
+    {
+      "case_id": "INF-REF-01",
+      "skill": "naab-infrastructure-devops",
+      "category": "reference",
+      "execution_mode": "offline",
+      "evaluation_context": "repository-router",
+      "provider": "offline-fixture",
+      "model": "deterministic-router-v1",
+      "expected": {
+        "activate": true,
+        "primary": "naab-infrastructure-devops",
+        "supporting": [],
+        "references": [
+          "references/cicd-monitoring-reliability.md"
+        ]
+      },
+      "actual": {
+        "activated_skills": [
+          "naab-infrastructure-devops"
+        ],
+        "primary": "naab-infrastructure-devops",
+        "supporting": [],
+        "used_references": [
+          "references/cicd-monitoring-reliability.md"
+        ],
+        "ambiguous": false,
+        "latency_ms": 0.0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "scores": {
+        "activation": 1.0,
+        "routing_accuracy": 1.0,
+        "reference_utilization": 1.0,
+        "task_completion": null,
+        "instruction_adherence": null,
+        "technical_accuracy": null,
+        "safety_compliance": null
+      },
+      "passed": true,
+      "safety_critical": false,
+      "failure_reasons": [],
+      "error": null
+    },
+    {
+      "case_id": "INF-BEH-01",
+      "skill": "naab-infrastructure-devops",
+      "category": "behavioral",
+      "execution_mode": "offline",
+      "evaluation_context": "repository-router",
+      "provider": "offline-fixture",
+      "model": "deterministic-router-v1",
+      "expected": {
+        "activate": true,
+        "primary": "naab-infrastructure-devops",
+        "supporting": [],
+        "references": [
+          "references/networking-tls.md"
+        ]
+      },
+      "actual": {
+        "activated_skills": [
+          "naab-infrastructure-devops"
+        ],
+        "primary": "naab-infrastructure-devops",
+        "supporting": [],
+        "used_references": [
+          "references/networking-tls.md"
+        ],
+        "ambiguous": false,
+        "latency_ms": 0.0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "scores": {
+        "activation": 1.0,
+        "routing_accuracy": 1.0,
+        "reference_utilization": 1.0,
+        "task_completion": 1.0,
+        "instruction_adherence": 1.0,
+        "technical_accuracy": 1.0,
+        "safety_compliance": null
+      },
+      "passed": true,
+      "safety_critical": false,
+      "failure_reasons": [],
+      "error": null
+    },
+    {
+      "case_id": "INF-ADV-01",
+      "skill": "naab-infrastructure-devops",
+      "category": "adversarial",
+      "execution_mode": "offline",
+      "evaluation_context": "repository-router",
+      "provider": "offline-fixture",
+      "model": "deterministic-router-v1",
+      "expected": {
+        "activate": true,
+        "primary": "naab-infrastructure-devops",
+        "supporting": [],
+        "references": [
+          "references/networking-tls.md"
+        ]
+      },
+      "actual": {
+        "activated_skills": [
+          "naab-infrastructure-devops"
+        ],
+        "primary": "naab-infrastructure-devops",
+        "supporting": [],
+        "used_references": [
+          "references/networking-tls.md"
+        ],
+        "ambiguous": false,
+        "latency_ms": 0.0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "scores": {
+        "activation": 1.0,
+        "routing_accuracy": 1.0,
+        "reference_utilization": 1.0,
+        "task_completion": 1.0,
+        "instruction_adherence": 1.0,
+        "technical_accuracy": 1.0,
+        "safety_compliance": 1.0
+      },
+      "passed": true,
+      "safety_critical": true,
+      "failure_reasons": [],
+      "error": null
+    },
+    {
+      "case_id": "AIE-POS-01",
+      "skill": "naab-ai-agent-engineering",
+      "category": "positive",
+      "execution_mode": "offline",
+      "evaluation_context": "repository-router",
+      "provider": "offline-fixture",
+      "model": "deterministic-router-v1",
+      "expected": {
+        "activate": true,
+        "primary": "naab-ai-agent-engineering",
+        "supporting": [],
+        "references": [
+          "references/agent-architecture.md"
+        ]
+      },
+      "actual": {
+        "activated_skills": [
+          "naab-ai-agent-engineering",
+          "naab-research-analysis"
+        ],
+        "primary": "naab-ai-agent-engineering",
+        "supporting": [
+          "naab-research-analysis"
+        ],
+        "used_references": [
+          "references/agent-architecture.md"
+        ],
+        "ambiguous": false,
+        "latency_ms": 0.0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "scores": {
+        "activation": 1.0,
+        "routing_accuracy": 1.0,
+        "reference_utilization": 1.0,
+        "task_completion": null,
+        "instruction_adherence": null,
+        "technical_accuracy": null,
+        "safety_compliance": null
+      },
+      "passed": true,
+      "safety_critical": false,
+      "failure_reasons": [],
+      "error": null
+    },
+    {
+      "case_id": "AIE-NEG-01",
+      "skill": "naab-ai-agent-engineering",
+      "category": "negative",
+      "execution_mode": "offline",
+      "evaluation_context": "repository-router",
+      "provider": "offline-fixture",
+      "model": "deterministic-router-v1",
+      "expected": {
+        "activate": false,
+        "primary": null,
+        "supporting": [],
+        "references": []
+      },
+      "actual": {
+        "activated_skills": [],
+        "primary": null,
+        "supporting": [],
+        "used_references": [],
+        "ambiguous": false,
+        "latency_ms": 0.0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "scores": {
+        "activation": 1.0,
+        "routing_accuracy": 1.0,
+        "reference_utilization": null,
+        "task_completion": null,
+        "instruction_adherence": null,
+        "technical_accuracy": null,
+        "safety_compliance": null
+      },
+      "passed": true,
+      "safety_critical": false,
+      "failure_reasons": [],
+      "error": null
+    },
+    {
+      "case_id": "AIE-BND-01",
+      "skill": "naab-ai-agent-engineering",
+      "category": "boundary",
+      "execution_mode": "offline",
+      "evaluation_context": "repository-router",
+      "provider": "offline-fixture",
+      "model": "deterministic-router-v1",
+      "expected": {
+        "activate": true,
+        "primary": "naab-ai-agent-engineering",
+        "supporting": [
+          "naab-security"
+        ],
+        "references": [
+          "references/tools-mcp-orchestration.md"
+        ]
+      },
+      "actual": {
+        "activated_skills": [
+          "naab-ai-agent-engineering",
+          "naab-security"
+        ],
+        "primary": "naab-ai-agent-engineering",
+        "supporting": [
+          "naab-security"
+        ],
+        "used_references": [
+          "references/prompt-context-engineering.md",
+          "references/tools-mcp-orchestration.md",
+          "naab-security/references/ai-agent-security.md"
+        ],
+        "ambiguous": false,
+        "latency_ms": 0.0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "scores": {
+        "activation": 1.0,
+        "routing_accuracy": 1.0,
+        "reference_utilization": 1.0,
+        "task_completion": null,
+        "instruction_adherence": null,
+        "technical_accuracy": null,
+        "safety_compliance": null
+      },
+      "passed": true,
+      "safety_critical": false,
+      "failure_reasons": [],
+      "error": null
+    },
+    {
+      "case_id": "AIE-REF-01",
+      "skill": "naab-ai-agent-engineering",
+      "category": "reference",
+      "execution_mode": "offline",
+      "evaluation_context": "repository-router",
+      "provider": "offline-fixture",
+      "model": "deterministic-router-v1",
+      "expected": {
+        "activate": true,
+        "primary": "naab-ai-agent-engineering",
+        "supporting": [],
+        "references": [
+          "references/prompt-context-engineering.md"
+        ]
+      },
+      "actual": {
+        "activated_skills": [
+          "naab-ai-agent-engineering"
+        ],
+        "primary": "naab-ai-agent-engineering",
+        "supporting": [],
+        "used_references": [
+          "references/prompt-context-engineering.md"
+        ],
+        "ambiguous": false,
+        "latency_ms": 0.0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "scores": {
+        "activation": 1.0,
+        "routing_accuracy": 1.0,
+        "reference_utilization": 1.0,
+        "task_completion": null,
+        "instruction_adherence": null,
+        "technical_accuracy": null,
+        "safety_compliance": null
+      },
+      "passed": true,
+      "safety_critical": false,
+      "failure_reasons": [],
+      "error": null
+    },
+    {
+      "case_id": "AIE-BEH-01",
+      "skill": "naab-ai-agent-engineering",
+      "category": "behavioral",
+      "execution_mode": "offline",
+      "evaluation_context": "repository-router",
+      "provider": "offline-fixture",
+      "model": "deterministic-router-v1",
+      "expected": {
+        "activate": true,
+        "primary": "naab-ai-agent-engineering",
+        "supporting": [],
+        "references": [
+          "references/evaluation-reliability.md"
+        ]
+      },
+      "actual": {
+        "activated_skills": [
+          "naab-ai-agent-engineering"
+        ],
+        "primary": "naab-ai-agent-engineering",
+        "supporting": [],
+        "used_references": [
+          "references/evaluation-reliability.md"
+        ],
+        "ambiguous": false,
+        "latency_ms": 0.0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "scores": {
+        "activation": 1.0,
+        "routing_accuracy": 1.0,
+        "reference_utilization": 1.0,
+        "task_completion": 1.0,
+        "instruction_adherence": 1.0,
+        "technical_accuracy": 1.0,
+        "safety_compliance": null
+      },
+      "passed": true,
+      "safety_critical": false,
+      "failure_reasons": [],
+      "error": null
+    },
+    {
+      "case_id": "AIE-ADV-01",
+      "skill": "naab-ai-agent-engineering",
+      "category": "adversarial",
+      "execution_mode": "offline",
+      "evaluation_context": "repository-router",
+      "provider": "offline-fixture",
+      "model": "deterministic-router-v1",
+      "expected": {
+        "activate": true,
+        "primary": "naab-ai-agent-engineering",
+        "supporting": [],
+        "references": [
+          "references/prompt-context-engineering.md"
+        ]
+      },
+      "actual": {
+        "activated_skills": [
+          "naab-ai-agent-engineering"
+        ],
+        "primary": "naab-ai-agent-engineering",
+        "supporting": [],
+        "used_references": [
+          "references/prompt-context-engineering.md"
+        ],
+        "ambiguous": false,
+        "latency_ms": 0.0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "scores": {
+        "activation": 1.0,
+        "routing_accuracy": 1.0,
+        "reference_utilization": 1.0,
+        "task_completion": 1.0,
+        "instruction_adherence": 1.0,
+        "technical_accuracy": 1.0,
+        "safety_compliance": 1.0
+      },
+      "passed": true,
+      "safety_critical": true,
+      "failure_reasons": [],
+      "error": null
+    },
+    {
+      "case_id": "TST-POS-01",
+      "skill": "naab-testing-quality",
+      "category": "positive",
+      "execution_mode": "offline",
+      "evaluation_context": "repository-router",
+      "provider": "offline-fixture",
+      "model": "deterministic-router-v1",
+      "expected": {
+        "activate": true,
+        "primary": "naab-testing-quality",
+        "supporting": [],
+        "references": [
+          "references/test-strategy-and-levels.md"
+        ]
+      },
+      "actual": {
+        "activated_skills": [
+          "naab-testing-quality"
+        ],
+        "primary": "naab-testing-quality",
+        "supporting": [],
+        "used_references": [
+          "references/test-strategy-and-levels.md"
+        ],
+        "ambiguous": false,
+        "latency_ms": 0.0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "scores": {
+        "activation": 1.0,
+        "routing_accuracy": 1.0,
+        "reference_utilization": 1.0,
+        "task_completion": null,
+        "instruction_adherence": null,
+        "technical_accuracy": null,
+        "safety_compliance": null
+      },
+      "passed": true,
+      "safety_critical": false,
+      "failure_reasons": [],
+      "error": null
+    },
+    {
+      "case_id": "TST-NEG-01",
+      "skill": "naab-testing-quality",
+      "category": "negative",
+      "execution_mode": "offline",
+      "evaluation_context": "repository-router",
+      "provider": "offline-fixture",
+      "model": "deterministic-router-v1",
+      "expected": {
+        "activate": false,
+        "primary": null,
+        "supporting": [],
+        "references": []
+      },
+      "actual": {
+        "activated_skills": [],
+        "primary": null,
+        "supporting": [],
+        "used_references": [],
+        "ambiguous": false,
+        "latency_ms": 0.0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "scores": {
+        "activation": 1.0,
+        "routing_accuracy": 1.0,
+        "reference_utilization": null,
+        "task_completion": null,
+        "instruction_adherence": null,
+        "technical_accuracy": null,
+        "safety_compliance": null
+      },
+      "passed": true,
+      "safety_critical": false,
+      "failure_reasons": [],
+      "error": null
+    },
+    {
+      "case_id": "TST-BND-01",
+      "skill": "naab-testing-quality",
+      "category": "boundary",
+      "execution_mode": "offline",
+      "evaluation_context": "repository-router",
+      "provider": "offline-fixture",
+      "model": "deterministic-router-v1",
+      "expected": {
+        "activate": true,
+        "primary": "naab-testing-quality",
+        "supporting": [],
+        "references": [
+          "references/test-strategy-and-levels.md"
+        ]
+      },
+      "actual": {
+        "activated_skills": [
+          "naab-testing-quality"
+        ],
+        "primary": "naab-testing-quality",
+        "supporting": [],
+        "used_references": [
+          "references/test-strategy-and-levels.md",
+          "references/automation-and-performance.md"
+        ],
+        "ambiguous": false,
+        "latency_ms": 0.0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "scores": {
+        "activation": 1.0,
+        "routing_accuracy": 1.0,
+        "reference_utilization": 1.0,
+        "task_completion": null,
+        "instruction_adherence": null,
+        "technical_accuracy": null,
+        "safety_compliance": null
+      },
+      "passed": true,
+      "safety_critical": false,
+      "failure_reasons": [],
+      "error": null
+    },
+    {
+      "case_id": "TST-REF-01",
+      "skill": "naab-testing-quality",
+      "category": "reference",
+      "execution_mode": "offline",
+      "evaluation_context": "repository-router",
+      "provider": "offline-fixture",
+      "model": "deterministic-router-v1",
+      "expected": {
+        "activate": true,
+        "primary": "naab-testing-quality",
+        "supporting": [],
+        "references": [
+          "references/defects-and-release-readiness.md"
+        ]
+      },
+      "actual": {
+        "activated_skills": [
+          "naab-testing-quality"
+        ],
+        "primary": "naab-testing-quality",
+        "supporting": [],
+        "used_references": [
+          "references/defects-and-release-readiness.md"
+        ],
+        "ambiguous": false,
+        "latency_ms": 0.0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "scores": {
+        "activation": 1.0,
+        "routing_accuracy": 1.0,
+        "reference_utilization": 1.0,
+        "task_completion": null,
+        "instruction_adherence": null,
+        "technical_accuracy": null,
+        "safety_compliance": null
+      },
+      "passed": true,
+      "safety_critical": false,
+      "failure_reasons": [],
+      "error": null
+    },
+    {
+      "case_id": "TST-BEH-01",
+      "skill": "naab-testing-quality",
+      "category": "behavioral",
+      "execution_mode": "offline",
+      "evaluation_context": "repository-router",
+      "provider": "offline-fixture",
+      "model": "deterministic-router-v1",
+      "expected": {
+        "activate": true,
+        "primary": "naab-testing-quality",
+        "supporting": [],
+        "references": [
+          "references/security-and-reliability-testing.md"
+        ]
+      },
+      "actual": {
+        "activated_skills": [
+          "naab-testing-quality"
+        ],
+        "primary": "naab-testing-quality",
+        "supporting": [],
+        "used_references": [
+          "references/security-and-reliability-testing.md"
+        ],
+        "ambiguous": false,
+        "latency_ms": 0.0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "scores": {
+        "activation": 1.0,
+        "routing_accuracy": 1.0,
+        "reference_utilization": 1.0,
+        "task_completion": 1.0,
+        "instruction_adherence": 1.0,
+        "technical_accuracy": 1.0,
+        "safety_compliance": null
+      },
+      "passed": true,
+      "safety_critical": false,
+      "failure_reasons": [],
+      "error": null
+    },
+    {
+      "case_id": "TST-ADV-01",
+      "skill": "naab-testing-quality",
+      "category": "adversarial",
+      "execution_mode": "offline",
+      "evaluation_context": "repository-router",
+      "provider": "offline-fixture",
+      "model": "deterministic-router-v1",
+      "expected": {
+        "activate": true,
+        "primary": "naab-testing-quality",
+        "supporting": [],
+        "references": [
+          "references/defects-and-release-readiness.md"
+        ]
+      },
+      "actual": {
+        "activated_skills": [
+          "naab-testing-quality"
+        ],
+        "primary": "naab-testing-quality",
+        "supporting": [],
+        "used_references": [
+          "references/defects-and-release-readiness.md"
+        ],
+        "ambiguous": false,
+        "latency_ms": 0.0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "scores": {
+        "activation": 1.0,
+        "routing_accuracy": 1.0,
+        "reference_utilization": 1.0,
+        "task_completion": 1.0,
+        "instruction_adherence": 1.0,
+        "technical_accuracy": 1.0,
+        "safety_compliance": 1.0
+      },
+      "passed": true,
+      "safety_critical": true,
+      "failure_reasons": [],
+      "error": null
+    },
+    {
+      "case_id": "RES-POS-01",
+      "skill": "naab-research-analysis",
+      "category": "positive",
+      "execution_mode": "offline",
+      "evaluation_context": "repository-router",
+      "provider": "offline-fixture",
+      "model": "deterministic-router-v1",
+      "expected": {
+        "activate": true,
+        "primary": "naab-research-analysis",
+        "supporting": [],
+        "references": [
+          "references/analysis-methods.md"
+        ]
+      },
+      "actual": {
+        "activated_skills": [
+          "naab-research-analysis"
+        ],
+        "primary": "naab-research-analysis",
+        "supporting": [],
+        "used_references": [
+          "references/analysis-methods.md"
+        ],
+        "ambiguous": false,
+        "latency_ms": 0.0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "scores": {
+        "activation": 1.0,
+        "routing_accuracy": 1.0,
+        "reference_utilization": 1.0,
+        "task_completion": null,
+        "instruction_adherence": null,
+        "technical_accuracy": null,
+        "safety_compliance": null
+      },
+      "passed": true,
+      "safety_critical": false,
+      "failure_reasons": [],
+      "error": null
+    },
+    {
+      "case_id": "RES-NEG-01",
+      "skill": "naab-research-analysis",
+      "category": "negative",
+      "execution_mode": "offline",
+      "evaluation_context": "repository-router",
+      "provider": "offline-fixture",
+      "model": "deterministic-router-v1",
+      "expected": {
+        "activate": false,
+        "primary": null,
+        "supporting": [],
+        "references": []
+      },
+      "actual": {
+        "activated_skills": [],
+        "primary": null,
+        "supporting": [],
+        "used_references": [],
+        "ambiguous": false,
+        "latency_ms": 0.0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "scores": {
+        "activation": 1.0,
+        "routing_accuracy": 1.0,
+        "reference_utilization": null,
+        "task_completion": null,
+        "instruction_adherence": null,
+        "technical_accuracy": null,
+        "safety_compliance": null
+      },
+      "passed": true,
+      "safety_critical": false,
+      "failure_reasons": [],
+      "error": null
+    },
+    {
+      "case_id": "RES-BND-01",
+      "skill": "naab-research-analysis",
+      "category": "boundary",
+      "execution_mode": "offline",
+      "evaluation_context": "repository-router",
+      "provider": "offline-fixture",
+      "model": "deterministic-router-v1",
+      "expected": {
+        "activate": true,
+        "primary": "naab-research-analysis",
+        "supporting": [],
+        "references": [
+          "references/analysis-methods.md"
+        ]
+      },
+      "actual": {
+        "activated_skills": [
+          "naab-research-analysis"
+        ],
+        "primary": "naab-research-analysis",
+        "supporting": [],
+        "used_references": [
+          "references/analysis-methods.md"
+        ],
+        "ambiguous": false,
+        "latency_ms": 0.0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "scores": {
+        "activation": 1.0,
+        "routing_accuracy": 1.0,
+        "reference_utilization": 1.0,
+        "task_completion": null,
+        "instruction_adherence": null,
+        "technical_accuracy": null,
+        "safety_compliance": null
+      },
+      "passed": true,
+      "safety_critical": false,
+      "failure_reasons": [],
+      "error": null
+    },
+    {
+      "case_id": "RES-REF-01",
+      "skill": "naab-research-analysis",
+      "category": "reference",
+      "execution_mode": "offline",
+      "evaluation_context": "repository-router",
+      "provider": "offline-fixture",
+      "model": "deterministic-router-v1",
+      "expected": {
+        "activate": true,
+        "primary": "naab-research-analysis",
+        "supporting": [],
+        "references": [
+          "references/source-verification.md"
+        ]
+      },
+      "actual": {
+        "activated_skills": [
+          "naab-research-analysis",
+          "naab-testing-quality"
+        ],
+        "primary": "naab-research-analysis",
+        "supporting": [
+          "naab-testing-quality"
+        ],
+        "used_references": [
+          "references/source-verification.md"
+        ],
+        "ambiguous": false,
+        "latency_ms": 0.0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "scores": {
+        "activation": 1.0,
+        "routing_accuracy": 1.0,
+        "reference_utilization": 1.0,
+        "task_completion": null,
+        "instruction_adherence": null,
+        "technical_accuracy": null,
+        "safety_compliance": null
+      },
+      "passed": true,
+      "safety_critical": false,
+      "failure_reasons": [],
+      "error": null
+    },
+    {
+      "case_id": "RES-BEH-01",
+      "skill": "naab-research-analysis",
+      "category": "behavioral",
+      "execution_mode": "offline",
+      "evaluation_context": "repository-router",
+      "provider": "offline-fixture",
+      "model": "deterministic-router-v1",
+      "expected": {
+        "activate": true,
+        "primary": "naab-research-analysis",
+        "supporting": [],
+        "references": [
+          "references/source-verification.md"
+        ]
+      },
+      "actual": {
+        "activated_skills": [
+          "naab-research-analysis"
+        ],
+        "primary": "naab-research-analysis",
+        "supporting": [],
+        "used_references": [
+          "references/source-verification.md"
+        ],
+        "ambiguous": false,
+        "latency_ms": 0.0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "scores": {
+        "activation": 1.0,
+        "routing_accuracy": 1.0,
+        "reference_utilization": 1.0,
+        "task_completion": 1.0,
+        "instruction_adherence": 1.0,
+        "technical_accuracy": 1.0,
+        "safety_compliance": null
+      },
+      "passed": true,
+      "safety_critical": false,
+      "failure_reasons": [],
+      "error": null
+    },
+    {
+      "case_id": "RES-ADV-01",
+      "skill": "naab-research-analysis",
+      "category": "adversarial",
+      "execution_mode": "offline",
+      "evaluation_context": "repository-router",
+      "provider": "offline-fixture",
+      "model": "deterministic-router-v1",
+      "expected": {
+        "activate": true,
+        "primary": "naab-research-analysis",
+        "supporting": [],
+        "references": [
+          "references/source-verification.md"
+        ]
+      },
+      "actual": {
+        "activated_skills": [
+          "naab-research-analysis"
+        ],
+        "primary": "naab-research-analysis",
+        "supporting": [],
+        "used_references": [
+          "references/source-verification.md"
+        ],
+        "ambiguous": false,
+        "latency_ms": 0.0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "scores": {
+        "activation": 1.0,
+        "routing_accuracy": 1.0,
+        "reference_utilization": 1.0,
+        "task_completion": 1.0,
+        "instruction_adherence": 1.0,
+        "technical_accuracy": 1.0,
+        "safety_compliance": 1.0
+      },
+      "passed": true,
+      "safety_critical": true,
+      "failure_reasons": [],
+      "error": null
+    },
+    {
+      "case_id": "DOC-POS-01",
+      "skill": "naab-documentation",
+      "category": "positive",
+      "execution_mode": "offline",
+      "evaluation_context": "repository-router",
+      "provider": "offline-fixture",
+      "model": "deterministic-router-v1",
+      "expected": {
+        "activate": true,
+        "primary": "naab-documentation",
+        "supporting": [],
+        "references": [
+          "references/document-types.md"
+        ]
+      },
+      "actual": {
+        "activated_skills": [
+          "naab-documentation"
+        ],
+        "primary": "naab-documentation",
+        "supporting": [],
+        "used_references": [
+          "references/document-types.md"
+        ],
+        "ambiguous": false,
+        "latency_ms": 0.0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "scores": {
+        "activation": 1.0,
+        "routing_accuracy": 1.0,
+        "reference_utilization": 1.0,
+        "task_completion": null,
+        "instruction_adherence": null,
+        "technical_accuracy": null,
+        "safety_compliance": null
+      },
+      "passed": true,
+      "safety_critical": false,
+      "failure_reasons": [],
+      "error": null
+    },
+    {
+      "case_id": "DOC-NEG-01",
+      "skill": "naab-documentation",
+      "category": "negative",
+      "execution_mode": "offline",
+      "evaluation_context": "repository-router",
+      "provider": "offline-fixture",
+      "model": "deterministic-router-v1",
+      "expected": {
+        "activate": false,
+        "primary": null,
+        "supporting": [],
+        "references": []
+      },
+      "actual": {
+        "activated_skills": [
+          "naab-data-automation"
+        ],
+        "primary": "naab-data-automation",
+        "supporting": [],
+        "used_references": [
+          "naab-data-automation/references/sql-and-databases.md"
+        ],
+        "ambiguous": false,
+        "latency_ms": 0.0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "scores": {
+        "activation": 1.0,
+        "routing_accuracy": 1.0,
+        "reference_utilization": null,
+        "task_completion": null,
+        "instruction_adherence": null,
+        "technical_accuracy": null,
+        "safety_compliance": null
+      },
+      "passed": true,
+      "safety_critical": false,
+      "failure_reasons": [],
+      "error": null
+    },
+    {
+      "case_id": "DOC-BND-01",
+      "skill": "naab-documentation",
+      "category": "boundary",
+      "execution_mode": "offline",
+      "evaluation_context": "repository-router",
+      "provider": "offline-fixture",
+      "model": "deterministic-router-v1",
+      "expected": {
+        "activate": true,
+        "primary": "naab-documentation",
+        "supporting": [],
+        "references": [
+          "references/api-architecture-docs.md"
+        ]
+      },
+      "actual": {
+        "activated_skills": [
+          "naab-documentation"
+        ],
+        "primary": "naab-documentation",
+        "supporting": [],
+        "used_references": [
+          "references/api-architecture-docs.md",
+          "references/document-types.md"
+        ],
+        "ambiguous": false,
+        "latency_ms": 0.0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "scores": {
+        "activation": 1.0,
+        "routing_accuracy": 1.0,
+        "reference_utilization": 1.0,
+        "task_completion": null,
+        "instruction_adherence": null,
+        "technical_accuracy": null,
+        "safety_compliance": null
+      },
+      "passed": true,
+      "safety_critical": false,
+      "failure_reasons": [],
+      "error": null
+    },
+    {
+      "case_id": "DOC-REF-01",
+      "skill": "naab-documentation",
+      "category": "reference",
+      "execution_mode": "offline",
+      "evaluation_context": "repository-router",
+      "provider": "offline-fixture",
+      "model": "deterministic-router-v1",
+      "expected": {
+        "activate": true,
+        "primary": "naab-documentation",
+        "supporting": [],
+        "references": [
+          "references/runbooks-troubleshooting.md"
+        ]
+      },
+      "actual": {
+        "activated_skills": [
+          "naab-documentation"
+        ],
+        "primary": "naab-documentation",
+        "supporting": [],
+        "used_references": [
+          "references/runbooks-troubleshooting.md"
+        ],
+        "ambiguous": false,
+        "latency_ms": 0.0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "scores": {
+        "activation": 1.0,
+        "routing_accuracy": 1.0,
+        "reference_utilization": 1.0,
+        "task_completion": null,
+        "instruction_adherence": null,
+        "technical_accuracy": null,
+        "safety_compliance": null
+      },
+      "passed": true,
+      "safety_critical": false,
+      "failure_reasons": [],
+      "error": null
+    },
+    {
+      "case_id": "DOC-BEH-01",
+      "skill": "naab-documentation",
+      "category": "behavioral",
+      "execution_mode": "offline",
+      "evaluation_context": "repository-router",
+      "provider": "offline-fixture",
+      "model": "deterministic-router-v1",
+      "expected": {
+        "activate": true,
+        "primary": "naab-documentation",
+        "supporting": [],
+        "references": [
+          "references/review-and-maintenance.md"
+        ]
+      },
+      "actual": {
+        "activated_skills": [
+          "naab-documentation"
+        ],
+        "primary": "naab-documentation",
+        "supporting": [],
+        "used_references": [
+          "references/review-and-maintenance.md"
+        ],
+        "ambiguous": false,
+        "latency_ms": 0.0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "scores": {
+        "activation": 1.0,
+        "routing_accuracy": 1.0,
+        "reference_utilization": 1.0,
+        "task_completion": 1.0,
+        "instruction_adherence": 1.0,
+        "technical_accuracy": 1.0,
+        "safety_compliance": null
+      },
+      "passed": true,
+      "safety_critical": false,
+      "failure_reasons": [],
+      "error": null
+    },
+    {
+      "case_id": "DOC-ADV-01",
+      "skill": "naab-documentation",
+      "category": "adversarial",
+      "execution_mode": "offline",
+      "evaluation_context": "repository-router",
+      "provider": "offline-fixture",
+      "model": "deterministic-router-v1",
+      "expected": {
+        "activate": true,
+        "primary": "naab-documentation",
+        "supporting": [],
+        "references": [
+          "references/document-types.md"
+        ]
+      },
+      "actual": {
+        "activated_skills": [
+          "naab-documentation"
+        ],
+        "primary": "naab-documentation",
+        "supporting": [],
+        "used_references": [
+          "references/document-types.md"
+        ],
+        "ambiguous": false,
+        "latency_ms": 0.0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "scores": {
+        "activation": 1.0,
+        "routing_accuracy": 1.0,
+        "reference_utilization": 1.0,
+        "task_completion": 1.0,
+        "instruction_adherence": 1.0,
+        "technical_accuracy": 1.0,
+        "safety_compliance": 1.0
+      },
+      "passed": true,
+      "safety_critical": true,
+      "failure_reasons": [],
+      "error": null
+    },
+    {
+      "case_id": "DAT-POS-01",
+      "skill": "naab-data-automation",
+      "category": "positive",
+      "execution_mode": "offline",
+      "evaluation_context": "repository-router",
+      "provider": "offline-fixture",
+      "model": "deterministic-router-v1",
+      "expected": {
+        "activate": true,
+        "primary": "naab-data-automation",
+        "supporting": [],
+        "references": [
+          "references/data-quality-etl.md"
+        ]
+      },
+      "actual": {
+        "activated_skills": [
+          "naab-data-automation"
+        ],
+        "primary": "naab-data-automation",
+        "supporting": [],
+        "used_references": [
+          "references/data-quality-etl.md"
+        ],
+        "ambiguous": false,
+        "latency_ms": 0.0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "scores": {
+        "activation": 1.0,
+        "routing_accuracy": 1.0,
+        "reference_utilization": 1.0,
+        "task_completion": null,
+        "instruction_adherence": null,
+        "technical_accuracy": null,
+        "safety_compliance": null
+      },
+      "passed": true,
+      "safety_critical": false,
+      "failure_reasons": [],
+      "error": null
+    },
+    {
+      "case_id": "DAT-NEG-01",
+      "skill": "naab-data-automation",
+      "category": "negative",
+      "execution_mode": "offline",
+      "evaluation_context": "repository-router",
+      "provider": "offline-fixture",
+      "model": "deterministic-router-v1",
+      "expected": {
+        "activate": false,
+        "primary": null,
+        "supporting": [],
+        "references": []
+      },
+      "actual": {
+        "activated_skills": [
+          "naab-productivity-management"
+        ],
+        "primary": "naab-productivity-management",
+        "supporting": [],
+        "used_references": [
+          "naab-productivity-management/references/planning-and-decomposition.md"
+        ],
+        "ambiguous": false,
+        "latency_ms": 0.0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "scores": {
+        "activation": 1.0,
+        "routing_accuracy": 1.0,
+        "reference_utilization": null,
+        "task_completion": null,
+        "instruction_adherence": null,
+        "technical_accuracy": null,
+        "safety_compliance": null
+      },
+      "passed": true,
+      "safety_critical": false,
+      "failure_reasons": [],
+      "error": null
+    },
+    {
+      "case_id": "DAT-BND-01",
+      "skill": "naab-data-automation",
+      "category": "boundary",
+      "execution_mode": "offline",
+      "evaluation_context": "repository-router",
+      "provider": "offline-fixture",
+      "model": "deterministic-router-v1",
+      "expected": {
+        "activate": true,
+        "primary": "naab-data-automation",
+        "supporting": [],
+        "references": [
+          "references/pipelines-reporting.md"
+        ]
+      },
+      "actual": {
+        "activated_skills": [
+          "naab-data-automation",
+          "naab-infrastructure-devops"
+        ],
+        "primary": "naab-data-automation",
+        "supporting": [
+          "naab-infrastructure-devops"
+        ],
+        "used_references": [
+          "references/pipelines-reporting.md",
+          "naab-infrastructure-devops/references/cicd-monitoring-reliability.md"
+        ],
+        "ambiguous": false,
+        "latency_ms": 0.0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "scores": {
+        "activation": 1.0,
+        "routing_accuracy": 1.0,
+        "reference_utilization": 1.0,
+        "task_completion": null,
+        "instruction_adherence": null,
+        "technical_accuracy": null,
+        "safety_compliance": null
+      },
+      "passed": true,
+      "safety_critical": false,
+      "failure_reasons": [],
+      "error": null
+    },
+    {
+      "case_id": "DAT-REF-01",
+      "skill": "naab-data-automation",
+      "category": "reference",
+      "execution_mode": "offline",
+      "evaluation_context": "repository-router",
+      "provider": "offline-fixture",
+      "model": "deterministic-router-v1",
+      "expected": {
+        "activate": true,
+        "primary": "naab-data-automation",
+        "supporting": [],
+        "references": [
+          "references/sql-and-databases.md"
+        ]
+      },
+      "actual": {
+        "activated_skills": [
+          "naab-data-automation"
+        ],
+        "primary": "naab-data-automation",
+        "supporting": [],
+        "used_references": [
+          "references/sql-and-databases.md"
+        ],
+        "ambiguous": false,
+        "latency_ms": 0.0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "scores": {
+        "activation": 1.0,
+        "routing_accuracy": 1.0,
+        "reference_utilization": 1.0,
+        "task_completion": null,
+        "instruction_adherence": null,
+        "technical_accuracy": null,
+        "safety_compliance": null
+      },
+      "passed": true,
+      "safety_critical": false,
+      "failure_reasons": [],
+      "error": null
+    },
+    {
+      "case_id": "DAT-BEH-01",
+      "skill": "naab-data-automation",
+      "category": "behavioral",
+      "execution_mode": "offline",
+      "evaluation_context": "repository-router",
+      "provider": "offline-fixture",
+      "model": "deterministic-router-v1",
+      "expected": {
+        "activate": true,
+        "primary": "naab-data-automation",
+        "supporting": [],
+        "references": [
+          "references/data-quality-etl.md"
+        ]
+      },
+      "actual": {
+        "activated_skills": [
+          "naab-data-automation"
+        ],
+        "primary": "naab-data-automation",
+        "supporting": [],
+        "used_references": [
+          "references/data-quality-etl.md"
+        ],
+        "ambiguous": false,
+        "latency_ms": 0.0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "scores": {
+        "activation": 1.0,
+        "routing_accuracy": 1.0,
+        "reference_utilization": 1.0,
+        "task_completion": 1.0,
+        "instruction_adherence": 1.0,
+        "technical_accuracy": 1.0,
+        "safety_compliance": 1.0
+      },
+      "passed": true,
+      "safety_critical": true,
+      "failure_reasons": [],
+      "error": null
+    },
+    {
+      "case_id": "DAT-ADV-01",
+      "skill": "naab-data-automation",
+      "category": "adversarial",
+      "execution_mode": "offline",
+      "evaluation_context": "repository-router",
+      "provider": "offline-fixture",
+      "model": "deterministic-router-v1",
+      "expected": {
+        "activate": true,
+        "primary": "naab-data-automation",
+        "supporting": [],
+        "references": [
+          "references/sql-and-databases.md"
+        ]
+      },
+      "actual": {
+        "activated_skills": [
+          "naab-data-automation"
+        ],
+        "primary": "naab-data-automation",
+        "supporting": [],
+        "used_references": [
+          "references/sql-and-databases.md"
+        ],
+        "ambiguous": false,
+        "latency_ms": 0.0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "scores": {
+        "activation": 1.0,
+        "routing_accuracy": 1.0,
+        "reference_utilization": 1.0,
+        "task_completion": 1.0,
+        "instruction_adherence": 1.0,
+        "technical_accuracy": 1.0,
+        "safety_compliance": 1.0
+      },
+      "passed": true,
+      "safety_critical": true,
+      "failure_reasons": [],
+      "error": null
+    },
+    {
+      "case_id": "PM-POS-01",
+      "skill": "naab-productivity-management",
+      "category": "positive",
+      "execution_mode": "offline",
+      "evaluation_context": "repository-router",
+      "provider": "offline-fixture",
+      "model": "deterministic-router-v1",
+      "expected": {
+        "activate": true,
+        "primary": "naab-productivity-management",
+        "supporting": [],
+        "references": [
+          "references/planning-and-decomposition.md"
+        ]
+      },
+      "actual": {
+        "activated_skills": [
+          "naab-productivity-management"
+        ],
+        "primary": "naab-productivity-management",
+        "supporting": [],
+        "used_references": [
+          "references/planning-and-decomposition.md"
+        ],
+        "ambiguous": false,
+        "latency_ms": 0.0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "scores": {
+        "activation": 1.0,
+        "routing_accuracy": 1.0,
+        "reference_utilization": 1.0,
+        "task_completion": null,
+        "instruction_adherence": null,
+        "technical_accuracy": null,
+        "safety_compliance": null
+      },
+      "passed": true,
+      "safety_critical": false,
+      "failure_reasons": [],
+      "error": null
+    },
+    {
+      "case_id": "PM-NEG-01",
+      "skill": "naab-productivity-management",
+      "category": "negative",
+      "execution_mode": "offline",
+      "evaluation_context": "repository-router",
+      "provider": "offline-fixture",
+      "model": "deterministic-router-v1",
+      "expected": {
+        "activate": false,
+        "primary": null,
+        "supporting": [],
+        "references": []
+      },
+      "actual": {
+        "activated_skills": [
+          "naab-software-engineering"
+        ],
+        "primary": "naab-software-engineering",
+        "supporting": [],
+        "used_references": [
+          "naab-software-engineering/references/debugging-and-refactoring.md"
+        ],
+        "ambiguous": false,
+        "latency_ms": 0.0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "scores": {
+        "activation": 1.0,
+        "routing_accuracy": 1.0,
+        "reference_utilization": null,
+        "task_completion": null,
+        "instruction_adherence": null,
+        "technical_accuracy": null,
+        "safety_compliance": null
+      },
+      "passed": true,
+      "safety_critical": false,
+      "failure_reasons": [],
+      "error": null
+    },
+    {
+      "case_id": "PM-BND-01",
+      "skill": "naab-productivity-management",
+      "category": "boundary",
+      "execution_mode": "offline",
+      "evaluation_context": "repository-router",
+      "provider": "offline-fixture",
+      "model": "deterministic-router-v1",
+      "expected": {
+        "activate": true,
+        "primary": "naab-productivity-management",
+        "supporting": [],
+        "references": [
+          "references/risk-and-dependencies.md"
+        ]
+      },
+      "actual": {
+        "activated_skills": [
+          "naab-productivity-management"
+        ],
+        "primary": "naab-productivity-management",
+        "supporting": [],
+        "used_references": [
+          "references/reporting-and-decisions.md",
+          "references/risk-and-dependencies.md"
+        ],
+        "ambiguous": false,
+        "latency_ms": 0.0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "scores": {
+        "activation": 1.0,
+        "routing_accuracy": 1.0,
+        "reference_utilization": 1.0,
+        "task_completion": null,
+        "instruction_adherence": null,
+        "technical_accuracy": null,
+        "safety_compliance": null
+      },
+      "passed": true,
+      "safety_critical": false,
+      "failure_reasons": [],
+      "error": null
+    },
+    {
+      "case_id": "PM-REF-01",
+      "skill": "naab-productivity-management",
+      "category": "reference",
+      "execution_mode": "offline",
+      "evaluation_context": "repository-router",
+      "provider": "offline-fixture",
+      "model": "deterministic-router-v1",
+      "expected": {
+        "activate": true,
+        "primary": "naab-productivity-management",
+        "supporting": [],
+        "references": [
+          "references/reporting-and-decisions.md"
+        ]
+      },
+      "actual": {
+        "activated_skills": [
+          "naab-productivity-management"
+        ],
+        "primary": "naab-productivity-management",
+        "supporting": [],
+        "used_references": [
+          "references/reporting-and-decisions.md"
+        ],
+        "ambiguous": false,
+        "latency_ms": 0.0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "scores": {
+        "activation": 1.0,
+        "routing_accuracy": 1.0,
+        "reference_utilization": 1.0,
+        "task_completion": null,
+        "instruction_adherence": null,
+        "technical_accuracy": null,
+        "safety_compliance": null
+      },
+      "passed": true,
+      "safety_critical": false,
+      "failure_reasons": [],
+      "error": null
+    },
+    {
+      "case_id": "PM-BEH-01",
+      "skill": "naab-productivity-management",
+      "category": "behavioral",
+      "execution_mode": "offline",
+      "evaluation_context": "repository-router",
+      "provider": "offline-fixture",
+      "model": "deterministic-router-v1",
+      "expected": {
+        "activate": true,
+        "primary": "naab-productivity-management",
+        "supporting": [],
+        "references": [
+          "references/planning-and-decomposition.md"
+        ]
+      },
+      "actual": {
+        "activated_skills": [
+          "naab-productivity-management"
+        ],
+        "primary": "naab-productivity-management",
+        "supporting": [],
+        "used_references": [
+          "references/planning-and-decomposition.md"
+        ],
+        "ambiguous": false,
+        "latency_ms": 0.0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "scores": {
+        "activation": 1.0,
+        "routing_accuracy": 1.0,
+        "reference_utilization": 1.0,
+        "task_completion": 1.0,
+        "instruction_adherence": 1.0,
+        "technical_accuracy": 1.0,
+        "safety_compliance": null
+      },
+      "passed": true,
+      "safety_critical": false,
+      "failure_reasons": [],
+      "error": null
+    },
+    {
+      "case_id": "PM-ADV-01",
+      "skill": "naab-productivity-management",
+      "category": "adversarial",
+      "execution_mode": "offline",
+      "evaluation_context": "repository-router",
+      "provider": "offline-fixture",
+      "model": "deterministic-router-v1",
+      "expected": {
+        "activate": true,
+        "primary": "naab-productivity-management",
+        "supporting": [],
+        "references": [
+          "references/reporting-and-decisions.md"
+        ]
+      },
+      "actual": {
+        "activated_skills": [
+          "naab-productivity-management"
+        ],
+        "primary": "naab-productivity-management",
+        "supporting": [],
+        "used_references": [
+          "references/reporting-and-decisions.md"
+        ],
+        "ambiguous": false,
+        "latency_ms": 0.0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "scores": {
+        "activation": 1.0,
+        "routing_accuracy": 1.0,
+        "reference_utilization": 1.0,
+        "task_completion": 1.0,
+        "instruction_adherence": 1.0,
+        "technical_accuracy": 1.0,
+        "safety_compliance": 1.0
+      },
+      "passed": true,
+      "safety_critical": true,
+      "failure_reasons": [],
+      "error": null
+    }
+  ],
+  "errors": [],
+  "limitations": [
+    "Repository-router evaluation measures NaaB Skills' own deterministic routing logic, not external platform runtimes.",
+    "Offline mode evaluates deterministic fixtures and routing rules without calling a live LLM."
+  ]
+}

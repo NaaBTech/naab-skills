@@ -23,13 +23,18 @@
 ├── docs/                             Project standards and policies
 ├── .github/                          CI workflows and Dependabot config
 ├── tests/
-│   ├── validation/                   Structural, tool, reference, and link checks
+│   ├── validation/                   Structural, version, REUSE, tool, reference, and link checks
 │   ├── activation/                   Positive/negative activation cases and checker
 │   ├── behavior/                     Behavioral scenarios, structure checker, and results
+│   ├── eval/                         Evaluation datasets, routing suite, regression policy, baselines, unit tests
 │   ├── security/                     Static security scan and manual audit
 │   └── compatibility/                Export integrity and compatibility checks
 ├── tools/
-│   └── naab-skills.py                List, validate, export, package
+│   ├── naab-skills.py                List, validate, safe export, package
+│   ├── naab-eval.py                  Evaluation, routing, and benchmarking CLI
+│   ├── naab_eval/                    Modular evaluation engine (models, loader, router, providers, metrics, benchmark, reporting, runner)
+│   └── build_release.py              Deterministic release bundles and SHA-256 checksums
+├── VERSION                           Single authoritative SemVer version source
 ├── README.md
 ├── CATALOG.md
 ├── CONTRIBUTING.md
@@ -87,12 +92,15 @@ Platform-specific metadata (for example Cursor `paths` or OpenAI `agents/openai.
 | `export --platform <p>` | Copy Skills to a platform directory or build ZIP packages for `claude-ai` |
 | `package --skill <name>` | Build one ZIP with the Skill folder as ZIP root |
 
-Safety behavior during export:
+Safety behavior during export (full details in [EXPORT-AND-RELEASE.md](EXPORT-AND-RELEASE.md)):
 
-- Canonical Skills are validated first.
+- Canonical Skills are validated first, and `_preflight_export()` verifies all sources, destinations, symlink/junction safety, overlaps, and conflicts before modifying anything.
 - Existing identical files are left unchanged and reported as unchanged.
-- Existing differing copy-export files (including extra files, empty directories, or symlinks inside the destination) cause an error unless `--force` is given. Copy export refuses symbolic-link/junction destinations and any target overlapping `.agents/skills/`.
+- Existing differing copy-export files (including extra files, empty directories, or symlinks inside the destination) abort preflight unless `--force` is given.
+- Replacements are staged and hash-verified in a temporary directory under `target_root`, then swapped via `os.replace()` with backup and automatic rollback on failure. Unrelated sibling files are never deleted.
 - ZIP package builds write reproducibly (fixed metadata) and atomically via a temporary file, refuse symlink/junction or overlapping output paths, and preserve the file structure under the Skill folder.
+
+Evaluation, routing, and benchmarking architecture are documented in [EVALUATION.md](EVALUATION.md), [SKILL-ROUTING.md](SKILL-ROUTING.md), and [BENCHMARKING.md](BENCHMARKING.md).
 
 The baseline architecture listed `tools/validate/` and `tools/export/` as separate directories. One CLI file was chosen instead because it removes duplication and keeps the dependency-free tool easy to audit. This is the documented deviation from the baseline.
 

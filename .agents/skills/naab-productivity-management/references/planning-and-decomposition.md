@@ -4,6 +4,12 @@ Read this for work breakdown, estimation, milestones, and roadmap structure.
 
 ## Work Breakdown Structure
 
+### Choosing planning granularity
+
+- **Single-person task under 3 days:** use a short checklist with a clear definition of done.
+- **Multi-week feature or small team:** use a milestone plan with 1–3 day tasks, owners, and explicit dependencies.
+- **Cross-team or high-risk initiative:** add a full WBS, critical path analysis, capacity check, risk register, and stakeholder cadence.
+
 ### Steps
 
 1. **State the outcome.** A clear goal with acceptance criteria and a deadline if known.

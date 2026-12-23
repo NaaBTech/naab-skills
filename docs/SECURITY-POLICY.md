@@ -44,7 +44,7 @@ Every Skill and every script must be reviewed for:
 - Unnecessary dependencies.
 - Dangerous installation instructions.
 
-All scripts must be reviewed before inclusion. In v0.1.0 the repository has no scripts inside Skills; the only executable code is the standard-library tool `tools/naab-skills.py` and the test scripts in `tests/`.
+All scripts must be reviewed before inclusion. In v0.1.0 the repository has no scripts inside Skills; executable code lives only in the standard-library tooling (`tools/naab-skills.py`, `tools/naab-eval.py`, `tools/naab_eval/`, `tools/build_release.py`) and the test scripts in `tests/`. Live model evaluation in `tools/naab_eval/providers.py` is strictly opt-in, configured via environment variables, uses HTTPS (or localhost HTTP), and never stores credentials in the repository.
 
 ## 6. What the Automated Scan Checks
 

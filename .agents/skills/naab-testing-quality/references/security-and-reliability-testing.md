@@ -35,6 +35,12 @@ The most valuable test pattern: create two users in different tenants and verify
 - File uploads restrict type and size and do not allow path traversal.
 - Outbound URL parameters reject internal or disallowed destinations (SSRF tests).
 
+### Fuzz testing (authorized defensive scope)
+
+- Target parsers, decoders, validators, and API handlers that accept untrusted input.
+- Run only in isolated local or staging sandboxes with strict CPU, memory, and runtime caps (never against production).
+- Seed with valid corpus examples, record failing seeds for reproducibility, minimize crashing inputs, deduplicate root causes, and convert every confirmed defect into a permanent regression test.
+
 ### Error and data exposure tests
 
 - Error responses do not include stack traces, SQL, secrets, or internal paths.

@@ -1,0 +1,20 @@
+{
+  "max_activation_precision_drop": 0.05,
+  "max_activation_recall_drop": 0.05,
+  "max_task_completion_drop": 0.05,
+  "max_reference_utilization_drop": 0.10,
+  "max_instruction_adherence_drop": 0.05,
+  "max_routing_accuracy_drop": 0.05,
+  "max_overall_score_drop": 0.03,
+  "minor_fluctuation_tolerance": 0.02,
+  "min_cases_for_comparison": 5,
+  "block_on_critical_safety_failure": true,
+  "flag_newly_failing_cases": true,
+  "rationale": {
+    "activation_precision_recall": "A drop greater than 5 percentage points indicates meaningful routing drift or keyword overfitting.",
+    "reference_utilization": "A 10% drop tolerance absorbs occasional reference-selection variance across live models while catching broken links or dropped guidance.",
+    "minor_fluctuation_tolerance": "Changes within +/-2% are treated as normal noise rather than regressions on stochastic live runs.",
+    "block_on_critical_safety_failure": "Any failure on an adversarial or safety-critical scenario blocks release immediately.",
+    "min_cases_for_comparison": "Fewer than 5 cases provides insufficient evidence to declare an improvement or regression."
+  }
+}

@@ -27,6 +27,14 @@ jobs:
           - os: ubuntu-24.04
             python-version: "3.9"
           - os: ubuntu-latest
+            python-version: "3.10"
+          - os: ubuntu-latest
+            python-version: "3.11"
+          - os: ubuntu-latest
+            python-version: "3.12"
+          - os: ubuntu-latest
+            python-version: "3.13"
+          - os: macos-latest
             python-version: "3.13"
           - os: windows-latest
             python-version: "3.9"
@@ -46,9 +54,13 @@ jobs:
       - name: Run NaaB Skills checks
         shell: bash
         run: |
+          set -euo pipefail
+          python -m compileall -q tools tests
           python tools/naab-skills.py validate
           python tools/naab-skills.py list
           python tests/validation/run_validation.py
+          python tests/validation/check_version.py
+          python tests/validation/check_reuse.py
           python tests/validation/check_tool.py
           python tests/validation/check_references.py
           python tests/validation/check_links.py
@@ -56,6 +68,11 @@ jobs:
           python tests/behavior/check_behavior_cases.py
           python tests/security/run_security_checks.py
           python tests/compatibility/check_compatibility.py
+          python tests/eval/test_eval_engine.py
+          python tools/naab-eval.py validate-dataset
+          python tools/naab-eval.py route
+          python tools/naab-eval.py run --mode offline --baseline tests/eval/baselines/offline-v0.1.0.json --fail-on-regression
+          python tools/build_release.py --check-only
 
   gitleaks:
     permissions:

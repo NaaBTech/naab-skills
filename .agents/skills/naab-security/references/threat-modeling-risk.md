@@ -6,6 +6,11 @@ Read this for design reviews, security architecture, and risk registers.
 
 Threat model when a system is new, a major change crosses a trust boundary, new data or identities are introduced, or the system becomes public or higher risk. Keep it lightweight for small features (30–60 minutes) and thorough for critical systems.
 
+**Depth decision tree:**
+- **Internal low-risk tweak (no new trust boundary or sensitive data):** 10-minute review checklist (authz, validation, logging).
+- **New feature touching existing auth/API/data:** lightweight STRIDE + concrete attack paths (30–60 minutes).
+- **New public service, payment flow, multi-tenant store, or AI agent with write tools:** full data-flow diagram, STRIDE, attack paths, owner-signed residual risks, and regression tests for critical mitigations.
+
 ## Lightweight Procedure
 
 1. **Scope.** Name the system, its users, the data it handles, and the boundaries of the analysis.

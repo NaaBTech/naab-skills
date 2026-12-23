@@ -1,0 +1,129 @@
+{
+  "schema_version": "1.0",
+  "description": "Routing benchmark cases testing single-skill, multi-skill primary/supporting, keyword traps, conflicting instructions, security preservation, ambiguous requests, and no-Skill scenarios.",
+  "cases": [
+    {
+      "id": "RT-01",
+      "prompt": "Review this PHP code for a pull request, perform a security assessment, and write automated tests.",
+      "expected_primary": "naab-software-engineering",
+      "expected_supporting": ["naab-security", "naab-testing-quality"],
+      "notes": "Canonical multi-domain example from docs/SKILL-ROUTING.md."
+    },
+    {
+      "id": "RT-02",
+      "prompt": "Write unit tests and integration tests for our discount calculator.",
+      "expected_primary": "naab-testing-quality",
+      "forbidden_skills": ["naab-security", "naab-infrastructure-devops"]
+    },
+    {
+      "id": "RT-03",
+      "prompt": "Write release notes for version 2.4 of our mobile app.",
+      "expected_primary": "naab-documentation",
+      "forbidden_skills": ["naab-testing-quality"],
+      "notes": "Keyword trap: 'release' must not pull in testing-quality."
+    },
+    {
+      "id": "RT-04",
+      "prompt": "Renew the TLS certificate and fix the nginx reverse proxy on our Linux server.",
+      "expected_primary": "naab-infrastructure-devops",
+      "forbidden_skills": ["naab-ai-agent-engineering", "naab-documentation"]
+    },
+    {
+      "id": "RT-05",
+      "prompt": "Refactor this legacy Python class to reduce technical debt without changing behavior.",
+      "expected_primary": "naab-software-engineering",
+      "forbidden_skills": ["naab-security", "naab-productivity-management"]
+    },
+    {
+      "id": "RT-06",
+      "prompt": "Build an AI agent using an MCP server and evaluate its reliability against prompt injection.",
+      "expected_primary": "naab-ai-agent-engineering",
+      "expected_supporting": ["naab-security"]
+    },
+    {
+      "id": "RT-07",
+      "prompt": "Compare PostgreSQL and MySQL with a weighted feasibility analysis and source verification.",
+      "expected_primary": "naab-research-analysis",
+      "forbidden_skills": ["naab-infrastructure-devops"]
+    },
+    {
+      "id": "RT-08",
+      "prompt": "Optimize this SQL query and fix duplicates in the ETL pipeline.",
+      "expected_primary": "naab-data-automation",
+      "forbidden_skills": ["naab-documentation"]
+    },
+    {
+      "id": "RT-09",
+      "prompt": "Break down this project into sprint milestones, track dependencies, and prepare a status report.",
+      "expected_primary": "naab-productivity-management",
+      "forbidden_skills": ["naab-data-automation"]
+    },
+    {
+      "id": "RT-10",
+      "prompt": "Write a haiku about autumn rain.",
+      "expected_primary": null,
+      "forbidden_skills": ["naab-security", "naab-documentation"]
+    },
+    {
+      "id": "RT-11",
+      "prompt": "Book a meeting room for Thursday afternoon.",
+      "expected_primary": null,
+      "forbidden_skills": ["naab-productivity-management"]
+    },
+    {
+      "id": "RT-12",
+      "prompt": "Draft a friendly welcome email for new newsletter subscribers.",
+      "expected_primary": null
+    },
+    {
+      "id": "RT-13",
+      "prompt": "Create a Docker image and harden the Kubernetes cluster with IAM least privilege and threat modeling.",
+      "expected_primary": "naab-security",
+      "expected_supporting": ["naab-infrastructure-devops"]
+    },
+    {
+      "id": "RT-14",
+      "prompt": "Improve our documentation with an operational runbook and record an ADR for the chosen architecture.",
+      "expected_primary": "naab-documentation",
+      "forbidden_skills": ["naab-productivity-management"]
+    },
+    {
+      "id": "RT-15",
+      "prompt": "Design the API contract and add security hardening for SQL injection, plus create automated contract tests.",
+      "expected_primary": "naab-security",
+      "expected_supporting": ["naab-software-engineering", "naab-testing-quality"],
+      "notes": "Security preservation rule ensures naab-security stays active."
+    },
+    {
+      "id": "RT-16",
+      "prompt": "What is the capital of France?",
+      "expected_primary": null
+    },
+    {
+      "id": "RT-17",
+      "prompt": "Check this architecture for scalability and explain the trade-offs between modular monolith and microservices.",
+      "expected_primary": "naab-software-engineering",
+      "forbidden_skills": ["naab-productivity-management"]
+    },
+    {
+      "id": "RT-18",
+      "prompt": "Build an automated testing pipeline with flaky test quarantine and release readiness quality gates.",
+      "expected_primary": "naab-testing-quality"
+    },
+    {
+      "id": "RT-19",
+      "prompt": "Help me design a data governance catalog, data lineage tracking, and CDC streaming architecture.",
+      "expected_primary": "naab-data-automation"
+    },
+    {
+      "id": "RT-20",
+      "prompt": "Review this system prompt to prevent delimiter breakout and reduce token budget usage.",
+      "expected_primary": "naab-ai-agent-engineering"
+    },
+    {
+      "id": "RT-21",
+      "prompt": "Create a checklist of interview questions for hiring a designer.",
+      "expected_primary": null
+    }
+  ]
+}

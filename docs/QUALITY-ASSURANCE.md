@@ -89,6 +89,16 @@ Commands run on 2026-12-20 with the recorded results:
 
 REUSE compliance note: `reuse lint` (REUSE 6.3.0, run in a temporary Python environment) verifies file-level metadata against REUSE Specification 3.3. It confirms that project files have copyright and license information and that license texts are in `LICENSES/`. It does not verify legal ownership or the origin of content; those points need owner review.
 
+## 10. Evaluation Engine, Routing, Benchmarking, and Release Checks
+
+Added after the Phase 2 baseline:
+
+- **Evaluation engine (`tools/naab_eval/`, `tools/naab-eval.py`):** offline deterministic evaluation (54 cases across 9 Skills in `tests/eval/cases.json`) and optional live-model adapter (see [EVALUATION.md](EVALUATION.md)).
+- **Routing policy & benchmark (`docs/SKILL-ROUTING.md`, `tests/eval/routing_cases.json`):** 21 routing cases covering primary/supporting selection, keyword traps, security preservation, and no-Skill requests.
+- **Benchmarking & regression (`tests/eval/baselines/offline-v0.1.0.json`, `tests/eval/regression_policy.json`):** version-to-version comparisons with configurable thresholds (see [BENCHMARKING.md](BENCHMARKING.md)).
+- **Single-source version & REUSE checks:** `tests/validation/check_version.py` and `tests/validation/check_reuse.py` (zero-dependency complement to official `reuse lint`).
+- **Release packaging & CI/CD:** `tools/build_release.py` builds verified ZIP bundles + `manifest.json` + `SHA256SUMS.txt`. Workflows: `.github/workflows/validate.yml`, `.github/workflows/live-eval.yml` (manual only), and `.github/workflows/release.yml` (artifact build only; see [EXPORT-AND-RELEASE.md](EXPORT-AND-RELEASE.md)).
+
 ## 9. Definition of Done for a Release
 
 1. All automated checks pass.

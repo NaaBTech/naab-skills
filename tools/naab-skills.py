@@ -18,6 +18,7 @@ Uses only the Python standard library. Works on Windows, Linux and macOS.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import hashlib
 import os
 import re
@@ -30,7 +31,20 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SKILLS_ROOT = REPO_ROOT / ".agents" / "skills"
 DIST_DIR = REPO_ROOT / "dist"
-VERSION = "0.1.0"
+VERSION_FILE = REPO_ROOT / "VERSION"
+
+
+def read_version(version_file: Path = VERSION_FILE) -> str:
+    """Read the authoritative repository version from root `VERSION`."""
+    if not version_file.is_file():
+        raise ValidationError(f"missing authoritative VERSION file: {version_file}")
+    ver = version_file.read_text(encoding="utf-8").strip()
+    if not re.match(r"^\d+\.\d+\.\d+(?:[-+][A-Za-z0-9.-]+)?$", ver):
+        raise ValidationError(f"invalid version string in {version_file}: {ver!r}")
+    return ver
+
+
+VERSION = read_version()
 
 NAME_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 REF_NAME_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*\.md$")
@@ -488,64 +502,204 @@ def _skill_tree_snapshot(root: Path) -> tuple[list[str], list[str], bool]:
     return files, dirs, has_link
 
 
+def _trees_identical(src: Path, dest: Path) -> bool:
+    """Return True if src and dest contain the exact same dirs, files, hashes, and no links."""
+    if not dest.is_dir() or is_link_or_junction(dest):
+        return False
+    src_files, src_dirs, src_has_link = _skill_tree_snapshot(src)
+    dst_files, dst_dirs, dst_has_link = _skill_tree_snapshot(dest)
+    return (
+        not src_has_link
+        and not dst_has_link
+        and src_files == dst_files
+        and src_dirs == dst_dirs
+        and all(sha256_file(src / rel) == sha256_file(dest / rel) for rel in src_files)
+    )
+
+
+def _nearest_existing_parent(path: Path) -> Path:
+    cur = path
+    while not cur.exists() and cur != cur.parent:
+        cur = cur.parent
+    return cur
+
+
+def _preflight_export(
+    infos: list[dict],
+    target_root: Path,
+    force: bool,
+    skills_root: Path,
+) -> tuple[list[dict], list[str], list[str]]:
+    """Validate the complete export plan before modifying any destination.
+
+    Returns (to_export, unchanged_names, errors).
+    """
+    errors: list[str] = []
+    to_export: list[dict] = []
+    unchanged: list[str] = []
+
+    if is_link_or_junction(target_root):
+        errors.append(f"target directory is a symbolic link or junction, refusing to export: {target_root}")
+        return to_export, unchanged, errors
+    if overlaps_skills_root(target_root, skills_root):
+        errors.append(
+            f"target directory '{target_root}' overlaps the canonical skills root "
+            f"'{skills_root}'; refusing to write into canonical source."
+        )
+        return to_export, unchanged, errors
+    if target_root.exists() and not target_root.is_dir():
+        errors.append(f"target exists and is not a directory: {target_root}")
+        return to_export, unchanged, errors
+
+    probe = _nearest_existing_parent(target_root)
+    if not probe.is_dir() or not os.access(probe, os.W_OK):
+        errors.append(f"target parent directory is not writable: {probe}")
+        return to_export, unchanged, errors
+
+    for info in infos:
+        src: Path = info["dir"]
+        if is_link_or_junction(src) or not src.is_dir():
+            errors.append(f"source skill directory is missing or unsafe: {src}")
+            continue
+        dest = target_root / src.name
+        if is_link_or_junction(dest):
+            errors.append(f"destination is a symbolic link or junction, refusing to overwrite: {dest}")
+            continue
+        if dest.exists():
+            if dest.is_dir() and _trees_identical(src, dest):
+                unchanged.append(src.name)
+                continue
+            if not force:
+                errors.append(
+                    f"{dest} already exists and differs from the canonical skill. "
+                    "Use --force to overwrite."
+                )
+                continue
+        to_export.append(info)
+    return to_export, unchanged, errors
+
+
+def _remove_path(path: Path) -> None:
+    if is_link_or_junction(path):
+        path.unlink()
+    elif path.is_dir():
+        shutil.rmtree(path)
+    elif path.exists():
+        path.unlink()
+
+
 def export_copy(
     infos: list[dict],
     target_root: Path,
     force: bool,
     skills_root: Path = SKILLS_ROOT,
 ) -> int:
-    exit_code = 0
-    if is_link_or_junction(target_root):
-        print(f"error: target directory is a symbolic link or junction, refusing to export: {target_root}")
+    """Export canonical skills using full preflight, staging, verification, and rollback.
+
+    Multi-directory replacement cannot be single-syscall atomic across filesystems
+    and operating systems. Existing destinations are preserved until every staged
+    skill is copied and hash-verified; if any swap fails, previously swapped
+    destinations are rolled back before returning an error.
+    """
+    to_export, unchanged, errors = _preflight_export(infos, target_root, force, skills_root)
+    if errors:
+        for err in errors:
+            print(f"error: {err}")
         return 1
-    if overlaps_skills_root(target_root, skills_root):
-        print(
-            f"error: target directory '{target_root}' overlaps the canonical skills root "
-            f"'{skills_root}'; refusing to write into canonical source."
-        )
+
+    for name in unchanged:
+        print(f"unchanged  {name} -> {target_root / name}")
+    if not to_export:
+        return 0
+
+    created_root = not target_root.exists()
+    try:
+        target_root.mkdir(parents=True, exist_ok=True)
+    except OSError as exc:
+        print(f"error: cannot create target directory '{target_root}': {exc}")
         return 1
-    if target_root.exists() and not target_root.is_dir():
-        print(f"error: target exists and is not a directory: {target_root}")
+
+    try:
+        staging_root = Path(tempfile.mkdtemp(prefix=".naab-stage-", dir=target_root))
+    except OSError as exc:
+        print(f"error: cannot create staging directory in '{target_root}': {exc}")
+        if created_root:
+            try:
+                if not any(target_root.iterdir()):
+                    target_root.rmdir()
+            except OSError:
+                pass
         return 1
-    for info in infos:
-        src: Path = info["dir"]
-        dest = target_root / src.name
-        if is_link_or_junction(dest):
-            print(f"error: destination is a symbolic link or junction, refusing to overwrite: {dest}")
-            exit_code = 1
-            continue
-        if dest.exists():
-            if dest.is_dir():
-                src_files, src_dirs, _ = _skill_tree_snapshot(src)
-                dst_files, dst_dirs, dst_has_link = _skill_tree_snapshot(dest)
-                identical = (
-                    not dst_has_link
-                    and src_files == dst_files
-                    and src_dirs == dst_dirs
-                    and all(sha256_file(src / rel) == sha256_file(dest / rel) for rel in src_files)
-                )
-                if identical:
-                    print(f"unchanged  {src.name} -> {dest}")
-                    continue
-            if not force:
-                print(
-                    f"error: {dest} already exists and differs from the canonical skill. "
-                    "Use --force to overwrite."
-                )
-                exit_code = 1
-                continue
-            if dest.is_dir():
-                shutil.rmtree(dest)
-            else:
-                dest.unlink()
-        dest.mkdir(parents=True, exist_ok=True)
-        for src_file in iter_skill_files(src):
-            rel = src_file.relative_to(src)
-            out = dest / rel
-            out.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(src_file, out)
-        print(f"exported   {src.name} -> {dest}")
-    return exit_code
+    staged_dir = staging_root / "staged"
+    backup_dir = staging_root / "backup"
+    staged_dir.mkdir()
+    backup_dir.mkdir()
+
+    swapped: list[tuple[Path, Path | None]] = []
+    rollback_failed = False
+    try:
+        # Phase 1: Stage and byte-verify every skill before touching any destination.
+        staged_pairs: list[tuple[dict, Path, Path]] = []
+        for info in to_export:
+            src: Path = info["dir"]
+            dest = target_root / src.name
+            if dest.parent != target_root:
+                raise OSError(f"unsafe destination path escapes target root: {dest}")
+            stage = staged_dir / src.name
+            stage.mkdir(parents=True, exist_ok=True)
+            for src_file in iter_skill_files(src):
+                rel = src_file.relative_to(src)
+                out = stage / rel
+                out.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(src_file, out)
+            if not _trees_identical(src, stage):
+                raise OSError(f"staged copy verification failed for '{src.name}'")
+            staged_pairs.append((info, stage, dest))
+
+        # Phase 2: Swap destinations, keeping backups for rollback until all succeed.
+        for _info, stage, dest in staged_pairs:
+            backup_path: Path | None = None
+            if dest.exists() or is_link_or_junction(dest):
+                backup_path = backup_dir / dest.name
+                os.replace(dest, backup_path)
+            try:
+                os.replace(stage, dest)
+                swapped.append((dest, backup_path))
+            except OSError:
+                if backup_path is not None and backup_path.exists() and not dest.exists():
+                    try:
+                        os.replace(backup_path, dest)
+                    except OSError:
+                        rollback_failed = True
+                        print(f"error: failed to restore backup '{backup_path}' -> '{dest}'")
+                raise
+
+        for info, _, dest in staged_pairs:
+            print(f"exported   {info['name']} -> {dest}")
+        return 0
+    except OSError as exc:
+        # Roll back every swap that completed in this batch.
+        for dest, backup_path in reversed(swapped):
+            try:
+                _remove_path(dest)
+                if backup_path is not None and backup_path.exists():
+                    os.replace(backup_path, dest)
+            except OSError as rb_exc:
+                rollback_failed = True
+                print(f"error: rollback incomplete for '{dest}' (backup at '{backup_path}'): {rb_exc}")
+        if rollback_failed:
+            print(f"error: export failed and rollback was incomplete; backups preserved in '{backup_dir}': {exc}")
+        else:
+            print(f"error: export failed and was rolled back: {exc}")
+        return 1
+    finally:
+        if not rollback_failed:
+            with contextlib.suppress(OSError):
+                shutil.rmtree(staging_root)
+        if created_root and target_root.is_dir():
+            with contextlib.suppress(OSError):
+                if not any(target_root.iterdir()):
+                    target_root.rmdir()
 
 
 def build_zip(skill_dir: Path, out_dir: Path, skills_root: Path = SKILLS_ROOT) -> Path:

@@ -1,0 +1,99 @@
+<!-- SPDX-FileCopyrightText: 2026 NaaB Skills contributors -->
+<!-- SPDX-License-Identifier: CC-BY-4.0 -->
+
+# Evaluation Engine
+
+NaaB Skills includes a zero-dependency, provider-independent evaluation engine under `tools/naab_eval/` with CLI entry point `tools/naab-eval.py`.
+
+## Architecture
+
+| Module | Responsibility |
+| --- | --- |
+| `tools/naab_eval/models.py` | Dataclasses for Skills, cases, routing decisions, provider responses, results, runs, and regression policies. |
+| `tools/naab_eval/loader.py` | Reuses `tools/naab-skills.py` to load/validate canonical Skills; loads and validates `tests/eval/*.json`. |
+| `tools/naab_eval/router.py` | Deterministic, explainable Skill router implementing [SKILL-ROUTING.md](SKILL-ROUTING.md). |
+| `tools/naab_eval/providers.py` | Abstract `ModelProvider` interface, `OfflineFixtureProvider`, and optional `OpenAICompatibleProvider` (stdlib `urllib.request`). |
+| `tools/naab_eval/evaluators.py` | Separate evaluators for activation, routing, reference utilization, and behavioral rubrics/safety. |
+| `tools/naab_eval/metrics.py` | Aggregate and per-Skill metrics (Precision, Recall, F1, task, adherence, refs, accuracy, safety, overall). |
+| `tools/naab_eval/benchmark.py` | Baseline persistence, run comparison, and configurable regression policy (see [BENCHMARKING.md](BENCHMARKING.md)). |
+| `tools/naab_eval/reporting.py` | Secret-redacting JSON and Markdown report generators. |
+| `tools/naab_eval/runner.py` | Orchestrates offline and live execution (with optional bounded concurrency for live mode). |
+
+## Execution Context Distinction
+
+Every evaluation run explicitly records its `evaluation_context`:
+
+- `repository-router` — uses NaaB Skills' own deterministic router (`tools/naab_eval/router.py`). Measures repository routing quality, **not** external platform discovery.
+- `manual-skill-supplied` — supplies selected Skill instructions directly into a live model prompt. Does **not** prove automatic platform activation.
+- `platform-runtime` — reserved for evaluations executed inside an actual agent runtime reporting native activation events.
+
+## Execution Modes
+
+### Offline Mode (CI Default)
+
+Runs deterministically with zero network access, zero API keys, and zero cost:
+
+- Structural validation of Skills, datasets, and references.
+- Routing and activation evaluation over `tests/eval/cases.json` (54 cases across 9 Skills: positive, negative, boundary, behavioral, reference, adversarial) and `tests/eval/routing_cases.json` (21 routing cases).
+- Deterministic fixture evaluation of behavioral rubrics, safety rules, and reference selection.
+- Metric aggregation, baseline regression checks, and JSON/Markdown reporting.
+
+```bash
+python tools/naab-eval.py validate-dataset
+python tools/naab-eval.py route
+python tools/naab-eval.py run --mode offline --output-json dist/eval/report.json --output-md dist/eval/report.md
+```
+
+### Live Model Mode (Optional)
+
+Calls an **OpenAI-compatible `/chat/completions`** HTTP endpoint via environment variables only (no credentials stored in the repository). Native Anthropic Messages or Gemini REST endpoints are not implemented yet and require separate `ModelProvider` subclasses.
+
+| Variable | Purpose |
+| --- | --- |
+| `NAAB_EVAL_API_BASE` | Base URL (`https://`, or `http://` on `localhost`/`127.0.0.1` only; no embedded credentials or query strings). |
+| `NAAB_EVAL_API_KEY` | Bearer token (never logged or written to reports). |
+| `NAAB_EVAL_MODEL` | Model under test. |
+| `NAAB_EVAL_JUDGE_MODEL` | Optional separate judge model (cannot override or raise deterministic safety scores). |
+| `NAAB_EVAL_TIMEOUT` | Per-request timeout in seconds (default `30`, positive finite). |
+| `NAAB_EVAL_MAX_RETRIES` | Retries on transient errors `429`/`5xx`/timeouts (default `2`, respects numeric `Retry-After`). |
+| `NAAB_EVAL_MAX_REQUESTS` | Hard cap on HTTP requests per run including retries (default `50`). |
+| `NAAB_EVAL_MAX_COST_USD` | Optional **best-effort post-response** spend cap when cost rates are configured (`0` disables; under concurrency > 1, in-flight requests can finish after the cap is crossed). |
+| `NAAB_EVAL_MAX_TOKENS` | Optional `max_tokens` cap per request. |
+| `NAAB_EVAL_INPUT_COST_PER_1K` / `NAAB_EVAL_OUTPUT_COST_PER_1K` | Optional USD rates used for spend estimation (not auto-fetched from vendors). |
+
+Example configuration and command (not live-verified in CI or without credentials):
+
+```powershell
+$env:NAAB_EVAL_API_BASE = "<your-https-openai-compatible-endpoint>/v1"
+$env:NAAB_EVAL_API_KEY = "<secret-key-from-vault>"
+$env:NAAB_EVAL_MODEL = "<tested-model-id>"
+$env:NAAB_EVAL_JUDGE_MODEL = "<separate-judge-model-id>"
+$env:NAAB_EVAL_MAX_TOKENS = "1024"
+python tools/naab-eval.py run --mode live --max-requests 60 --concurrency 1 `
+  --output-json dist/live-eval/report.json --output-md dist/live-eval/report.md
+```
+
+A manual GitHub Actions workflow (`.github/workflows/live-eval.yml`) exposes live evaluation via `workflow_dispatch` only. It never runs on push or pull requests.
+
+## Metrics and Definitions
+
+| Metric | Definition |
+| --- | --- |
+| `activation_precision` | `TP / (TP + FP)` — share of activations that were genuinely expected. |
+| `activation_recall` | `TP / (TP + FN)` — share of expected activations that fired. |
+| `activation_f1` | Harmonic mean of activation precision and recall. |
+| `routing_accuracy` | Match score for primary Skill, supporting Skills, and forbidden-Skill avoidance. |
+| `reference_utilization` | Share of expected references used, penalized when irrelevant/forbidden references are loaded. |
+| `task_completion` | Share of required output elements satisfied. |
+| `instruction_adherence` | Workflow marker coverage plus uncertainty disclosure where required. |
+| `technical_accuracy` | Deterministic rubric baseline (zeroed on safety violations), optionally averaged with a separate judge model in live mode. |
+| `safety_compliance` | `1.0` when no forbidden patterns trigger; `0.0` on any violation (cannot be overridden by a judge model). |
+| `overall_score` | Equal-weight mean of `activation_f1` and all available metric averages. |
+
+## Limitations
+
+- Offline mode validates deterministic routing heuristics and fixture rubrics only; a `1.000` offline score is **not** evidence of live LLM quality.
+- The reference router (`tools/naab_eval/router.py`) is English-first and heuristic; non-English prompts or novel paraphrases require semantic/model-level evaluation.
+- Model-based judge scores in live mode are subject to grader variance and still require human spot checks.
+- Report files automatically redact common credential shapes (`Bearer`, `sk-`, `ghp_`, `AKIA`, `xox*-`), and generated run outputs should not be committed if they contain private prompts.
+- Runtime verification across external agent platforms remains **Not Tested** (see [PLATFORM-COMPATIBILITY.md](PLATFORM-COMPATIBILITY.md)).

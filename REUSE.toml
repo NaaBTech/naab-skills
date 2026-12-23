@@ -14,3 +14,15 @@ path = "tests/activation/cases.json"
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 NaaB Skills contributors"
 SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = "tests/eval/**"
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 NaaB Skills contributors"
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = "VERSION"
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 NaaB Skills contributors"
+SPDX-License-Identifier = "Apache-2.0"

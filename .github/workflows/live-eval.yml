@@ -1,0 +1,71 @@
+# SPDX-FileCopyrightText: 2026 NaaB Skills contributors
+# SPDX-License-Identifier: Apache-2.0
+
+name: Live Model Evaluation (Manual)
+
+# Never runs on push or pull requests so ordinary CI never needs external API
+# credentials, network access, or paid model calls.
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: "Tested model identifier (e.g. provider model name)"
+        required: true
+        type: string
+      judge_model:
+        description: "Optional separate judge model identifier"
+        required: false
+        type: string
+        default: ""
+      max_requests:
+        description: "Safety cap on total HTTP requests"
+        required: false
+        type: string
+        default: "60"
+      max_cost_usd:
+        description: "Optional estimated cost cap in USD (0 disables)"
+        required: false
+        type: string
+        default: "0"
+
+permissions:
+  contents: read
+
+jobs:
+  live-eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python 3.13
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+
+      - name: Run live evaluation
+        env:
+          NAAB_EVAL_API_BASE: ${{ vars.NAAB_EVAL_API_BASE }}
+          NAAB_EVAL_API_KEY: ${{ secrets.NAAB_EVAL_API_KEY }}
+          NAAB_EVAL_MODEL: ${{ inputs.model }}
+          NAAB_EVAL_JUDGE_MODEL: ${{ inputs.judge_model }}
+          NAAB_EVAL_MAX_REQUESTS: ${{ inputs.max_requests }}
+          NAAB_EVAL_MAX_COST_USD: ${{ inputs.max_cost_usd }}
+        run: |
+          set -euo pipefail
+          python tools/naab-eval.py run \
+            --mode live \
+            --output-json dist/live-eval/report.json \
+            --output-md dist/live-eval/report.md
+
+      - name: Upload redacted live evaluation report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: naab-skills-live-eval-report
+          path: dist/live-eval/
+          if-no-files-found: warn
+          retention-days: 14

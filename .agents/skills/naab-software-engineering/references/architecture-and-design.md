@@ -90,6 +90,22 @@ Positive, negative, follow-up work, risks.
 - What is the expected load, and how does the design scale?
 - What is the simplest option that meets the requirements?
 
+## Distributed Systems Decision Tree
+
+Use the simplest coordination pattern that satisfies consistency and failure constraints:
+
+- **Single database, same service:** use a local ACID transaction.
+- **One service writes DB + emits event:** use the **transactional outbox** pattern (persist state and event atomically, publish asynchronously, consumers deduplicate by event ID).
+- **Multi-service workflow that can fail midway:** use a **saga** (choreographed for 2–3 simple steps, orchestrated when branching/compensation gets complex) with explicit idempotent compensating actions.
+- **Unreliable remote dependency:** apply bounded timeouts, **circuit breakers** (open on sustained failure, half-open probe), and **bulkheads** (separate pools/queues so one slow dependency cannot exhaust the whole service).
+- **Concurrent duplicate calls:** enforce idempotency keys persisted with a unique constraint and return the stored outcome on replay.
+
+## Cohesion, Coupling, and Technical Debt
+
+- Favor high cohesion (change-together logic in one module) and low coupling (narrow interfaces, no hidden shared globals).
+- Record deliberate technical debt in the issue tracker or ADR with: impact, interest cost (what slows down every sprint), risk, and trigger for paying it down.
+- Do not bundle speculative rewrites into feature changes; pay down debt incrementally on the path you already need to modify.
+
 ## Verification
 
 - Prototype or benchmark the riskiest seam, integration, or performance assumption before full build.

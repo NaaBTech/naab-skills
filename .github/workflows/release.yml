@@ -1,0 +1,63 @@
+# SPDX-FileCopyrightText: 2026 NaaB Skills contributors
+# SPDX-License-Identifier: Apache-2.0
+
+name: Release Artifacts
+
+# Builds and verifies release packages with SHA-256 checksums without
+# auto-publishing or deploying a GitHub Release.
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python 3.13
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+
+      - name: Validate repository, license, and offline regression baseline
+        run: |
+          set -euo pipefail
+          python -m compileall -q tools tests
+          python tools/naab-skills.py validate
+          python tests/validation/run_validation.py
+          python tests/validation/check_version.py
+          python tests/validation/check_reuse.py
+          python tests/validation/check_tool.py
+          python tests/validation/check_references.py
+          python tests/validation/check_links.py
+          python tests/activation/check_activation.py
+          python tests/behavior/check_behavior_cases.py
+          python tests/security/run_security_checks.py
+          python tests/compatibility/check_compatibility.py
+          python tests/eval/test_eval_engine.py
+          python tools/naab-eval.py validate-dataset
+          python tools/naab-eval.py route
+          python tools/naab-eval.py run --mode offline --baseline tests/eval/baselines/offline-v0.1.0.json --fail-on-regression
+
+      - name: Build and verify release packages and checksums
+        run: |
+          set -euo pipefail
+          python tools/build_release.py --output dist/release
+          (cd dist/release && sha256sum --check --strict SHA256SUMS.txt)
+
+      - name: Upload release artifacts
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: naab-skills-release-artifacts
+          path: dist/release/
+          retention-days: 30

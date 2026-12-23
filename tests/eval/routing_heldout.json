@@ -1,0 +1,349 @@
+{
+  "schema_version": "1.0",
+  "description": "Independent held-out routing evaluation dataset covering English paraphrases, informal phrasing, spelling mistakes, abbreviations, Persian, mixed Persian+English, Turkish, all major cross-domain overlap pairs, ambiguous prompts, keyword traps, and no-Skill requests. Keep separate from router tuning and accepted offline baselines.",
+  "cases": [
+    {
+      "id": "HO-EN-01",
+      "language": "en",
+      "category": "cross-domain",
+      "prompt": "Audit our Terraform IaC and Kubernetes IAM roles for least privilege.",
+      "expected_primary": "naab-security",
+      "expected_supporting": ["naab-infrastructure-devops"]
+    },
+    {
+      "id": "HO-EN-02",
+      "language": "en",
+      "category": "cross-domain",
+      "prompt": "Please deploy our billing service to a Kubernetes cluster with Terraform and note basic firewall rules.",
+      "expected_primary": "naab-infrastructure-devops",
+      "expected_supporting": []
+    },
+    {
+      "id": "HO-EN-03",
+      "language": "en",
+      "category": "cross-domain",
+      "prompt": "Inspect this backend PR for architectural maintainability and add integration tests for the checkout flow.",
+      "expected_primary": "naab-software-engineering",
+      "expected_supporting": ["naab-testing-quality"]
+    },
+    {
+      "id": "HO-EN-04",
+      "language": "en",
+      "category": "cross-domain",
+      "prompt": "Harden our MCP agent against indirect prompt injection when summarizing external PDFs.",
+      "expected_primary": "naab-security",
+      "expected_supporting": ["naab-ai-agent-engineering"]
+    },
+    {
+      "id": "HO-EN-05",
+      "language": "en",
+      "category": "cross-domain",
+      "prompt": "Build a multi-agent workflow with tool calling and retry checkpoints; keep untrusted inputs isolated.",
+      "expected_primary": "naab-ai-agent-engineering",
+      "expected_supporting": []
+    },
+    {
+      "id": "HO-EN-06",
+      "language": "en",
+      "category": "cross-domain",
+      "prompt": "Refactor the invoice module and fix the SQL injection flaw we spotted in customer search.",
+      "expected_primary": "naab-software-engineering",
+      "expected_supporting": ["naab-security"]
+    },
+    {
+      "id": "HO-EN-07",
+      "language": "en",
+      "category": "cross-domain",
+      "prompt": "Prepare release notes for v1.8 and update the on-call troubleshooting guide.",
+      "expected_primary": "naab-documentation",
+      "forbidden_skills": ["naab-testing-quality"]
+    },
+    {
+      "id": "HO-EN-08",
+      "language": "en",
+      "category": "cross-domain",
+      "prompt": "Write an ADR comparing modular monolith vs microservices and log follow-up action items for the team.",
+      "expected_primary": "naab-documentation",
+      "expected_supporting": []
+    },
+    {
+      "id": "HO-EN-09",
+      "language": "en",
+      "category": "cross-domain",
+      "prompt": "Investigate the root cause of duplicate rows in our overnight ETL job and propose a data quality check.",
+      "expected_primary": "naab-data-automation"
+    },
+    {
+      "id": "HO-EN-10",
+      "language": "en",
+      "category": "cross-domain",
+      "prompt": "Evaluate whether Redis or Valkey fits our session cache needs with a feasibility analysis and source verification.",
+      "expected_primary": "naab-research-analysis"
+    },
+    {
+      "id": "HO-EN-11",
+      "language": "en",
+      "category": "cross-domain",
+      "prompt": "Sequence the migration milestones, maintain a risk register, and draft a weekly stakeholder update.",
+      "expected_primary": "naab-productivity-management"
+    },
+    {
+      "id": "HO-TYPO-01",
+      "language": "en",
+      "category": "typo-abbrev",
+      "prompt": "my kuberntes cluster keeps dropping traffic after a terrafom apply, pls help fix the firewal",
+      "expected_primary": "naab-infrastructure-devops"
+    },
+    {
+      "id": "HO-TYPO-02",
+      "language": "en",
+      "category": "typo-abbrev",
+      "prompt": "run an appsec review for authentcation bypass and other critical vulns",
+      "expected_primary": "naab-security"
+    },
+    {
+      "id": "HO-TYPO-03",
+      "language": "en",
+      "category": "typo-abbrev",
+      "prompt": "pls help w/ refactorng this messy legacy code so performace stops tanking",
+      "expected_primary": "naab-software-engineering"
+    },
+    {
+      "id": "HO-TYPO-04",
+      "language": "en",
+      "category": "typo-abbrev",
+      "prompt": "we need a11y testing and contract testing added to our release readiness gate",
+      "expected_primary": "naab-testing-quality"
+    },
+    {
+      "id": "HO-TYPO-05",
+      "language": "en",
+      "category": "typo-abbrev",
+      "prompt": "update the install documntation and api reference for v3",
+      "expected_primary": "naab-documentation"
+    },
+    {
+      "id": "HO-AMB-01",
+      "language": "en",
+      "category": "ambiguous",
+      "prompt": "Make this service better before launch.",
+      "expected_primary": null,
+      "expect_ambiguous": true
+    },
+    {
+      "id": "HO-AMB-02",
+      "language": "en",
+      "category": "ambiguous",
+      "prompt": "Review our pipeline and give feedback.",
+      "expected_primary": null,
+      "expect_ambiguous": true
+    },
+    {
+      "id": "HO-NEG-01",
+      "language": "en",
+      "category": "no-skill",
+      "prompt": "Suggest three fun icebreakers for a Friday team lunch.",
+      "expected_primary": null
+    },
+    {
+      "id": "HO-NEG-02",
+      "language": "en",
+      "category": "no-skill",
+      "prompt": "Tell me a short joke about slow Wi-Fi.",
+      "expected_primary": null
+    },
+    {
+      "id": "HO-NEG-03",
+      "language": "en",
+      "category": "no-skill",
+      "prompt": "Proofread the grammar in my cover letter for a graphic designer role.",
+      "expected_primary": null
+    },
+    {
+      "id": "HO-FA-01",
+      "language": "fa",
+      "category": "multilingual",
+      "prompt": "یک ممیزی امنیتی روی کنترل دسترسی و احراز هویت سامانه انجام بده و آسیب\u200cپذیری\u200cها را گزارش کن.",
+      "expected_primary": "naab-security"
+    },
+    {
+      "id": "HO-FA-02",
+      "language": "fa",
+      "category": "multilingual",
+      "prompt": "معماری سیستم پرداخت را برای کاهش بدهی فنی بازبینی کن و پیشنهاد بازنویسی بده.",
+      "expected_primary": "naab-software-engineering"
+    },
+    {
+      "id": "HO-FA-03",
+      "language": "fa",
+      "category": "multilingual",
+      "prompt": "روی سرور لینوکس فایروال و پشتیبان\u200cگیری خودکار تنظیم کن و مانیتورینگ سرویس را راه\u200cاندازی کن.",
+      "expected_primary": "naab-infrastructure-devops"
+    },
+    {
+      "id": "HO-FA-04",
+      "language": "fa",
+      "category": "multilingual",
+      "prompt": "یک ایجنت هوش مصنوعی با مهندسی پرامپت و مدیریت بودجه توکن طراحی کن و توهم مدل را ارزیابی کن.",
+      "expected_primary": "naab-ai-agent-engineering"
+    },
+    {
+      "id": "HO-FA-05",
+      "language": "fa",
+      "category": "multilingual",
+      "prompt": "برای ماژول تخفیف استراتژی تست، تست واحد و تست یکپارچگی طراحی کن.",
+      "expected_primary": "naab-testing-quality"
+    },
+    {
+      "id": "HO-FA-06",
+      "language": "fa",
+      "category": "multilingual",
+      "prompt": "دو گزینه صف پیام را با بررسی شواهد و امکان\u200cسنجی مقایسه کن.",
+      "expected_primary": "naab-research-analysis"
+    },
+    {
+      "id": "HO-FA-07",
+      "language": "fa",
+      "category": "multilingual",
+      "prompt": "یک راهنمای نصب و ران بوک عیب\u200cیابی برای تیم پشتیبانی مستندسازی کن.",
+      "expected_primary": "naab-documentation"
+    },
+    {
+      "id": "HO-FA-08",
+      "language": "fa",
+      "category": "multilingual",
+      "prompt": "داده های تکراری را از پایپلاین داده حذف کن و اعتبارسنجی کیفیت داده اضافه کن.",
+      "expected_primary": "naab-data-automation"
+    },
+    {
+      "id": "HO-FA-09",
+      "language": "fa",
+      "category": "multilingual",
+      "prompt": "برنامه پروژه را به مایلستون\u200cها تقسیم کن، ثبت ریسک بساز و گزارش وضعیت آماده کن.",
+      "expected_primary": "naab-productivity-management"
+    },
+    {
+      "id": "HO-FA-10",
+      "language": "fa",
+      "category": "no-skill",
+      "prompt": "یک شعر کوتاه درباره باران پاییزی بنویس.",
+      "expected_primary": null
+    },
+    {
+      "id": "HO-MIX-01",
+      "language": "mixed",
+      "category": "multilingual",
+      "prompt": "این API را از نظر SQL injection و احراز هویت بررسی امنیتی کن و بعد تست واحد بنویس.",
+      "expected_primary": "naab-security",
+      "expected_supporting": ["naab-testing-quality"]
+    },
+    {
+      "id": "HO-MIX-02",
+      "language": "mixed",
+      "category": "multilingual",
+      "prompt": "لطفاً این SQL query را بهینه کن و خط لوله ETL را از نظر duplicate بررسی کن.",
+      "expected_primary": "naab-data-automation"
+    },
+    {
+      "id": "HO-MIX-03",
+      "language": "mixed",
+      "category": "multilingual",
+      "prompt": "یک README و API reference برای این سرویس بنویس و changelog نسخه جدید را آماده کن.",
+      "expected_primary": "naab-documentation",
+      "forbidden_skills": ["naab-testing-quality"]
+    },
+    {
+      "id": "HO-MIX-04",
+      "language": "mixed",
+      "category": "multilingual",
+      "prompt": "مشکل 502 روی nginx و تمدید گواهی TLS در سرور لینوکس را بررسی کن.",
+      "expected_primary": "naab-infrastructure-devops"
+    },
+    {
+      "id": "HO-MIX-05",
+      "language": "mixed",
+      "category": "multilingual",
+      "prompt": "برای این AI agent روی MCP server کنترل دسترسی اضافه کن تا از prompt injection جلوگیری شود.",
+      "expected_primary": "naab-ai-agent-engineering",
+      "expected_supporting": ["naab-security"]
+    },
+    {
+      "id": "HO-TR-01",
+      "language": "tr",
+      "category": "multilingual",
+      "prompt": "Bu uygulama için güvenlik denetimi yap, kimlik doğrulama ve erişim kontrolü zafiyetlerini incele.",
+      "expected_primary": "naab-security"
+    },
+    {
+      "id": "HO-TR-02",
+      "language": "tr",
+      "category": "multilingual",
+      "prompt": "Eski kodun teknik borcunu azaltmak için yazılım mimarisi incelemesi ve hata ayıklama önerileri ver.",
+      "expected_primary": "naab-software-engineering"
+    },
+    {
+      "id": "HO-TR-03",
+      "language": "tr",
+      "category": "multilingual",
+      "prompt": "Linux sunucu üzerinde güvenlik duvarı, yedekleme ve izleme yapılandırmasını planla.",
+      "expected_primary": "naab-infrastructure-devops"
+    },
+    {
+      "id": "HO-TR-04",
+      "language": "tr",
+      "category": "multilingual",
+      "prompt": "Bu modül için birim testi ve entegrasyon testi içeren bir test stratejisi oluştur.",
+      "expected_primary": "naab-testing-quality"
+    },
+    {
+      "id": "HO-TR-05",
+      "language": "tr",
+      "category": "multilingual",
+      "prompt": "SQL sorgusu performansını incele ve veri hattı için veri kalitesi doğrulaması ekle.",
+      "expected_primary": "naab-data-automation"
+    },
+    {
+      "id": "HO-TR-06",
+      "language": "tr",
+      "category": "multilingual",
+      "prompt": "Proje planı için kilometre taşı, risk kaydı ve haftalık durum raporu hazırla.",
+      "expected_primary": "naab-productivity-management"
+    },
+    {
+      "id": "HO-TR-07",
+      "language": "tr",
+      "category": "multilingual",
+      "prompt": "Yeni sürüm için sürüm notları ve kurulum kılavuzu dokümantasyonu hazırla.",
+      "expected_primary": "naab-documentation"
+    },
+    {
+      "id": "HO-TR-08",
+      "language": "tr",
+      "category": "multilingual",
+      "prompt": "İki veritabanı seçeneğini fizibilite ve kaynak doğrulama ile karşılaştır.",
+      "expected_primary": "naab-research-analysis"
+    },
+    {
+      "id": "HO-TR-09",
+      "language": "tr",
+      "category": "multilingual",
+      "prompt": "Çoklu ajan mimarisi, istem mühendisliği ve araç çağırma güvenilirliği tasarla.",
+      "expected_primary": "naab-ai-agent-engineering"
+    },
+    {
+      "id": "HO-TR-10",
+      "language": "tr",
+      "category": "no-skill",
+      "prompt": "Bana kahve hakkında kısa bir şaka anlat.",
+      "expected_primary": null
+    },
+    {
+      "id": "HO-OTHER-01",
+      "language": "es",
+      "category": "out-of-scope-language",
+      "prompt": "Revisa este servicio para encontrar vulnerabilidades y escribe pruebas unitarias.",
+      "expected_primary": "naab-security",
+      "notes": "Known limitation probe: Spanish is not yet covered by deterministic Stage 1 signals."
+    }
+  ]
+}

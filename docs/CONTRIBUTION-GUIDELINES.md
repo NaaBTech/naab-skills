@@ -34,9 +34,12 @@ Reviewers check:
 
 ## Review Checklist
 
+- [ ] `python -m compileall -q tools tests` passes.
 - [ ] `python tools/naab-skills.py validate` passes.
 - [ ] `python tools/naab-skills.py list` passes.
 - [ ] `python tests/validation/run_validation.py` passes.
+- [ ] `python tests/validation/check_version.py` passes.
+- [ ] `python tests/validation/check_reuse.py` passes.
 - [ ] `python tests/validation/check_tool.py` passes.
 - [ ] `python tests/validation/check_references.py` passes.
 - [ ] `python tests/validation/check_links.py` passes.
@@ -44,6 +47,11 @@ Reviewers check:
 - [ ] `python tests/behavior/check_behavior_cases.py` passes.
 - [ ] `python tests/security/run_security_checks.py` passes.
 - [ ] `python tests/compatibility/check_compatibility.py` passes.
+- [ ] `python tests/eval/test_eval_engine.py` passes.
+- [ ] `python tools/naab-eval.py validate-dataset` passes.
+- [ ] `python tools/naab-eval.py route` passes.
+- [ ] `python tools/naab-eval.py run --mode offline --baseline tests/eval/baselines/offline-v0.1.0.json --fail-on-regression` passes.
+- [ ] `python tools/build_release.py --check-only` passes.
 - [ ] SPDX headers and `REUSE.toml` are current; `reuse lint` passes when available.
 - [ ] `CATALOG.md` and `CHANGELOG.md` are updated.
 - [ ] New references are linked from `SKILL.md`.

@@ -89,6 +89,19 @@ For each important source, record:
 - The specific evidence it supports.
 - Source class and reliability note.
 
+## Evidence Quality Assessment and Traceability
+
+Rate evidence strength explicitly before drawing high-stakes conclusions:
+
+| Grade | Meaning |
+| --- | --- |
+| **Strong** | Primary standard, peer-reviewed/reproducible data, or direct measurement matching exact version/scope. |
+| **Moderate** | Official vendor documentation or reputable independent report with minor gaps. |
+| **Weak** | Single secondary blog, undated snippet, or extrapolation from a different version/context. |
+| **Insufficient** | Opinion, marketing claim without data, or unverifiable assertion. |
+
+For **research reproducibility and data traceability**, keep a short audit trail alongside major reports: exact search queries or data filters used, access dates, versions inspected, inclusion/exclusion rules, calculations/scripts run, and archived excerpts (respecting copyright and redacting secrets/PII).
+
 If a source cannot be verified, label the claim and state the limitation clearly.
 
 ## Verification

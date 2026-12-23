@@ -40,6 +40,16 @@ Common causes and fixes:
 
 Do not retry tests to hide flakiness. Quarantine with an owner and fix or remove within a deadline.
 
+**Worked example — flaky integration test triage:**
+1. *Symptom:* order-creation test passes locally, fails ~10% in parallel CI with duplicate key errors.
+2. *Diagnosis:* fixed test IDs collided across shards; test also waited with a 500 ms sleep for an async event.
+3. *Fix:* generate unique per-test IDs, replace fixed sleep with bounded polling on the persisted state, and re-run 20× in random order before un-quarantining.
+
+### Accessibility automation and limits
+
+- Run automated checks (semantic landmarks, form labels, ARIA attributes, contrast) in UI CI suites as a baseline.
+- Automated tools catch only a subset of accessibility issues — pair them with manual keyboard-only navigation, focus-order checks, and screen-reader spot checks against current WCAG criteria.
+
 ## CI Test Integration
 
 - Run fast checks on every push or pull request: lint, type check, unit tests.

@@ -70,6 +70,11 @@ Fix the root layer, then re-run the full evaluation set to catch regressions.
 
 - Retry only transient, idempotent operations with backoff and a limit.
 - For parse failures, make one repair attempt with the error message; then fall back.
+- **Tool-calling reliability decision tree:**
+  - *Invalid tool arguments (schema error):* return concise validation error so the model repairs once; abort on second failure.
+  - *Transient timeout / 429 / 5xx on idempotent tool:* retry with exponential backoff + jitter up to cap.
+  - *Permission denied / policy block / non-idempotent failure:* do **not** retry blindly; surface the reason and escalate or stop safely.
+- **Agent observability minimum trace:** run/trace ID, prompt version, model ID, active Skills/references, tool name + redacted args, latency, prompt/completion tokens, estimated cost, and terminal status/error class.
 - Fallbacks: simpler prompt, smaller task decomposition, cached or default response, or escalation to the user.
 - Never hide failure. Report what failed and what was returned instead.
 

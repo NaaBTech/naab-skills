@@ -35,6 +35,7 @@ Order stages from fast feedback to slow verification:
 - **Logs:** structured, correlated with request IDs, sensitive data redacted, retained per policy.
 - **Traces:** request path across services for latency and error localization.
 - **Events and alerts:** deployments, configuration changes, autoscaling events.
+- **Vendor-neutral instrumentation:** prefer standard telemetry interfaces (for example OpenTelemetry SDKs and OTLP export) so metrics, logs, and traces stay portable across backends. Verify current SDK conventions against official docs before adopting new attributes.
 
 ### Alerting
 
@@ -86,6 +87,20 @@ Order stages from fast feedback to slow verification:
 - Encrypt backups and test restoring from them.
 - Automate and alert on backup failures. Check that backups complete and have expected size.
 - Document the restore procedure and perform restore drills on a schedule. Record the actual RPO and RTO measured.
+
+### Safe change, backup, and rollback workflow
+
+For significant infrastructure or data-bearing changes, execute in order:
+
+1. **Identify affected components:** services, configs, data stores, DNS, certificates, and downstream callers.
+2. **Determine backup requirements:** confirm RPO/RTO targets and whether config, state, and data all need snapshots.
+3. **Select an appropriate backup method:** immutable snapshot, versioned config export, or logical/physical DB dump.
+4. **Verify backup integrity:** check artifact presence, checksum/size, and restore readability (not just job exit code).
+5. **Apply the change:** stage first where possible; change one layer at a time with syntax/plan validation.
+6. **Verify the result:** run health checks, smoke tests, error/latency checks, and expected-state queries.
+7. **Define rollback conditions:** explicit triggers (error-rate spike, failed probe, data mismatch, timeout budget exceeded).
+8. **Perform rollback when required:** revert to the previous artifact/config/snapshot immediately if triggers fire, and re-verify health.
+9. **Document the outcome:** record what changed, verification evidence, rollback status, and follow-up actions.
 
 ### Disaster scenarios
 

@@ -12,8 +12,10 @@ import contextlib
 import importlib.util
 import io
 import os
+import shutil
 import sys
 import tempfile
+import unittest.mock
 import zipfile
 from pathlib import Path
 
@@ -237,6 +239,142 @@ def main() -> int:
             _, errs = tool.validate_all(symdir_root)
             sym_errs = [e for e in errs if "naab-linked" in e]
             check("symlinked skill dir reported once", len(sym_errs) == 1, str(errs))
+
+        # 16. Preflight aborts mixed clean+conflict batch with ZERO partial writes.
+        multi_root = tmp_path / "multi"
+        s1 = write_valid_skill(multi_root, name="naab-alpha")
+        s2 = write_valid_skill(multi_root, name="naab-beta")
+        multi_infos, errs = tool.validate_all(multi_root)
+        check("multi synthetic skills valid", not errs and len(multi_infos) == 2)
+        mixed_dest = tmp_path / "mixed-dest"
+        (mixed_dest / "naab-beta").mkdir(parents=True)
+        (mixed_dest / "naab-beta" / "old.txt").write_text("keep-me", encoding="utf-8")
+        unrelated = mixed_dest / "unrelated-folder"
+        unrelated.mkdir()
+        (unrelated / "note.txt").write_text("do-not-touch", encoding="utf-8")
+        with contextlib.redirect_stdout(io.StringIO()):
+            rc_mixed = tool.export_copy(multi_infos, mixed_dest, force=False, skills_root=multi_root)
+        check("mixed batch aborts before writing", rc_mixed == 1)
+        check("no partial write of naab-alpha", not (mixed_dest / "naab-alpha").exists())
+        check("existing naab-beta preserved", (mixed_dest / "naab-beta" / "old.txt").exists())
+
+        # 17. --force replaces differing skill while preserving unrelated sibling folder.
+        with contextlib.redirect_stdout(io.StringIO()):
+            rc_force_multi = tool.export_copy(multi_infos, mixed_dest, force=True, skills_root=multi_root)
+        check("force batch succeeds", rc_force_multi == 0)
+        check("force preserved unrelated folder", (unrelated / "note.txt").read_text(encoding="utf-8") == "do-not-touch")
+        check("force replaced naab-beta", not (mixed_dest / "naab-beta" / "old.txt").exists())
+        check("force exported naab-alpha", (mixed_dest / "naab-alpha" / "SKILL.md").is_file())
+
+        # 18. File-vs-directory conflict rejected without --force and cleanly replaced with --force.
+        fv_dest = tmp_path / "file-vs-dir"
+        fv_dest.mkdir()
+        (fv_dest / "naab-alpha").write_text("i-am-a-file", encoding="utf-8")
+        with contextlib.redirect_stdout(io.StringIO()):
+            rc_fv = tool.export_copy(multi_infos, fv_dest, force=False, skills_root=multi_root)
+        check("file-vs-dir conflict rejected", rc_fv == 1 and (fv_dest / "naab-alpha").is_file())
+        with contextlib.redirect_stdout(io.StringIO()):
+            rc_fv_force = tool.export_copy(multi_infos, fv_dest, force=True, skills_root=multi_root)
+        check("file-vs-dir replaced with --force", rc_fv_force == 0 and (fv_dest / "naab-alpha").is_dir())
+
+        # 19. Failure during staging leaves existing destination untouched & cleans temp dirs.
+        stage_fail_dest = tmp_path / "stage-fail"
+        (stage_fail_dest / "naab-alpha").mkdir(parents=True)
+        (stage_fail_dest / "naab-alpha" / "SKILL.md").write_text("original", encoding="utf-8")
+        real_copy2 = shutil.copy2
+        calls = {"n": 0}
+
+        def failing_copy(src, dst, *a, **kw):
+            calls["n"] += 1
+            if calls["n"] >= 2:
+                raise OSError("simulated disk full during staging")
+            return real_copy2(src, dst, *a, **kw)
+
+        with unittest.mock.patch.object(tool.shutil, "copy2", side_effect=failing_copy), \
+                contextlib.redirect_stdout(io.StringIO()):
+            rc_stage = tool.export_copy(multi_infos, stage_fail_dest, force=True, skills_root=multi_root)
+        check("staging failure returns 1", rc_stage == 1)
+        check(
+            "staging failure preserves original",
+            (stage_fail_dest / "naab-alpha" / "SKILL.md").read_text(encoding="utf-8") == "original",
+        )
+        check("staging failure cleans temp stage dir", not any(p.name.startswith(".naab-stage-") for p in stage_fail_dest.iterdir()))
+
+        # 20. Failure during final swap rolls back previously swapped destinations.
+        swap_fail_dest = tmp_path / "swap-fail"
+        (swap_fail_dest / "naab-alpha").mkdir(parents=True)
+        (swap_fail_dest / "naab-alpha" / "SKILL.md").write_text("alpha-old", encoding="utf-8")
+        (swap_fail_dest / "naab-beta").mkdir(parents=True)
+        (swap_fail_dest / "naab-beta" / "SKILL.md").write_text("beta-old", encoding="utf-8")
+        real_replace = os.replace
+        rep_calls = {"n": 0}
+
+        def failing_replace(src, dst):
+            rep_calls["n"] += 1
+            # 1: alpha->backup, 2: stage/alpha->alpha, 3: beta->backup, 4: FAIL stage/beta->beta
+            if rep_calls["n"] == 4:
+                raise OSError("simulated swap failure")
+            return real_replace(src, dst)
+
+        with unittest.mock.patch.object(tool.os, "replace", side_effect=failing_replace), \
+                contextlib.redirect_stdout(io.StringIO()):
+            rc_swap = tool.export_copy(multi_infos, swap_fail_dest, force=True, skills_root=multi_root)
+        check("swap failure returns 1", rc_swap == 1)
+        check(
+            "swap failure rolled back naab-alpha",
+            (swap_fail_dest / "naab-alpha" / "SKILL.md").read_text(encoding="utf-8") == "alpha-old",
+        )
+        check(
+            "swap failure preserved naab-beta",
+            (swap_fail_dest / "naab-beta" / "SKILL.md").read_text(encoding="utf-8") == "beta-old",
+        )
+        check("swap failure cleans temp stage dir", not any(p.name.startswith(".naab-stage-") for p in swap_fail_dest.iterdir()))
+
+        # 21. Unwritable target (via os.access mock for cross-platform reliability).
+        ro_dest = tmp_path / "readonly-dest"
+        ro_dest.mkdir()
+        with unittest.mock.patch.object(tool.os, "access", return_value=False), \
+                contextlib.redirect_stdout(io.StringIO()):
+            rc_ro = tool.export_copy(multi_infos, ro_dest, force=True, skills_root=multi_root)
+        check("unwritable target rejected in preflight", rc_ro == 1)
+
+        # 22. Rollback failure preserves backup directory instead of deleting it.
+        rb_fail_dest = tmp_path / "rollback-fail"
+        (rb_fail_dest / "naab-alpha").mkdir(parents=True)
+        (rb_fail_dest / "naab-alpha" / "SKILL.md").write_text("alpha-precious", encoding="utf-8")
+        rb_calls = {"n": 0}
+
+        def double_fail_replace(src, dst):
+            rb_calls["n"] += 1
+            # 1: alpha->backup succeeds; 2: stage->alpha fails; 3: backup->alpha restore fails!
+            if rb_calls["n"] in (2, 3):
+                raise OSError("simulated double replace failure")
+            return real_replace(src, dst)
+
+        with unittest.mock.patch.object(tool.os, "replace", side_effect=double_fail_replace), \
+                contextlib.redirect_stdout(io.StringIO()):
+            rc_rb = tool.export_copy(multi_infos[:1], rb_fail_dest, force=True, skills_root=multi_root)
+        check("rollback failure returns 1", rc_rb == 1)
+        preserved = [p for p in rb_fail_dest.iterdir() if p.name.startswith(".naab-stage-")]
+        check("rollback failure preserves staging backup dir", len(preserved) == 1)
+        if preserved:
+            check(
+                "preserved backup holds original file",
+                (preserved[0] / "backup" / "naab-alpha" / "SKILL.md").read_text(encoding="utf-8") == "alpha-precious",
+            )
+
+        # 23. VERSION file reading rejects invalid versions cleanly.
+        bad_ver = tmp_path / "VERSION"
+        bad_ver.write_text("not-semver\n", encoding="utf-8")
+        try:
+            tool.read_version(bad_ver)
+            check("invalid VERSION rejected", False)
+        except tool.ValidationError:
+            check("invalid VERSION rejected", True)
+        check("authoritative VERSION matches tool.VERSION", tool.read_version() == tool.VERSION)
+
+        # Keep unused references clear.
+        _ = (s1, s2)
 
         # Ensure unused vars don't bother readers.
         _ = url_skill

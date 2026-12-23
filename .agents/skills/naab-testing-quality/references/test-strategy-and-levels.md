@@ -22,6 +22,16 @@ Read this when creating a test strategy or plan, choosing test levels, or defini
 
 A healthy suite has many fast unit tests, a solid layer of integration tests at real boundaries, and few critical end-to-end tests.
 
+### Specialized testing decision table
+
+| Test type | Use when | What it catches |
+| --- | --- | --- |
+| **Contract testing (consumer-driven)** | Multiple services/clients share an API or event schema. | Breaking payload/field/status changes without slow full-stack E2E suites. |
+| **Property-based testing** | Pure logic, parsers, serializers, or math invariants. | Unexpected edge cases missed by hand-picked examples (empty, huge, unicode, round-trip). |
+| **Mutation testing** | Critical logic with high coverage where assertion strength is uncertain. | Weak tests that execute lines without failing when behavior breaks. |
+| **Accessibility testing (WCAG)** | Any user-facing web/UI flow. | Missing labels, keyboard traps, focus/contrast defects (pair automated checks with manual review). |
+| **Fuzz testing** | Parsers, deserializers, untrusted inputs, or boundary handlers. | Crashes, hangs, unhandled exceptions, and malformed-input defects. |
+
 ## Test Plan Contents
 
 - Scope, objectives, and out-of-scope items.
@@ -35,9 +45,12 @@ A healthy suite has many fast unit tests, a solid layer of integration tests at 
 
 ## Test Data
 
+### Test data management
+
 - Never use real personal data or live credentials in test data. Use synthetic data or masked copies.
-- Create data per test or per run with unique identifiers. Clean up afterward.
-- Use factories or fixtures with clear defaults and explicit overrides.
+- Prefer deterministic factories/generators (fixed seeds) so failures reproduce exactly.
+- Apply masking/tokenization consistently when creating anonymized datasets so foreign keys stay intact without preserving identity.
+- Create data per test or per run with unique identifiers. Clean up afterward and define retention for shared test environments.
 - Include edge data: empty values, unicode text, long strings, boundaries, duplicates, and invalid formats.
 
 ## Environments

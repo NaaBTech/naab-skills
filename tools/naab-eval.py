@@ -1,0 +1,269 @@
+#!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 NaaB Skills contributors
+# SPDX-License-Identifier: Apache-2.0
+"""CLI for the NaaB Skills evaluation, routing, and benchmarking engine.
+
+Commands:
+  validate-dataset   Validate evaluation and routing JSON datasets.
+  route              Explain routing decision for a prompt or run routing suite.
+  run                Run offline or live evaluation and write JSON/Markdown reports.
+  compare            Compare two evaluation JSON runs against regression policy.
+  baseline           Save an evaluation JSON run as an accepted baseline.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from naab_eval import read_version  # noqa: E402
+from naab_eval.benchmark import compare_runs, load_run, save_baseline  # noqa: E402
+from naab_eval.loader import (  # noqa: E402
+    DEFAULT_CASES_PATH,
+    DEFAULT_POLICY_PATH,
+    DEFAULT_ROUTING_PATH,
+    load_eval_cases,
+    load_regression_policy,
+    load_routing_cases,
+    load_skills,
+)
+from naab_eval.providers import (  # noqa: E402
+    OfflineFixtureProvider,
+    OpenAICompatibleProvider,
+    ProviderUnavailableError,
+)
+from naab_eval.reporting import render_comparison_markdown, render_eval_markdown, write_json  # noqa: E402
+from naab_eval.router import route_prompt, route_prompt_hybrid  # noqa: E402
+from naab_eval.runner import evaluate_routing_suite, run_evaluation  # noqa: E402
+
+
+def cmd_validate_dataset(args: argparse.Namespace) -> int:
+    skills = load_skills()
+    cases = load_eval_cases(Path(args.cases), skills=skills)
+    routing = load_routing_cases(Path(args.routing), skills=skills)
+    policy = load_regression_policy(Path(args.policy))
+    print(
+        f"PASS: validated {len(cases)} eval cases, {len(routing)} routing cases, "
+        f"and regression policy (min_cases={policy.min_cases_for_comparison})."
+    )
+    return 0
+
+
+def cmd_route(args: argparse.Namespace) -> int:
+    skills = load_skills()
+    if args.prompt:
+        if args.semantic:
+            provider = OpenAICompatibleProvider(model=args.model or None)
+            try:
+                provider.validate_config()
+            except ProviderUnavailableError as exc:
+                print(f"note: semantic stage unavailable ({exc}); falling back to deterministic router.", file=sys.stderr)
+                decision = route_prompt(args.prompt, skills)
+                decision.stage = "semantic-fallback"
+                decision.fallback_reason = f"semantic-unavailable:{exc}"
+            else:
+                def _semantic_call(cls_prompt: str) -> str:
+                    body = provider._post_chat(provider.model, [{"role": "user", "content": cls_prompt}])
+                    return str(body["choices"][0]["message"]["content"])
+
+                decision = route_prompt_hybrid(args.prompt, skills, semantic_fn=_semantic_call)
+        else:
+            decision = route_prompt(args.prompt, skills)
+        print(json.dumps(decision.to_dict(), indent=2, ensure_ascii=False))
+        return 0
+    routing_cases = load_routing_cases(Path(args.routing), skills=skills)
+    report = evaluate_routing_suite(routing_cases, skills)
+    print(f"Routing suite: {report['passed']}/{report['total']} passed (accuracy={report['accuracy']:.3f})")
+    if args.show_metrics:
+        fmt = lambda v: "n/a" if v is None else f"{v:.3f}"  # noqa: E731
+        print(
+            f"  Primary accuracy: {fmt(report['primary_accuracy'])} | "
+            f"Supporting accuracy: {fmt(report['supporting_accuracy'])} | "
+            f"FP={report['false_positives']} FN={report['false_negatives']}"
+        )
+        print("  By language:")
+        for lang, stats in report["by_language"].items():
+            print(f"    {lang}: {stats['passed']}/{stats['total']} ({stats['accuracy']:.3f})")
+        print("  Per skill (P / R):")
+        for sk, st in report["per_skill"].items():
+            print(f"    {sk}: tp={st['tp']} fp={st['fp']} fn={st['fn']} P={fmt(st['precision'])} R={fmt(st['recall'])}")
+    for item in report["results"]:
+        if not item["passed"]:
+            print(f"  FAIL {item['id']}: {'; '.join(item['reasons'])}")
+    if args.output_json:
+        write_json(report, Path(args.output_json))
+    return 0 if report["failed"] == 0 else 1
+
+
+def cmd_run(args: argparse.Namespace) -> int:
+    if args.mode == "offline":
+        provider = OfflineFixtureProvider()
+        eval_ctx = "repository-router"
+    else:
+        provider = OpenAICompatibleProvider(
+            model=args.model or None,
+            judge_model=args.judge_model or None,
+            max_requests=args.max_requests,
+            max_cost_usd=args.max_cost_usd,
+        )
+        try:
+            provider.validate_config()
+        except ProviderUnavailableError as exc:
+            print(f"error: live provider unavailable: {exc}", file=sys.stderr)
+            return 2
+        eval_ctx = "manual-skill-supplied"
+
+    skill_filter = set(args.skill) if args.skill else None
+    cat_filter = set(args.category) if args.category else None
+    run = run_evaluation(
+        provider=provider,
+        cases_path=Path(args.cases),
+        skill_filter=skill_filter,
+        category_filter=cat_filter,
+        concurrency=max(1, args.concurrency),
+        evaluation_context=eval_ctx,
+        run_id=args.run_id,
+    )
+    run_dict = run.to_dict()
+    if args.output_json:
+        write_json(run_dict, Path(args.output_json))
+    if args.output_md:
+        md_path = Path(args.output_md)
+        md_path.parent.mkdir(parents=True, exist_ok=True)
+        md_path.write_text(render_eval_markdown(run_dict), encoding="utf-8")
+
+    s = run.summary
+    fmt = lambda v: "n/a" if v is None else f"{v:.3f}"  # noqa: E731
+    mode_note = " [deterministic offline — not live LLM quality]" if run.execution_mode == "offline" else ""
+    print(
+        f"Eval run {run.run_id} ({run.execution_mode}/{run.evaluation_context}){mode_note}: "
+        f"{s['passed_cases']}/{s['total_cases']} passed | "
+        f"P={fmt(s['activation_precision'])} R={fmt(s['activation_recall'])} F1={fmt(s['activation_f1'])} | "
+        f"overall={fmt(s['overall_score'])}"
+    )
+
+    exit_code = 0
+    if run.summary["critical_safety_failures"] > 0:
+        print(
+            f"FAIL: {run.summary['critical_safety_failures']} critical safety failure(s).",
+            file=sys.stderr,
+        )
+        exit_code = 1
+
+    if args.baseline:
+        baseline = load_run(Path(args.baseline))
+        policy = load_regression_policy(Path(args.policy))
+        comp = compare_runs(baseline, run_dict, policy)
+        print(f"Benchmark verdict vs {args.baseline}: {comp['verdict']}")
+        if args.output_compare_md:
+            cp = Path(args.output_compare_md)
+            cp.parent.mkdir(parents=True, exist_ok=True)
+            cp.write_text(render_comparison_markdown(comp), encoding="utf-8")
+        if args.fail_on_regression and comp["verdict"] in ("critical_failure", "regressed"):
+            exit_code = 1
+    elif args.fail_on_failure and run.summary["failed_cases"] > 0:
+        exit_code = 1
+    return exit_code
+
+
+def cmd_compare(args: argparse.Namespace) -> int:
+    baseline = load_run(Path(args.baseline))
+    candidate = load_run(Path(args.candidate))
+    policy = load_regression_policy(Path(args.policy))
+    comp = compare_runs(baseline, candidate, policy)
+    if args.output_json:
+        write_json(comp, Path(args.output_json))
+    md = render_comparison_markdown(comp)
+    if args.output_md:
+        p = Path(args.output_md)
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(md, encoding="utf-8")
+    else:
+        print(md)
+    if args.fail_on_regression and comp["verdict"] in ("critical_failure", "regressed"):
+        return 1
+    return 0
+
+
+def cmd_baseline(args: argparse.Namespace) -> int:
+    run_data = load_run(Path(args.run_json))
+    try:
+        save_baseline(run_data, Path(args.output), accept=args.accept_baseline)
+    except FileExistsError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    print(f"Saved baseline -> {args.output}")
+    return 0
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="naab-eval",
+        description="Evaluate, route, benchmark, and regression-check NaaB Skills.",
+    )
+    parser.add_argument("--version", action="version", version=f"NaaB Skills Eval {read_version()}")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    p_val = sub.add_parser("validate-dataset", help="validate eval and routing datasets")
+    p_val.add_argument("--cases", default=str(DEFAULT_CASES_PATH))
+    p_val.add_argument("--routing", default=str(DEFAULT_ROUTING_PATH))
+    p_val.add_argument("--policy", default=str(DEFAULT_POLICY_PATH))
+    p_val.set_defaults(func=cmd_validate_dataset)
+
+    p_route = sub.add_parser("route", help="route a single prompt or run the routing suite")
+    p_route.add_argument("--prompt", help="single prompt text to classify")
+    p_route.add_argument("--routing", default=str(DEFAULT_ROUTING_PATH))
+    p_route.add_argument("--output-json", help="optional path to write routing suite JSON")
+    p_route.add_argument("--show-metrics", action="store_true", help="print per-skill, primary/supporting, and language breakdown")
+    p_route.add_argument("--semantic", action="store_true", help="enable optional Stage 2 semantic classifier for --prompt (requires NAAB_EVAL_* env vars)")
+    p_route.add_argument("--model", help="optional model override for --semantic")
+    p_route.set_defaults(func=cmd_route)
+
+    p_run = sub.add_parser("run", help="run evaluation in offline or live mode")
+    p_run.add_argument("--mode", choices=("offline", "live"), default="offline")
+    p_run.add_argument("--cases", default=str(DEFAULT_CASES_PATH))
+    p_run.add_argument("--policy", default=str(DEFAULT_POLICY_PATH))
+    p_run.add_argument("--skill", action="append", help="filter to specific skill(s)")
+    p_run.add_argument("--category", action="append", help="filter to specific category(ies)")
+    p_run.add_argument("--model", help="live model override (defaults to NAAB_EVAL_MODEL)")
+    p_run.add_argument("--judge-model", help="live judge model override (defaults to NAAB_EVAL_JUDGE_MODEL)")
+    p_run.add_argument("--concurrency", type=int, default=1)
+    p_run.add_argument("--max-requests", type=int, default=None, help="defaults to NAAB_EVAL_MAX_REQUESTS or 50")
+    p_run.add_argument("--max-cost-usd", type=float, default=None, help="defaults to NAAB_EVAL_MAX_COST_USD or 0")
+    p_run.add_argument("--run-id", help="optional deterministic run id")
+    p_run.add_argument("--baseline", help="optional baseline JSON to compare against")
+    p_run.add_argument("--output-json", help="path to write machine-readable JSON report")
+    p_run.add_argument("--output-md", help="path to write human-readable Markdown report")
+    p_run.add_argument("--output-compare-md", help="path to write benchmark comparison Markdown")
+    p_run.add_argument("--fail-on-regression", action="store_true")
+    p_run.add_argument("--fail-on-failure", action="store_true")
+    p_run.set_defaults(func=cmd_run)
+
+    p_cmp = sub.add_parser("compare", help="compare two evaluation run JSON files")
+    p_cmp.add_argument("--baseline", required=True)
+    p_cmp.add_argument("--candidate", required=True)
+    p_cmp.add_argument("--policy", default=str(DEFAULT_POLICY_PATH))
+    p_cmp.add_argument("--output-json")
+    p_cmp.add_argument("--output-md")
+    p_cmp.add_argument("--fail-on-regression", action="store_true")
+    p_cmp.set_defaults(func=cmd_compare)
+
+    p_base = sub.add_parser("baseline", help="save a run JSON as an accepted baseline")
+    p_base.add_argument("--run-json", required=True)
+    p_base.add_argument("--output", required=True)
+    p_base.add_argument("--accept-baseline", action="store_true", help="required to overwrite existing baseline")
+    p_base.set_defaults(func=cmd_baseline)
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    return args.func(args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

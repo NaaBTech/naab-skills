@@ -65,6 +65,25 @@ Alert on failure, on no run when expected, on duration much longer than usual, a
 - Restrict who can read and rerun production jobs.
 - Do not include personal data or secrets in logs and alert messages.
 
+### Change data capture (CDC) and streaming architectures
+
+Choose the simplest ingestion mode that matches freshness and complexity needs:
+
+| Pattern | Use when | Key operational rules |
+| --- | --- | --- |
+| **Batch / watermark** | Minutes-to-hours latency acceptable; reliable updated key. | Idempotent partition/upsert load; lookback window for late rows. |
+| **CDC (log-based)** | Deletes and exact row history must be captured without polling source queries. | Monitor replication slot/lag, handle initial snapshot + stream handoff atomically, apply tombstones idempotently. |
+| **Event streaming** | Low-latency multi-consumer workflows (for example Kafka-style logs). | Key events for ordering, use explicit schema registry/contracts, design dead-letter queues (DLQ) for poison-pill records, track consumer lag. |
+
+For streaming pipelines: define event-time vs processing-time watermarks, bound late-data windows, keep handlers idempotent (at-least-once delivery is common), and alert on consumer lag and DLQ depth.
+
+### Data governance and lineage
+
+- **Ownership and stewardship:** assign one dataset owner (schema/business rules) and record it in a lightweight data catalog or metadata registry.
+- **Data lineage (provenance):** record upstream sources, transformation code version/commit, run timestamp, and downstream consumers so impact analysis and corruption tracing are fast.
+- **Classification and lifecycle:** tag sensitive fields (PII, confidential, financial), enforce access policies consistently on derived tables, and propagate retention/deletion rules downstream.
+- **Pipeline observability:** expose structured run events (run ID, code SHA, input/output row counts, schema version, duration, lag, DLQ count) tied to actionable alerts.
+
 ## Reporting Design
 
 ### Start from the decision

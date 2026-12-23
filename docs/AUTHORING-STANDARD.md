@@ -110,4 +110,5 @@ Do not include real secrets, dangerous commands, hidden text, or instructions th
 - [ ] References exist, are linked with guidance, and are focused.
 - [ ] Security and verification sections are specific to the domain.
 - [ ] Activation cases exist (at least 3 positive, 3 negative).
+- [ ] Evaluation cases added to `tests/eval/cases.json` (and routing cases when boundaries change; see [SKILL-ROUTING.md](SKILL-ROUTING.md) and [EVALUATION.md](EVALUATION.md)).
 - [ ] All automated checks pass.

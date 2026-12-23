@@ -25,6 +25,27 @@ Define the expected shape of each dataset at input and output:
 
 Validate the contract at ingestion. Reject or quarantine bad rows with reasons instead of letting them flow through. Fail the run when quality thresholds are breached.
 
+## Schema Evolution Rules
+
+Choose a compatibility policy explicitly before evolving shared datasets or event schemas:
+
+| Policy | Allowed changes | Breaking examples |
+| --- | --- | --- |
+| **Backward compatible** | New consumers read old data (add optional field with default, delete unused field). | Adding required field without default; changing field type. |
+| **Forward compatible** | Old consumers read new data (add optional field old readers ignore, drop optional field). | Removing field old readers require; renaming field in place. |
+| **Full compatible** | Both backward and forward (add/remove optional fields with defaults only). | Any required-field change or semantic redefinition. |
+
+For breaking changes, publish a new schema version (for example `v2`), dual-write during transition, backfill/migrate consumers, and retire the old version only after all readers confirm migration.
+
+## Data Quality Monitoring and Drift Detection
+
+Beyond static pass/fail gates, track trends over time per critical dataset:
+
+- **Freshness SLA:** alert when arrival lag exceeds the agreed window.
+- **Volume anomaly:** compare row counts against rolling baselines (catch silent zero-row or duplicate-spike runs).
+- **Distribution drift:** monitor null rate, cardinality, min/max, and categorical value shifts for unexpected changes.
+- **Quarantine growth:** alert when rejected/quarantined row ratio rises above threshold even if the pipeline stays green.
+
 ## Transformation Stages
 
 Organize transforms in clear layers:

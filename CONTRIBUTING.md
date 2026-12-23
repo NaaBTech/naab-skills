@@ -22,9 +22,12 @@ Thank you for improving NaaB Skills. Follow these rules so the library stays con
 6. Run all checks:
 
 ```bash
+python -m compileall -q tools tests
 python tools/naab-skills.py validate
 python tools/naab-skills.py list
 python tests/validation/run_validation.py
+python tests/validation/check_version.py
+python tests/validation/check_reuse.py
 python tests/validation/check_tool.py
 python tests/validation/check_references.py
 python tests/validation/check_links.py
@@ -32,6 +35,11 @@ python tests/activation/check_activation.py
 python tests/behavior/check_behavior_cases.py
 python tests/security/run_security_checks.py
 python tests/compatibility/check_compatibility.py
+python tests/eval/test_eval_engine.py
+python tools/naab-eval.py validate-dataset
+python tools/naab-eval.py route
+python tools/naab-eval.py run --mode offline --baseline tests/eval/baselines/offline-v0.1.0.json --fail-on-regression
+python tools/build_release.py --check-only
 ```
 
 ## Review Requirements

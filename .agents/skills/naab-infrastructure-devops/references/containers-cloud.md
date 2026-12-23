@@ -63,6 +63,16 @@ Read this for Docker and Kubernetes practices, image management, and cloud resou
 - Inspect the plan before applying. Watch for deletions, replacements, public access, and broad permissions.
 - Keep state encrypted and access-controlled (for state-file IaC tools). Lock state during apply.
 - Tag resources by owner, environment, and cost center.
+- **Configuration drift detection:** run scheduled read-only plan/diff checks to surface manual console edits. Reconcile drift by importing approved changes into code or reverting unauthorized edits — never mask drift by ignoring diffs blindly.
+- **Reproducibility:** pin provider/module versions, CLI versions, and base image digests so identical commits produce equivalent environments.
+
+### Cloud cost optimization (FinOps basics)
+
+- Tag every resource with `owner`, `environment`, and `service` so spend can be attributed before optimizing.
+- Rightsize compute and databases from measured utilization (CPU, memory, IOPS), not peak guesses; remove idle volumes, unattached IPs, stale snapshots, and abandoned dev environments.
+- Watch hidden drivers: cross-zone/egress data transfer, high-cardinality logs/metrics, over-retained backups, and NAT gateway throughput.
+- Configure budget alerts with actionable thresholds and review anomalies monthly.
+- Re-check provider pricing and discount options against current official documentation before making long-term commitments.
 
 ## Deployment Patterns
 

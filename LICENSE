@@ -23,6 +23,8 @@ Software and executable tooling:
 | `tools/` | Validation, export, and packaging utility (`tools/naab-skills.py`) |
 | `tests/**/*.py` | Executable test and check scripts |
 | `tests/activation/cases.json` | Executable test data read by the activation checker |
+| `tests/eval/**` | Evaluation datasets, routing cases, regression policy, baselines, and tests |
+| `VERSION` | Authoritative release version file read by tooling |
 | `REUSE.toml` | Machine-readable licensing configuration |
 | `.gitignore`, `.gitattributes`, `.editorconfig` | Git ignore, line-ending, and editor formatting configuration |
 | `.github/` | Continuous integration workflows and Dependabot configuration |
