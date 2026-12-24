@@ -3,7 +3,7 @@
 
 # Quality Assurance
 
-A Skill is complete only when structure, activation data, behavior, security, and compatibility are checked. This document describes the process and the results of the Phase 2 validation (2026-12-20).
+A Skill is complete only when structure, activation data, behavior, security, and compatibility are checked. This document describes the process and the results of the Phase 2 validation (2026-12-20, results refreshed 2026-12-23).
 
 ## 1. Structural Validation (Automated)
 
@@ -46,9 +46,9 @@ Phase 2 results:
 
 Tools: `python tests/security/run_security_checks.py`; report: `tests/security/manual-audit.md`.
 
-Automated scan (85 files: Skills, `tools/`, `docs/`, `tests/`, `.github/`, and root docs):
+Automated scan (118 files: Skills, `tools/`, `docs/`, `tests/`, `.github/`, and root docs):
 
-- Credential and private-key patterns (including `api_key`, `client_secret`, and `auth_token`).
+- Credential and private-key patterns (including `api_key`, `client_secret`, `auth_token`, long bearer tokens in authorization headers, and common provider key shapes).
 - Dangerous command patterns (including `rm -rf /` flag/wildcard variants).
 - Prompt-injection markers in Skill and tool content (scanner regex definitions exempt).
 - Hidden Unicode characters (including Trojan Source bidirectional override/isolate controls).
@@ -69,7 +69,7 @@ Tools: `python tests/compatibility/check_compatibility.py`; matrix: `docs/PLATFO
 
 ## 8. Current QA Results
 
-Commands run on 2026-12-20 with the recorded results:
+Commands run on 2026-12-23 (refresh of the 2026-12-20 Phase 2 run) with the recorded results:
 
 | Check | Command | Result |
 |---|---|---|
@@ -77,29 +77,33 @@ Commands run on 2026-12-20 with the recorded results:
 | Validation inventory | `python tests/validation/run_validation.py` | Passed |
 | Tool regression & safety | `python tests/validation/check_tool.py` | Passed |
 | Reference integrity | `python tests/validation/check_references.py` | Passed: 39 references, 0 duplicates |
-| Doc link check | `python tests/validation/check_links.py` | Passed: 25 local links, no URLs in Skills |
+| Doc link check | `python tests/validation/check_links.py` | Passed: 42 local links, no URLs in Skills |
 | Activation data | `python tests/activation/check_activation.py` | Passed: 45 positive, 27 negative prompts (data check only) |
 | Behavioral structure | `python tests/behavior/check_behavior_cases.py` | Passed: 90 scenarios |
 | Behavioral model evaluation | Manual; see `tests/behavior/behavioral-results.md` | Partially Passed: 27 of 90 evaluated; 1 gap fixed |
-| Security scan | `python tests/security/run_security_checks.py` | Passed: 85 files |
+| Security scan | `python tests/security/run_security_checks.py` | Passed: 118 files |
 | Manual security audit | `tests/security/manual-audit.md` | Completed; licensing resolved (split Apache-2.0 / CC BY 4.0); runtime testing remains Not Tested |
 | Compatibility and export | `python tests/compatibility/check_compatibility.py` | Passed (static): 14 platforms documented, 90 export/package checks |
-| REUSE compliance | `reuse lint` (REUSE 6.3.0, prior run) | Passed previously on 82 files; not re-run after latest edits (`reuse` CLI not installed) |
+| Evaluation engine tests | `python tests/eval/test_eval_engine.py` | Passed: 35 tests |
+| Routing suite | `python tools/naab-eval.py route` | Passed: 21/21 routing cases |
+| Offline evaluation | `python tools/naab-eval.py run --mode offline --baseline tests/eval/baselines/offline-v0.1.0.json --fail-on-regression` | Passed: 54/54 cases, benchmark unchanged vs baseline |
+| Release packaging | `python tools/build_release.py --check-only` | Passed: 13 release artifacts built and verified with SHA256SUMS.txt |
+| REUSE compliance | `python tests/validation/check_reuse.py` | Passed: 116 files carry SPDX headers or REUSE.toml coverage; license texts in `LICENSES/` sanity-checked. Official `reuse lint` not re-run (`reuse` CLI not installed) |
 | Runtime platform tests | `tests/compatibility/runtime-results.md` | Not Tested (no agent runtime installed) |
 
-REUSE compliance note: `reuse lint` (REUSE 6.3.0, run in a temporary Python environment) verifies file-level metadata against REUSE Specification 3.3. It confirms that project files have copyright and license information and that license texts are in `LICENSES/`. It does not verify legal ownership or the origin of content; those points need owner review.
+REUSE compliance note: the zero-dependency `tests/validation/check_reuse.py` verifies SPDX headers or `REUSE.toml` coverage and license-text sanity on the current tree (116 files). The official `reuse lint` (REUSE 6.3.0, run in a temporary Python environment during Phase 2) verifies file-level metadata against REUSE Specification 3.3; it was not re-run at the 2026-12-23 refresh because the `reuse` CLI is not installed. Neither check verifies legal ownership or the origin of content; those points need owner review.
 
-## 10. Evaluation Engine, Routing, Benchmarking, and Release Checks
+## 9. Evaluation Engine, Routing, Benchmarking, and Release Checks
 
 Added after the Phase 2 baseline:
 
 - **Evaluation engine (`tools/naab_eval/`, `tools/naab-eval.py`):** offline deterministic evaluation (54 cases across 9 Skills in `tests/eval/cases.json`) and optional live-model adapter (see [EVALUATION.md](EVALUATION.md)).
-- **Routing policy & benchmark (`docs/SKILL-ROUTING.md`, `tests/eval/routing_cases.json`):** 21 routing cases covering primary/supporting selection, keyword traps, security preservation, and no-Skill requests.
+- **Routing policy & benchmark (`docs/SKILL-ROUTING.md`, `tests/eval/routing_cases.json`):** 21 routing cases covering primary/supporting selection, keyword traps, security preservation, and no-Skill requests. A 47-case held-out set (`tests/eval/routing_heldout.json`) is exercised by `tests/eval/test_eval_engine.py` (report/threshold check, not a generalization proof once tuned against).
 - **Benchmarking & regression (`tests/eval/baselines/offline-v0.1.0.json`, `tests/eval/regression_policy.json`):** version-to-version comparisons with configurable thresholds (see [BENCHMARKING.md](BENCHMARKING.md)).
 - **Single-source version & REUSE checks:** `tests/validation/check_version.py` and `tests/validation/check_reuse.py` (zero-dependency complement to official `reuse lint`).
 - **Release packaging & CI/CD:** `tools/build_release.py` builds verified ZIP bundles + `manifest.json` + `SHA256SUMS.txt`. Workflows: `.github/workflows/validate.yml`, `.github/workflows/live-eval.yml` (manual only), and `.github/workflows/release.yml` (artifact build only; see [EXPORT-AND-RELEASE.md](EXPORT-AND-RELEASE.md)).
 
-## 9. Definition of Done for a Release
+## 10. Definition of Done for a Release
 
 1. All automated checks pass.
 2. Manual content and security review complete.

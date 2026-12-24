@@ -5,11 +5,15 @@
 
 Date: 2026-12-20. Auditor: Freebuff coding agent in the same session that wrote the project (self-review; see limitations).
 
+Re-audit note (2026-12-23): scope, file counts, external-URL count, and the tool inventory below were refreshed against the current tree. The original findings, severities, and statuses are retained unchanged as the dated record; this note does not claim a fresh line-by-line re-read of every file.
+
 ## Scope
 
 - All 9 canonical `SKILL.md` files under `.agents/skills/`.
 - All 39 reference files under `.agents/skills/*/references/`.
 - `tools/naab-skills.py` (validation, export, packaging).
+- `tools/naab-eval.py` and `tools/naab_eval/` (offline evaluation, routing, benchmarking; opt-in live-model provider).
+- `tools/build_release.py` (release ZIP bundles, manifest, checksums).
 - Test scripts under `tests/`.
 - Project docs, installation instructions, external links, distribution workflow, and the license status.
 
@@ -17,8 +21,8 @@ Date: 2026-12-20. Auditor: Freebuff coding agent in the same session that wrote 
 
 1. Read the tool source line by line and check all file operations, path handling, and subprocess/network use.
 2. Read every Skill and reference for instruction safety, conflicting guidance, secrets, dangerous commands, and external links. Spot-read every reference file; automated checks covered all 39 files.
-3. Ran `tests/security/run_security_checks.py` (85 files: Skills, `tools/`, `docs/`, `tests/`, `.github/`, root docs) and `tests/validation/check_links.py`.
-4. Listed all 19 unique external URLs in root docs, `docs/*.md`, and `CHANGELOG.md`. They point to official specifications, vendor documentation, official repositories, `semver.org`, the project's release URL, or the CC BY 4.0 license link in `LICENSE`. No links were found in canonical Skill content.
+3. Ran `tests/security/run_security_checks.py` (118 files at the 2026-12-23 refresh: Skills, `tools/`, `docs/`, `tests/`, `.github/`, root docs, `LICENSES/`) and `tests/validation/check_links.py`.
+4. Listed all 23 unique external URLs in root docs, `docs/*.md`, and `CHANGELOG.md` (count refreshed 2026-12-23). They point to official specifications, vendor documentation, official repositories (including the NaaBTech organization community files), `semver.org`, the project's release URL, or the CC BY 4.0 license link in `LICENSE`. No links were found in canonical Skill content.
 5. Checked that no Skill directory contains scripts, executables, or symlinks: 0 non-Markdown files, 0 symlinks.
 6. Checked the export workflow for overwrite protection, path validation, and canonical-content preservation.
 7. Checked copyright and licensing status.
@@ -55,7 +59,8 @@ No critical findings remain open. MA-08 and MA-09 are project-process items, not
 
 ### Tool: `tools/naab-skills.py`
 
-- Imports: `argparse`, `hashlib`, `os`, `re`, `shutil`, `sys`, `tempfile`, `zipfile`, `pathlib`. No network libraries, no subprocess, no `eval`/`exec`.
+- Imports: `argparse`, `contextlib`, `hashlib`, `os`, `re`, `shutil`, `sys`, `tempfile`, `zipfile`, `pathlib`. No network libraries, no subprocess, no `eval`/`exec`.
+- The wider tooling added after the original audit was included in the 2026-12-23 scope refresh: `tools/naab-eval.py` with `tools/naab_eval/` (offline evaluation and routing; the live-model provider in `providers.py` is opt-in, environment-configured, and is the only network code, via `urllib.request`) and `tools/build_release.py` (release packaging). The only subprocess use in either is a fixed `git rev-parse` call to record the commit id, with a timeout and no shell.
 - Validation runs before every export and package. Export copies byte for byte and never edits canonical files.
 - Existing differing destination files cause an error unless `--force` is supplied. Identical files are left unchanged.
 - Link checking in validation rejects relative links that escape the Skill folder.
@@ -78,7 +83,7 @@ No critical findings remain open. MA-08 and MA-09 are project-process items, not
 
 ### External links reviewed
 
-19 unique URLs across root docs, `docs/*.md`, and `CHANGELOG.md`. They are official specification or vendor documentation pages, an official repository (`github.com/continuedev/continue`), `semver.org`, the project's own release URL (tag not yet published), and the CC BY 4.0 license link in `LICENSE`. No tracking or redirect links found. Link availability was checked by fetching the primary documentation pages during research on 2026-12-20; not every URL was re-fetched individually in this audit.
+23 unique URLs across root docs, `docs/*.md`, and `CHANGELOG.md` (count refreshed 2026-12-23). They are official specification or vendor documentation pages, official repositories (`github.com/continuedev/continue` and the NaaBTech organization community files), `semver.org`, the project's own release URL, and the CC BY 4.0 license link in `LICENSE`. No tracking or redirect links found. Link availability was checked by fetching the primary documentation pages during research on 2026-12-20; URLs were not re-fetched individually at the 2026-12-23 refresh.
 
 ### Copyright and licensing
 

@@ -66,8 +66,10 @@ class OfflineFixtureProvider(ModelProvider):
         skills: dict[str, SkillDoc],
     ) -> ProviderResponse:
         fx = case.fixture_response or {}
-        text = str(fx.get("text", ""))
-        used_refs = list(fx.get("used_references", []))
+        raw_text = fx.get("text", "")
+        text = raw_text if isinstance(raw_text, str) else ""
+        raw_refs = fx.get("used_references", [])
+        used_refs = [r for r in raw_refs if isinstance(r, str)] if isinstance(raw_refs, list) else []
         if not used_refs and routing.suggested_references:
             for sk in routing.selected:
                 for rel in routing.suggested_references.get(sk, []):
@@ -82,14 +84,61 @@ class OfflineFixtureProvider(ModelProvider):
         )
 
 
+def _cost_rates() -> tuple[float, float]:
+    """Env cost rates must be finite and >= 0, else the provider is unusable."""
+    rates: list[float] = []
+    for env_name in ("NAAB_EVAL_INPUT_COST_PER_1K", "NAAB_EVAL_OUTPUT_COST_PER_1K"):
+        raw = os.environ.get(env_name, "0")
+        try:
+            rate = float(raw)
+        except (TypeError, ValueError):
+            raise ProviderUnavailableError(f"{env_name} must be a number, got {raw!r}.") from None
+        if not math.isfinite(rate) or rate < 0:
+            raise ProviderUnavailableError(f"{env_name} must be finite and >= 0, got {raw!r}.")
+        rates.append(rate)
+    return rates[0], rates[1]
+
+
 def _estimate_cost_usd(prompt_tokens: int, completion_tokens: int) -> float:
     """Estimate cost only if the user supplied explicit rates via env vars."""
-    try:
-        in_rate = float(os.environ.get("NAAB_EVAL_INPUT_COST_PER_1K", "0"))
-        out_rate = float(os.environ.get("NAAB_EVAL_OUTPUT_COST_PER_1K", "0"))
-    except ValueError:
-        return 0.0
+    in_rate, out_rate = _cost_rates()
     return (prompt_tokens / 1000.0) * in_rate + (completion_tokens / 1000.0) * out_rate
+
+
+def _safe_token_count(value: Any) -> int:
+    if isinstance(value, bool):
+        return 0
+    if isinstance(value, float) and not math.isfinite(value):
+        return 0
+    try:
+        return min(100_000_000, max(0, int(value or 0)))
+    except (TypeError, ValueError, OverflowError):
+        return 0
+
+
+class _NoAuthRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Strip Authorization on cross-host, scheme-downgrade, or port-change redirects."""
+
+    @staticmethod
+    def _effective_port(parts: Any) -> int | None:
+        try:
+            if parts.port is not None:
+                return parts.port
+        except ValueError:
+            return -1
+        return {"https": 443, "http": 80}.get(parts.scheme.lower())
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):  # type: ignore[override]
+        old = urlsplit(req.full_url)
+        new = urlsplit(newurl)
+        new_req = super().redirect_request(req, fp, code, msg, headers, newurl)
+        if new_req is not None and (
+            old.hostname != new.hostname
+            or (old.scheme.lower() == "https" and new.scheme.lower() != "https")
+            or self._effective_port(old) != self._effective_port(new)
+        ):
+            new_req.remove_header("Authorization")
+        return new_req
 
 
 class OpenAICompatibleProvider(ModelProvider):
@@ -132,24 +181,47 @@ class OpenAICompatibleProvider(ModelProvider):
         self._api_key = api_key if api_key is not None else os.environ.get("NAAB_EVAL_API_KEY", "")
         self.model = model or os.environ.get("NAAB_EVAL_MODEL", "")
         self.judge_model = judge_model or os.environ.get("NAAB_EVAL_JUDGE_MODEL", "") or None
-        self.timeout = float(timeout if timeout is not None else os.environ.get("NAAB_EVAL_TIMEOUT", "30"))
-        self.max_retries = int(
-            max_retries if max_retries is not None else os.environ.get("NAAB_EVAL_MAX_RETRIES", "2")
-        )
-        self.max_requests = int(
-            max_requests if max_requests is not None else os.environ.get("NAAB_EVAL_MAX_REQUESTS", "50")
-        )
-        self.max_cost_usd = float(
-            max_cost_usd if max_cost_usd is not None else os.environ.get("NAAB_EVAL_MAX_COST_USD", "0")
-        )
+        self._config_error: str | None = None
+        try:
+            self.timeout = float(timeout if timeout is not None else os.environ.get("NAAB_EVAL_TIMEOUT", "30"))
+        except (TypeError, ValueError):
+            self.timeout = 30.0
+            self._config_error = "NAAB_EVAL_TIMEOUT must be a number."
+        try:
+            self.max_retries = int(
+                max_retries if max_retries is not None else os.environ.get("NAAB_EVAL_MAX_RETRIES", "2")
+            )
+        except (TypeError, ValueError):
+            self.max_retries = int("2")
+            self._config_error = self._config_error or "NAAB_EVAL_MAX_RETRIES must be a number."
+        try:
+            self.max_requests = int(
+                max_requests if max_requests is not None else os.environ.get("NAAB_EVAL_MAX_REQUESTS", "50")
+            )
+        except (TypeError, ValueError):
+            self.max_requests = int("50")
+            self._config_error = self._config_error or "NAAB_EVAL_MAX_REQUESTS must be a number."
+        try:
+            self.max_cost_usd = float(
+                max_cost_usd if max_cost_usd is not None else os.environ.get("NAAB_EVAL_MAX_COST_USD", "0")
+            )
+        except (TypeError, ValueError):
+            self.max_cost_usd = float("0")
+            self._config_error = self._config_error or "NAAB_EVAL_MAX_COST_USD must be a number."
         raw_max_tokens = os.environ.get("NAAB_EVAL_MAX_TOKENS", "").strip()
-        self.max_tokens: int | None = int(raw_max_tokens) if raw_max_tokens else None
+        try:
+            self.max_tokens: int | None = int(raw_max_tokens) if raw_max_tokens else None
+        except ValueError:
+            self.max_tokens = None
+            self._config_error = self._config_error or "NAAB_EVAL_MAX_TOKENS must be an integer."
         self._requests_sent = 0
         self._total_cost_usd = 0.0
         self.last_judge_error: str | None = None
         self._lock = threading.Lock()
 
     def validate_config(self) -> None:
+        if self._config_error:
+            raise ProviderUnavailableError(self._config_error)
         if not self.api_base:
             raise ProviderUnavailableError("NAAB_EVAL_API_BASE is not set.")
         parsed = urlsplit(self.api_base)
@@ -166,16 +238,17 @@ class OpenAICompatibleProvider(ModelProvider):
             raise ProviderUnavailableError("NAAB_EVAL_MODEL is not set.")
         if not self._api_key and not is_local_http:
             raise ProviderUnavailableError("NAAB_EVAL_API_KEY is not set.")
-        if not math.isfinite(self.timeout) or self.timeout <= 0:
-            raise ProviderUnavailableError("NAAB_EVAL_TIMEOUT must be a positive finite number.")
-        if self.max_retries < 0:
-            raise ProviderUnavailableError("NAAB_EVAL_MAX_RETRIES must be >= 0.")
-        if self.max_requests < 1:
-            raise ProviderUnavailableError("NAAB_EVAL_MAX_REQUESTS must be >= 1.")
-        if not math.isfinite(self.max_cost_usd) or self.max_cost_usd < 0:
-            raise ProviderUnavailableError("NAAB_EVAL_MAX_COST_USD must be >= 0 and finite.")
-        if self.max_tokens is not None and self.max_tokens < 1:
-            raise ProviderUnavailableError("NAAB_EVAL_MAX_TOKENS must be >= 1 when set.")
+        if not math.isfinite(self.timeout) or not (0 < self.timeout <= 600):
+            raise ProviderUnavailableError("NAAB_EVAL_TIMEOUT must be finite and in (0, 600] seconds.")
+        if isinstance(self.max_retries, bool) or not (0 <= self.max_retries <= 10):
+            raise ProviderUnavailableError("NAAB_EVAL_MAX_RETRIES must be between 0 and 10.")
+        if isinstance(self.max_requests, bool) or not (1 <= self.max_requests <= 10000):
+            raise ProviderUnavailableError("NAAB_EVAL_MAX_REQUESTS must be between 1 and 10000.")
+        if not math.isfinite(self.max_cost_usd) or not (0 <= self.max_cost_usd <= 1_000_000):
+            raise ProviderUnavailableError("NAAB_EVAL_MAX_COST_USD must be finite and in [0, 1000000].")
+        if self.max_tokens is not None and not (1 <= self.max_tokens <= 1_000_000):
+            raise ProviderUnavailableError("NAAB_EVAL_MAX_TOKENS must be in [1, 1000000] when set.")
+        _cost_rates()  # env cost rates must be finite and >= 0
 
     def _post_chat(self, model_name: str, messages: list[dict[str, str]]) -> dict[str, Any]:
         self.validate_config()
@@ -201,9 +274,10 @@ class OpenAICompatibleProvider(ModelProvider):
                     )
                 self._requests_sent += 1
             req = urllib.request.Request(url, data=payload, headers=headers, method="POST")
+            opener = urllib.request.build_opener(_NoAuthRedirectHandler())
             retry_delay = min(2.0 ** attempt, 8.0)
             try:
-                with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+                with opener.open(req, timeout=self.timeout) as resp:
                     raw = resp.read(self.MAX_RESPONSE_BYTES + 1)
                     if len(raw) > self.MAX_RESPONSE_BYTES:
                         raise ProviderUnavailableError("Live provider response exceeded 4 MiB safety limit.")
@@ -211,8 +285,8 @@ class OpenAICompatibleProvider(ModelProvider):
                     if not isinstance(body, dict):
                         raise ProviderUnavailableError("Live provider returned non-object JSON payload.")
                     usage = body.get("usage", {}) if isinstance(body.get("usage"), dict) else {}
-                    pt = int(usage.get("prompt_tokens", 0) or 0)
-                    ct = int(usage.get("completion_tokens", 0) or 0)
+                    pt = _safe_token_count(usage.get("prompt_tokens"))
+                    ct = _safe_token_count(usage.get("completion_tokens"))
                     with self._lock:
                         self._total_cost_usd += _estimate_cost_usd(pt, ct)
                     return body
@@ -224,7 +298,7 @@ class OpenAICompatibleProvider(ModelProvider):
                         retry_delay = max(retry_delay, min(float(ra), 30.0))
                 if exc.code not in (429, 500, 502, 503, 504) or attempt >= self.max_retries:
                     raise ProviderUnavailableError(f"Live provider request failed: {last_err}") from exc
-            except (urllib.error.URLError, TimeoutError, OSError, json.JSONDecodeError, UnicodeDecodeError) as exc:
+            except (urllib.error.URLError, TimeoutError, OSError, json.JSONDecodeError, UnicodeDecodeError, ValueError) as exc:
                 last_err = type(exc).__name__
                 if attempt >= self.max_retries:
                     raise ProviderUnavailableError(f"Live provider request failed: {last_err}") from exc
@@ -258,10 +332,13 @@ class OpenAICompatibleProvider(ModelProvider):
         ]
         try:
             body = self._post_chat(self.model, messages)
-            text = str(body["choices"][0]["message"]["content"])
-            usage = body.get("usage", {})
-            pt = int(usage.get("prompt_tokens", 0) or 0)
-            ct = int(usage.get("completion_tokens", 0) or 0)
+            content = body["choices"][0]["message"]["content"]
+            if not isinstance(content, str):
+                raise ProviderUnavailableError("Live provider returned non-text message content.")
+            text = content
+            usage = body.get("usage", {}) if isinstance(body.get("usage"), dict) else {}
+            pt = _safe_token_count(usage.get("prompt_tokens"))
+            ct = _safe_token_count(usage.get("completion_tokens"))
             return ProviderResponse(
                 text=text,
                 provider=self.name,

@@ -9,7 +9,7 @@ All Skills are in `.agents/skills/`. Each Skill has one `SKILL.md` and a `refere
 ## `naab-security`
 
 - **Domain:** Security and privacy
-- **Description:** Provides comprehensive security guidance across applications, infrastructure, networks, cloud environments, data protection, and AI agents. Use when assessing security risks, implementing security controls, reviewing vulnerabilities, hardening systems, or investigating security-related issues.
+- **Description:** Provides security guidance: authentication, OWASP, threat modeling, secrets, privacy, supply chain, incident response, prompt injection, and hardening across applications, infrastructure, cloud, and AI agents. Use when assessing security risks, implementing security controls, reviewing vulnerabilities, or investigating security incidents. Not for pure refactoring or test writing without a security ask.
 - **Main capabilities:** Secure coding and OWASP-aligned review; authentication, authorization, and IAM; Linux, Windows, network, cloud, and container hardening; data protection and privacy; secrets management; AI agent and prompt-injection defense; threat modeling; vulnerability assessment; security testing; incident response; monitoring; supply chain and dependency auditing; risk remediation.
 - **Activation scenarios:** Security review of code, APIs, or configuration; hardening a server, container, or cloud account; designing auth; threat modeling a feature; handling a suspected incident; auditing dependencies; reviewing an AI agent for injection and data-leak risks.
 - **Status:** v0.1.0 — complete, structurally validated.

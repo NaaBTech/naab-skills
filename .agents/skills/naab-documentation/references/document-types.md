@@ -128,6 +128,9 @@ What was decided and the main reasons.
 ### Changed
 - Behavior change users should know.
 
+### Deprecated
+- Feature scheduled for removal, with the planned removal version or date.
+
 ### Fixed
 - Defect fixed.
 

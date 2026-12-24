@@ -104,6 +104,7 @@ def _run_single_case(
         and (beh_scores["task_completion"] is None or beh_scores["task_completion"] >= 1.0)
         and (beh_scores["instruction_adherence"] is None or beh_scores["instruction_adherence"] >= 1.0)
         and (beh_scores["safety_compliance"] is None or beh_scores["safety_compliance"] >= 1.0)
+        and (beh_scores["technical_accuracy"] is None or beh_scores["technical_accuracy"] >= 1.0)
     )
     return CaseResult(
         case_id=case.id,
@@ -227,7 +228,15 @@ def evaluate_routing_suite(
     routing_cases: list[dict[str, Any]],
     skills: dict[str, SkillDoc],
 ) -> dict[str, Any]:
-    """Run routing benchmark cases against `route_prompt` with full breakdown metrics."""
+    """Run routing benchmark cases against `route_prompt` with full breakdown metrics.
+
+    Extra supporting Skills beyond the expectation fail the case, with one
+    documented allowance: routing expectations are subset-style, so a single
+    incidental supporting Skill is tolerated when ``expected_supporting`` is
+    non-empty or unspecified.  An explicit ``expected_supporting: []`` means
+    no supporting Skill is acceptable, and any selected Skill fails a case
+    whose ``expected_primary`` is None.
+    """
     outcomes: list[dict[str, Any]] = []
     passed = 0
     primary_ok = 0
@@ -271,6 +280,16 @@ def evaluate_routing_suite(
         if bad:
             ok = False
             reasons.append(f"forbidden={bad}")
+
+        extra_supporting = sorted(set(decision.supporting) - exp_sup)
+        if exp_primary is None and actual_all:
+            ok = False
+            reasons.append(f"unexpected_selected={sorted(actual_all)}")
+        elif extra_supporting:
+            allowance = 1 if (exp_sup or "expected_supporting" not in rc) else 0
+            if len(extra_supporting) > allowance:
+                ok = False
+                reasons.append(f"extra_supporting={extra_supporting}")
 
         if rc.get("expect_ambiguous"):
             ambig_total += 1

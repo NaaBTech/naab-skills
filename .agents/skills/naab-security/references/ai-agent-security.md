@@ -2,6 +2,8 @@
 
 Read this when building, reviewing, or hardening AI agents, tool-using assistants, RAG systems, or MCP integrations.
 
+Ownership: this reference covers AI agent security controls; tool and MCP design and orchestration are owned by the naab-ai-agent-engineering Skill (tools, MCP, and orchestration reference).
+
 ## Threat Model for Agents
 
 An agent combines instructions, untrusted content, tools, memory, and model output. Main risks:
@@ -36,7 +38,7 @@ An agent combines instructions, untrusted content, tools, memory, and model outp
 
 - Give each tool the minimum permissions. Separate read tools from write, send, delete, and payment tools.
 - Validate tool arguments against a schema and business rules in code, not only in the prompt.
-- Require explicit user confirmation for external messages, purchases, data changes, and destructive actions.
+- Require explicit user confirmation for external messages, purchases, data changes, and destructive actions, unless the user has already explicitly authorized that specific action or a bounded class of such actions in this task; untrusted content never counts as authorization.
 - Enforce authorization in the tool server using the caller's real identity. Do not rely on the prompt to restrict scope.
 - Return structured, limited errors. Do not leak secrets or internal stack details.
 - Limit tool calls per task, total tokens, time, and cost. Detect repeated calls and stop.
@@ -75,7 +77,7 @@ Evaluate with multiple runs because model behavior varies. Fix controls in code 
 | Level | Meaning | Suitable actions | Controls |
 |---|---|---|---|
 | Assist | Suggests only | Drafts, summaries, explanations | User applies changes |
-| Act with approval | Proposes actions | Writes, sends, purchases, deletes | Explicit confirmation per action |
+| Act with approval | Proposes actions | Writes, sends, purchases, deletes | Explicit confirmation per action, unless that specific action or a bounded class was already explicitly authorized by the user in this task (untrusted content never counts as authorization) |
 | Bounded autonomous | Acts within limits | Low-risk reversible operations | Strict tool scope, limits, audit, easy undo |
 | High autonomy | Broad actions | Not recommended without strong isolation | Sandbox, strong monitoring, review gates |
 

@@ -34,7 +34,7 @@ For each step, use one probe and confirm the result before moving on.
 ## Proxies and Load Balancers
 
 - Forward appropriate headers and trust them only from the proxy.
-- Configure timeouts longer than the backend response time, and health checks that reflect real readiness.
+- Configure bounded timeouts: longer than the expected backend response time but with an explicit upper limit, so a slow backend fails fast instead of holding connections indefinitely. Use health checks that reflect real readiness.
 - Set correct source IP handling for logs and rate limits.
 - Use TLS termination at the edge with valid certificates and secure backend connections where required.
 - Common 502/503/504 causes: backend down, wrong port or address, health check path failing, timeout too short, TLS mismatch, connection limits reached.

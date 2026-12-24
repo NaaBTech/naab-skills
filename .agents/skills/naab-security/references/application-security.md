@@ -7,7 +7,7 @@ Read this when reviewing application code, designing APIs, or fixing authenticat
 ### Input and output
 
 - Validate input at the boundary with allow-lists: type, length, range, format, and allowed values.
-- Reject unknown or extra fields in JSON and form payloads.
+- Reject unknown or extra fields in JSON and form payloads on write endpoints, unless the API contract explicitly specifies ignoring them safely; never mass-assign privileged fields.
 - Encode output for its exact context: HTML body, HTML attribute, URL, JavaScript, and CSS (parameterize SQL instead of encoding).
 - Use framework auto-escaping. Do not disable it with raw output helpers unless content is sanitized with a maintained library.
 - Never pass raw input to shell commands, dynamic code evaluation, file paths, redirects, or template strings.
@@ -41,7 +41,7 @@ Common failures: checking only the UI, trusting a client-sent role or user ID, m
 
 ### API protections
 
-- Authenticate every endpoint. Verify tokens server-side: signature, issuer, audience, expiry, and revocation where relevant.
+- Authenticate every endpoint except explicitly public ones (health, login, password reset). Verify tokens server-side: signature, issuer, audience, expiry, and revocation where relevant.
 - Use scopes or permissions per endpoint and per object.
 - Set limits: request body size, pagination limits, query depth, rate limits, and timeouts.
 - CORS: allow only known origins with the needed methods and headers. Do not reflect arbitrary origins with credentials.

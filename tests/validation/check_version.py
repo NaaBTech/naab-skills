@@ -18,7 +18,8 @@ TOOL_PATH = REPO_ROOT / "tools" / "naab-skills.py"
 
 def load_tool():
     spec = importlib.util.spec_from_file_location("naab_skills_tool", TOOL_PATH)
-    assert spec is not None and spec.loader is not None
+    if spec is None or spec.loader is None:
+        raise RuntimeError(f"cannot load tool from {TOOL_PATH}")
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
@@ -30,7 +31,10 @@ def main() -> int:
         print("FAIL: missing root VERSION file")
         return 1
     version = VERSION_FILE.read_text(encoding="utf-8").strip()
-    if not re.match(r"^\d+\.\d+\.\d+(?:[-+][A-Za-z0-9.-]+)?$", version):
+    semver = (r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)"
+              r"(?:-((?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?"
+              r"(?:\+([0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*))?$")
+    if not re.match(semver, version):
         problems.append(f"VERSION is not valid SemVer: {version!r}")
 
     tool = load_tool()
@@ -50,12 +54,52 @@ def main() -> int:
 
     # Check baseline metadata matches current version if named for current version.
     baseline_path = REPO_ROOT / "tests" / "eval" / "baselines" / f"offline-v{version}.json"
-    if baseline_path.is_file():
+    if not baseline_path.is_file():
+        problems.append(f"missing accepted baseline for current version: {baseline_path.relative_to(REPO_ROOT).as_posix()}")
+    else:
         data = json.loads(baseline_path.read_text(encoding="utf-8"))
         if data.get("repo_version") != version:
             problems.append(
                 f"{baseline_path.relative_to(REPO_ROOT).as_posix()}: repo_version={data.get('repo_version')!r} != {version!r}"
             )
+
+    # CATALOG per-skill status lines and workflow/docs baseline paths.
+    catalog = (REPO_ROOT / "CATALOG.md").read_text(encoding="utf-8")
+    for m in re.finditer(r"Status:[^\n]*?v(\d+\.\d+\.\d+)", catalog):
+        if m.group(1) != version:
+            problems.append(f"CATALOG.md: skill status version v{m.group(1)} != v{version}")
+    # Scan every workflow (including release.yml), not a hardcoded subset,
+    # plus docs that name the baseline or a versioned release artifact.
+    workflow_dir = REPO_ROOT / ".github" / "workflows"
+    scan_paths = sorted(workflow_dir.glob("*.yml")) + sorted(workflow_dir.glob("*.yaml"))
+    scan_paths += [REPO_ROOT / rel for rel in
+                   ("docs/BENCHMARKING.md", "docs/EVALUATION.md", "README.md")]
+    version_patterns = (
+        (r"offline-v(\d+\.\d+\.\d+)\.json", "baseline path offline-v{}.json"),
+        (r"-(\d+\.\d+\.\d+)\.zip\b", "release artifact -{}.zip"),
+        (r"naab-skills[- ]v(\d+\.\d+\.\d+)\b", "naab-skills v{}"),
+    )
+    for path in scan_paths:
+        if not path.is_file():
+            continue
+        rel = path.relative_to(REPO_ROOT).as_posix()
+        text = path.read_text(encoding="utf-8")
+        for pattern, label in version_patterns:
+            for m in re.finditer(pattern, text):
+                if m.group(1) != version:
+                    problems.append(
+                        f"{rel}: {label.format(m.group(1))} != current v{version}"
+                    )
+
+    # CHANGELOG must carry a section for the current version; an
+    # [Unreleased] section may exist alongside it.
+    changelog_path = REPO_ROOT / "CHANGELOG.md"
+    if not changelog_path.is_file():
+        problems.append("missing CHANGELOG.md")
+    elif not re.search(
+        r"^## \[" + re.escape(version) + r"\]", changelog_path.read_text(encoding="utf-8"), re.MULTILINE
+    ):
+        problems.append(f"CHANGELOG.md: missing '## [{version}]' section for current version")
 
     if problems:
         print(f"FAIL: {len(problems)} version consistency problem(s):")

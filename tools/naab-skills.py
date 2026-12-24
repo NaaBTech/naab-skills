@@ -20,6 +20,7 @@ from __future__ import annotations
 import argparse
 import contextlib
 import hashlib
+import io
 import os
 import re
 import shutil
@@ -33,24 +34,46 @@ SKILLS_ROOT = REPO_ROOT / ".agents" / "skills"
 DIST_DIR = REPO_ROOT / "dist"
 VERSION_FILE = REPO_ROOT / "VERSION"
 
+SEMVER_RE = re.compile(
+    r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)"
+    r"(?:-((?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?"
+    r"(?:\+([0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*))?$"
+)
+
+
+class ValidationError(Exception):
+    pass
+
 
 def read_version(version_file: Path = VERSION_FILE) -> str:
     """Read the authoritative repository version from root `VERSION`."""
     if not version_file.is_file():
         raise ValidationError(f"missing authoritative VERSION file: {version_file}")
     ver = version_file.read_text(encoding="utf-8").strip()
-    if not re.match(r"^\d+\.\d+\.\d+(?:[-+][A-Za-z0-9.-]+)?$", ver):
+    if not SEMVER_RE.match(ver):
         raise ValidationError(f"invalid version string in {version_file}: {ver!r}")
     return ver
 
 
 VERSION = read_version()
 
-NAME_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
-REF_NAME_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*\.md$")
+NAME_RE = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*\Z")
+REF_NAME_RE = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*\.md\Z")
 LINK_RE = re.compile(r"\]\(([^)]+)\)")
 REF_PATH_RE = re.compile(r"(?<![\w/.-])references/[A-Za-z0-9._-]+\.md")
 EXTERNAL_URL_RE = re.compile(r"(?:https?|ftp|file)://", re.IGNORECASE)
+# Protocol-relative URLs (//host, //host:port/path). The lookbehind keeps
+# ordinary text such as "path//file", "1//2" or a "://" scheme (already
+# caught above) from matching, and a space after "//" (code comment) is fine.
+PROTOCOL_RELATIVE_RE = re.compile(
+    r"(?<![\w/:.])//[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?(?::\d+)?(?:[/?#]|\Z|[\s)\]\"'<>.,;])"
+)
+# Bare www. hostnames (www.example.com/x). Requires a dotted host ending in
+# a letter TLD so prose like "the www. prefix" or version strings pass.
+WWW_URL_RE = re.compile(
+    r"(?<![\w@.-])www\.(?:[A-Za-z0-9-]+\.)*[A-Za-z]{2,}(?::\d+)?(?:/\S*)?",
+    re.IGNORECASE,
+)
 ZIP_FIXED_DATE = (2026, 1, 1, 0, 0, 0)
 
 MAX_NAME_LEN = 64
@@ -59,6 +82,42 @@ MAX_BODY_BYTES = 24000  # Antigravity preload body limit
 MAX_BODY_LINES = 500    # Agent Skills recommendation
 ALLOWED_FRONTMATTER = ("name", "description")
 FORBIDDEN_DESC_CHARS = ("<", ">")
+MAX_REFERENCE_BYTES = 65536
+# Hard stat() gate before reading SKILL.md at all, so a huge file fails fast
+# instead of being loaded into memory. A valid file (body < MAX_BODY_BYTES
+# plus frontmatter) is far below this.
+MAX_SKILL_MD_BYTES = 65536
+RESERVED_NAME_WORDS = {"claude", "anthropic"}
+WINDOWS_RESERVED = {"con", "prn", "aux", "nul"} | {f"com{i}" for i in range(1, 10)} | {f"lpt{i}" for i in range(1, 10)}
+HIDDEN_CHARS_RE = re.compile(
+    "[\u00ad\u034f\u061c\u180e\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff"
+    "\U000e0000-\U000e007f]"
+)
+# C0/C1 control characters. Tab, LF and CR are handled by the caller:
+# allowed in body/reference text, tab rejected in the description.
+CONTROL_CHARS_RE = re.compile("[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]")
+SURROGATE_RE = re.compile("[\ud800-\udfff]")
+
+
+def has_external_url(text: str) -> bool:
+    """True if text contains a scheme, protocol-relative or www. URL."""
+    return bool(
+        EXTERNAL_URL_RE.search(text)
+        or PROTOCOL_RELATIVE_RE.search(text)
+        or WWW_URL_RE.search(text)
+    )
+
+
+def bad_text_reasons(text: str, *, allow_tab: bool) -> list[str]:
+    """Describe every hidden/control/surrogate problem in text."""
+    reasons: list[str] = []
+    if HIDDEN_CHARS_RE.search(text):
+        reasons.append("hidden/bidi/zero-width characters")
+    if SURROGATE_RE.search(text):
+        reasons.append("lone surrogate characters")
+    if CONTROL_CHARS_RE.search(text) or (not allow_tab and "\t" in text):
+        reasons.append("control characters")
+    return reasons
 
 REQUIRED_SECTIONS = (
     "Purpose",
@@ -147,10 +206,6 @@ PLATFORMS = {
 }
 
 
-class ValidationError(Exception):
-    pass
-
-
 def sha256_file(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
@@ -160,7 +215,26 @@ def is_link_or_junction(path: Path) -> bool:
     if path.is_symlink():
         return True
     is_junction = getattr(path, "is_junction", None)
-    return bool(is_junction and is_junction())
+    if is_junction and is_junction():
+        return True
+    if os.name == "nt":
+        try:
+            attrs = os.lstat(path).st_file_attributes  # type: ignore[attr-defined]
+        except (OSError, AttributeError):
+            return False
+        return bool(attrs & 0x400)  # FILE_ATTRIBUTE_REPARSE_POINT
+    return False
+
+
+def has_link_ancestor(path: Path) -> bool:
+    """True if path or any existing ancestor is a symlink/junction."""
+    cur = path if path.is_absolute() else Path.cwd() / path
+    while True:
+        if is_link_or_junction(cur):
+            return True
+        if cur == cur.parent:
+            return False
+        cur = cur.parent
 
 
 def has_exact_case_path(base: Path, rel_posix: str) -> bool:
@@ -187,41 +261,206 @@ def has_exact_case_path(base: Path, rel_posix: str) -> bool:
 
 def overlaps_skills_root(target: Path, skills_root: Path = SKILLS_ROOT) -> bool:
     """Return True if target equals, contains, or is inside the canonical skills root."""
-    target_resolved = target.resolve()
-    skills_resolved = skills_root.resolve()
+    target_resolved = Path(os.path.normcase(str(target.resolve())))
+    skills_resolved = Path(os.path.normcase(str(skills_root.resolve())))
     return target_resolved.is_relative_to(skills_resolved) or skills_resolved.is_relative_to(
         target_resolved
     )
 
 
+_YAML_ESCAPES = {"0": "\0", "a": "\a", "b": "\b", "t": "\t", "\t": "\t", "n": "\n",
+                 "v": "\v", "f": "\f", "r": "\r", "e": "\x1b", " ": " ", '"': '"',
+                 "/": "/", "\\": "\\", "N": "\x85", "_": "\xa0"}
+
+
 def unescape_yaml_quoted(raw: str) -> str:
-    """Unescape basic single- or double-quoted YAML scalar values."""
-    if len(raw) >= 2 and raw[0] == "'" and raw[-1] == "'":
-        return raw[1:-1].replace("''", "'")
-    if len(raw) >= 2 and raw[0] == '"' and raw[-1] == '"':
-        inner = raw[1:-1]
-        return re.sub(
-            r'\\([\\"\'nt])',
-            lambda m: {"\\": "\\", '"': '"', "'": "'", "n": "\n", "t": "\t"}[m.group(1)],
-            inner,
-        )
+    """Decode a single/double-quoted YAML scalar; reject invalid quoting.
+
+    A trailing `` # comment`` after the closing quote is allowed (YAML).
+    Unknown escapes raise ValidationError instead of passing silently, so
+    e.g. ``\\u003c`` decodes to ``<`` and is caught by description checks.
+    """
+    if raw[:1] in ("'", '"'):
+        quote = raw[0]
+        i = 1
+        while i < len(raw):
+            ch = raw[i]
+            if quote == '"' and ch == "\\":
+                i += 2
+                continue
+            if ch == quote:
+                if quote == "'" and raw[i + 1:i + 2] == "'":
+                    i += 2
+                    continue
+                rest = raw[i + 1:].strip()
+                if rest and not rest.startswith("#"):
+                    raise ValidationError(f"trailing content after quoted scalar: {raw!r}")
+                inner = raw[1:i]
+                break
+            i += 1
+        else:
+            raise ValidationError(f"unclosed quoted scalar: {raw!r}")
+        if quote == "'":
+            return inner.replace("''", "'")
+        out: list[str] = []
+        j = 0
+        while j < len(inner):
+            ch = inner[j]
+            if ch != "\\":
+                out.append(ch)
+                j += 1
+                continue
+            if j + 1 >= len(inner):
+                raise ValidationError("trailing backslash in double-quoted scalar")
+            esc = inner[j + 1]
+            if esc in _YAML_ESCAPES:
+                out.append(_YAML_ESCAPES[esc])
+                j += 2
+            elif esc in ("x", "u", "U"):
+                width = {"x": 2, "u": 4, "U": 8}[esc]
+                digits = inner[j + 2:j + 2 + width]
+                if len(digits) != width or not all(c in "0123456789abcdefABCDEF" for c in digits):
+                    raise ValidationError(f"invalid YAML escape \\{esc}{digits}")
+                codepoint = int(digits, 16)
+                if codepoint > 0x10FFFF or 0xD800 <= codepoint <= 0xDFFF:
+                    raise ValidationError(
+                        f"YAML escape \\{esc}{digits} is not a valid Unicode scalar value"
+                    )
+                out.append(chr(codepoint))
+                j += 2 + width
+            else:
+                raise ValidationError(f"unknown YAML escape \\{esc}")
+        return "".join(out)
     return raw
+
+
+_FENCE_RE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
+_HTML_COMMENT_RE = re.compile(r"<!--.*?(?:-->|\Z)", re.DOTALL)
+
+
+def strip_fenced_blocks(text: str) -> str:
+    """Remove fenced code blocks so heading/link scans see real structure.
+
+    CommonMark fence rules: an opening fence is up to 3 spaces of indent
+    plus 3+ backticks or tildes (a backtick fence's info string may not
+    contain backticks). A closing fence must use the same character, be
+    at least as long as the opening fence, and carry no info string.
+    An unclosed fence swallows the rest of the document.
+    """
+    out: list[str] = []
+    fence_char = ""
+    fence_len = 0
+    for line in text.splitlines():
+        match = _FENCE_RE.match(line)
+        if not fence_char:
+            if match and not (match.group(1)[0] == "`" and "`" in match.group(2)):
+                fence_char = match.group(1)[0]
+                fence_len = len(match.group(1))
+                continue
+            out.append(line)
+        else:
+            if (
+                match
+                and match.group(1)[0] == fence_char
+                and len(match.group(1)) >= fence_len
+                and not match.group(2).strip()
+            ):
+                fence_char = ""
+                fence_len = 0
+            # Lines inside a fence (and the closing fence) never count
+            # as headings or links.
+            continue
+    return "\n".join(out)
+
+
+def strip_html_comments(text: str) -> str:
+    """Remove HTML comments so commented-out headings/links do not count.
+
+    An unterminated comment swallows the rest of the document, matching
+    how HTML renderers treat it.
+    """
+    return _HTML_COMMENT_RE.sub("", text)
+
+
+def scan_markdown(text: str) -> str:
+    """Text used for heading/link detection: no fenced blocks, no comments."""
+    return strip_html_comments(strip_fenced_blocks(text))
+
+
+_FRONTMATTER_DELIM_RE = re.compile(r"^---(?:[ \t]+#.*|[ \t]*)$")
+_BLOCK_SCALAR_RE = re.compile(
+    r"([>|])(?:([+-])([1-9])?|([1-9])([+-])?)?(?: +#.*)?"
+)
+
+
+def _decode_block_scalar(style: str, chomping: str, lines: list[str]) -> str:
+    """Decode literal (|) or folded (>) block-scalar content lines.
+
+    ``lines`` are content lines with the block indentation already removed
+    (extra indentation preserved). Chomping: ``-`` strips the final
+    newline, default clips to exactly one, ``+`` keeps every trailing
+    blank line. Blank lines count toward the value (and therefore toward
+    the description length limit); they are never silently dropped.
+    """
+    trailing_blanks = 0
+    for line in reversed(lines):
+        if line.strip():
+            break
+        trailing_blanks += 1
+    core = lines[: len(lines) - trailing_blanks] if trailing_blanks else list(lines)
+    if not core:
+        return "\n" * len(lines) if chomping == "+" else ""
+    if style == "|":
+        text = "\n".join(core)
+    else:
+        parts: list[str] = []
+        for idx, line in enumerate(core):
+            if idx == 0:
+                parts.append(line)
+                continue
+            prev = core[idx - 1]
+            # Fold a single newline between plain lines to a space. Each
+            # blank line contributes exactly one newline; more-indented
+            # lines keep their newlines.
+            if not line.strip():
+                parts.append("\n")
+            elif not prev.strip():
+                parts.append(line)
+            elif line.startswith(" ") or prev.startswith(" "):
+                parts.append("\n" + line)
+            else:
+                parts.append(" " + line)
+        text = "".join(parts)
+    if chomping == "-":
+        return text
+    if chomping == "+":
+        return text + "\n" * (1 + trailing_blanks)
+    return text + "\n"
 
 
 def parse_frontmatter(text: str) -> tuple[dict[str, str], str]:
     """Parse the restricted YAML frontmatter used by canonical skills.
 
-    Supports `key: value` and folded/literal block scalars (`>`, `>-`, `|`, `|-`).
-    Rejects nested mappings and lists because canonical frontmatter must stay
-    limited to `name` and `description`.
+    Supports ``key: value`` and folded/literal block scalars
+    (``>``, ``>-``, ``>+``, ``|``, ``|-``, ``|+``, optional indentation
+    indicator and comment). Rejects values a real YAML parser would
+    reject or read differently (plain scalars containing ``: `` or
+    `` #``, leading indicators, tabs around the colon or in block-scalar
+    indentation, unclosed quotes, unknown escapes) so validation matches
+    what agent platforms actually load. Delimiters must start at column 0,
+    so an indented ``---`` inside a block scalar is content, not the end
+    of the frontmatter. A UTF-8 BOM and ``--- # comment`` lines are
+    accepted.
     """
-    if not text.startswith("---"):
-        raise ValidationError("file must start with YAML frontmatter ('---')")
+    if text.startswith("\ufeff"):
+        text = text[1:]
     lines = text.splitlines()
-    if lines[0].strip() != "---":
-        raise ValidationError("first line must be '---'")
+    if not lines or not _FRONTMATTER_DELIM_RE.match(lines[0]):
+        raise ValidationError("file must start with YAML frontmatter ('---')")
     try:
-        end = next(i for i in range(1, len(lines)) if lines[i].strip() == "---")
+        end = next(
+            i for i in range(1, len(lines)) if _FRONTMATTER_DELIM_RE.match(lines[i])
+        )
     except StopIteration as exc:
         raise ValidationError("frontmatter closing '---' not found") from exc
 
@@ -236,35 +475,81 @@ def parse_frontmatter(text: str) -> tuple[dict[str, str], str]:
             raise ValidationError(f"unexpected indentation at frontmatter line {i + 1}")
         if ":" not in raw:
             raise ValidationError(f"invalid frontmatter line {i + 1}: missing ':'")
-        key, _, value = raw.partition(":")
+        key, sep, value = raw.partition(":")
+        if "\t" in key:
+            raise ValidationError(
+                f"frontmatter line {i + 1}: tabs are not allowed before ':' in YAML"
+            )
         key = key.strip()
-        value = value.strip()
         if not key:
             raise ValidationError(f"empty key at frontmatter line {i + 1}")
+        if value and not value[0].isspace():
+            raise ValidationError(
+                f"frontmatter line {i + 1}: YAML requires a space after ':' in '{key}:'"
+            )
+        if "\t" in value[: len(value) - len(value.lstrip())]:
+            raise ValidationError(
+                f"frontmatter line {i + 1}: tabs are not allowed after ':' in YAML"
+            )
+        value = value.strip()
         if key in data:
             raise ValidationError(f"duplicate frontmatter key: {key}")
-        if value in (">", ">-", "|", "|-"):
+        block_match = _BLOCK_SCALAR_RE.fullmatch(value)
+        if block_match:
+            style = block_match.group(1)
+            chomping = block_match.group(2) or block_match.group(5) or ""
+            explicit_indent = block_match.group(3) or block_match.group(4)
+            block_indent = int(explicit_indent) if explicit_indent else None
             block: list[str] = []
             i += 1
-            while i < end and (lines[i].startswith((" ", "\t")) or not lines[i].strip()):
-                block.append(lines[i].strip())
+            while i < end:
+                line = lines[i]
+                if not line.strip():
+                    block.append("")
+                    i += 1
+                    continue
+                if line[0] not in (" ", "\t"):
+                    break
+                indent_text = line[: len(line) - len(line.lstrip())]
+                if "\t" in indent_text:
+                    raise ValidationError(
+                        f"frontmatter line {i + 1}: tabs are not allowed in "
+                        "block scalar indentation"
+                    )
+                indent = len(indent_text)
+                if block_indent is None:
+                    block_indent = indent
+                if indent < block_indent:
+                    raise ValidationError(
+                        f"frontmatter line {i + 1}: block scalar line is "
+                        "indented less than the block scalar content"
+                    )
+                block.append(line[block_indent:])
                 i += 1
-            if value.startswith(">"):
-                data[key] = " ".join(part for part in block if part).strip()
-            else:
-                data[key] = "\n".join(block).strip()
+            data[key] = _decode_block_scalar(style, chomping, block)
             continue
-        if value == "" or value.startswith(("[", "{", "&", "*", "!")):
+        if value == "" or value.startswith(
+            ("[", "]", "{", "}", "&", "*", "!", "-", "?", ":", "#", "|", ">", "%", "@", "`", ",")
+        ):
             raise ValidationError(
                 f"unsupported YAML value for '{key}': canonical frontmatter must be a plain string or block scalar"
             )
-        value = unescape_yaml_quoted(value)
-        data[key] = value
+        if value[:1] in ("'", '"'):
+            data[key] = unescape_yaml_quoted(value)
+        else:
+            if ": " in value or value.endswith(":"):
+                raise ValidationError(
+                    f"plain scalar for '{key}' contains ': ' (invalid YAML); quote it or use a block scalar"
+                )
+            if " #" in value:
+                raise ValidationError(
+                    f"plain scalar for '{key}' contains ' #' (YAML comment); quote it or use a block scalar"
+                )
+            data[key] = value
         i += 1
 
-    body = "\n".join(lines[end + 1 :])
+    body = "\n".join(lines[end + 1:])
     return data, body
-
 
 def skill_dirs(root: Path = SKILLS_ROOT) -> list[Path]:
     if not root.is_dir():
@@ -274,6 +559,92 @@ def skill_dirs(root: Path = SKILLS_ROOT) -> list[Path]:
         for p in root.iterdir()
         if p.is_dir() and not p.name.startswith(".") and not is_link_or_junction(p)
     )
+
+
+_NEGATION_WORDS = {
+    "never", "not", "no", "don't", "dont", "doesn't", "doesnt",
+    "cannot", "can't", "cant", "avoid", "without",
+}
+
+
+def _has_activation_phrase(desc: str) -> bool:
+    """True if desc states a positive 'Use when' activation condition.
+
+    A negated occurrence ("Never use when ...", "Do not use when ...")
+    does not count; at least one non-negated occurrence is required.
+    """
+    for match in re.finditer(r"\buse when\b", desc, re.IGNORECASE):
+        prefix = desc[: match.start()]
+        # Only the current sentence/clause can negate the phrase.
+        clause = re.split(r"[.;:!?]", prefix)[-1]
+        words = re.findall(r"[a-z']+", clause.lower())
+        if not any(word in _NEGATION_WORDS for word in words[-3:]):
+            return True
+    return False
+
+
+def _link_candidates(scan_text: str, *, include_bare_ref_paths: bool) -> set[str]:
+    """Collect link targets: Markdown links, HTML href/src, and
+    reference-style link definitions (plus bare references/*.md mentions
+    in SKILL.md, where they are written relative to the skill root)."""
+    candidates = set(LINK_RE.findall(scan_text))
+    candidates |= set(re.findall(r'(?:href|src)\s*=\s*["\']([^"\']+)["\']', scan_text))
+    candidates |= set(re.findall(r"^\[[^\]]+\]:\s*(\S+)", scan_text, flags=re.MULTILINE))
+    if include_bare_ref_paths:
+        candidates |= set(REF_PATH_RE.findall(scan_text))
+    return candidates
+
+
+def _check_link_targets(
+    candidates: set[str],
+    base_dir: Path,
+    skill_dir: Path,
+    where: str,
+) -> tuple[set[str], list[str]]:
+    """Validate link targets relative to base_dir, staying inside skill_dir.
+
+    Returns (referenced skill-relative POSIX paths, error messages).
+    The same rules apply to SKILL.md and to reference files: no external
+    or protocol-relative targets, forward slashes only, exact-case paths.
+    """
+    referenced: set[str] = set()
+    errors: list[str] = []
+    remote_schemes = ("http:", "https:", "mailto:", "ftp:", "file:")
+    for raw_target in sorted(candidates):
+        target = raw_target.strip()
+        if target.startswith("<") and ">" in target:
+            target = target[1 : target.index(">")].strip()
+        else:
+            target = re.split(r'\s+["\']', target, maxsplit=1)[0].strip()
+        target = target.split("#", 1)[0].strip()
+        if not target:
+            continue
+        if (
+            target.startswith("//")
+            or target.lower().startswith(remote_schemes)
+            or has_external_url(target)
+        ):
+            errors.append(f"external or non-portable link target is not allowed in {where}: {raw_target}")
+            continue
+        if "\\" in target:
+            errors.append(f"link in {where} must use forward slashes ('/'), not backslashes: {target}")
+            continue
+        if re.match(r"^[A-Za-z]:", target):
+            errors.append(f"link in {where} must be a relative path, not a drive path: {target}")
+            continue
+        resolved = (base_dir / target).resolve()
+        try:
+            rel = resolved.relative_to(skill_dir.resolve())
+        except ValueError:
+            errors.append(f"link in {where} escapes skill directory: {target}")
+            continue
+        if not resolved.is_file():
+            errors.append(f"linked file in {where} does not exist: {target}")
+        elif not has_exact_case_path(base_dir, target):
+            errors.append(f"link path case in {where} does not match filesystem: {target}")
+        else:
+            referenced.add(rel.as_posix())
+    return referenced, errors
 
 
 def parse_skill(skill_dir: Path) -> dict:
@@ -318,15 +689,32 @@ def parse_skill(skill_dir: Path) -> dict:
         if len(rel.parts) == 2 and rel.parts[0] == "references" and path.suffix.lower() == ".md":
             if not REF_NAME_RE.match(path.name):
                 errors.append(f"reference name must be lowercase kebab-case with .md: {rel_posix}")
+            if path.stem.lower() in WINDOWS_RESERVED:
+                errors.append(f"reference name is a Windows reserved device name: {rel_posix}")
             continue
         errors.append(
             "unexpected file in canonical skill layout (only SKILL.md and references/*.md allowed): "
             + rel_posix
         )
+    # Size gate via stat() before reading, so a huge SKILL.md fails fast.
+    try:
+        skill_md_bytes = skill_md.stat().st_size
+    except OSError as exc:
+        errors.append(f"cannot stat SKILL.md: {exc}")
+        return info
+    if skill_md_bytes > MAX_SKILL_MD_BYTES:
+        errors.append(
+            f"SKILL.md is {skill_md_bytes} bytes; limit is {MAX_SKILL_MD_BYTES} "
+            "(move detail to references/)"
+        )
+        return info
     try:
         text = skill_md.read_text(encoding="utf-8")
     except UnicodeDecodeError:
         errors.append("SKILL.md is not valid UTF-8")
+        return info
+    except OSError as exc:
+        errors.append(f"cannot read SKILL.md: {exc}")
         return info
 
     try:
@@ -337,7 +725,8 @@ def parse_skill(skill_dir: Path) -> dict:
 
     info["meta"] = meta
     info["body"] = body
-    info["body_bytes"] = len(body.encode("utf-8"))
+    # splitlines() normalized CRLF away; add back one byte per CRLF ending.
+    info["body_bytes"] = len(body.encode("utf-8")) + text.count("\r\n")
     info["body_lines"] = len(body.splitlines())
 
     extra = [k for k in meta if k not in ALLOWED_FRONTMATTER]
@@ -360,6 +749,11 @@ def parse_skill(skill_dir: Path) -> dict:
             errors.append("name must start with 'naab-'")
         if name != skill_dir.name:
             errors.append(f"name '{name}' does not match directory name '{skill_dir.name}'")
+        reserved = sorted(RESERVED_NAME_WORDS.intersection(name.split("-")))
+        if reserved:
+            errors.append(
+                "name must not contain reserved word(s): " + ", ".join(reserved)
+            )
 
     desc = meta.get("description", "")
     if desc:
@@ -369,11 +763,21 @@ def parse_skill(skill_dir: Path) -> dict:
             errors.append("description is too short to describe capability and activation")
         if any(ch in desc for ch in FORBIDDEN_DESC_CHARS):
             errors.append("description must not contain '<' or '>' characters")
-        if "use when" not in desc.lower():
+        if not _has_activation_phrase(desc):
             errors.append("description must state activation conditions with 'Use when'")
+        if has_external_url(desc):
+            errors.append("external URL is not allowed in the description")
+        for reason in bad_text_reasons(desc, allow_tab=False):
+            errors.append(f"{reason} are not allowed in the description")
 
     # Required section headings, in the standard order and without duplicates.
-    heading_list = re.findall(r"^## +(.+?)\s*$", body, flags=re.MULTILINE)
+    # Fenced code and HTML comments do not count as structure.
+    scan_body = scan_markdown(body)
+    heading_list = re.findall(r"^## +(.+?)\s*$", scan_body, flags=re.MULTILINE)
+    _parts = re.split(r"^## +(.+?)\s*$", scan_body, flags=re.MULTILINE)
+    for _idx in range(1, len(_parts) - 1, 2):
+        if _parts[_idx] in REQUIRED_SECTIONS and not _parts[_idx + 1].strip():
+            errors.append(f"required section is empty: '## {_parts[_idx]}'")
     headings = set(heading_list)
     for section in REQUIRED_SECTIONS:
         if section not in headings:
@@ -388,7 +792,7 @@ def parse_skill(skill_dir: Path) -> dict:
             + ", ".join(REQUIRED_SECTIONS)
         )
 
-    if info["body_bytes"] > MAX_BODY_BYTES:
+    if info["body_bytes"] >= MAX_BODY_BYTES:
         errors.append(
             f"SKILL.md body is {info['body_bytes']} bytes; limit is {MAX_BODY_BYTES} (move detail to references/)"
         )
@@ -397,41 +801,29 @@ def parse_skill(skill_dir: Path) -> dict:
             f"SKILL.md body has {info['body_lines']} lines; limit is {MAX_BODY_LINES}"
         )
 
-    # Canonical Skills must not contain external URLs.
-    if EXTERNAL_URL_RE.search(body):
+    # Canonical Skills must not contain external URLs or hidden text.
+    # This scans the full body, including fenced code blocks and HTML
+    # comments: shipped text is shipped text wherever it sits.
+    if has_external_url(body):
         errors.append("external URL is not allowed in canonical SKILL.md content")
+    for reason in bad_text_reasons(body, allow_tab=True):
+        errors.append(f"{reason} are not allowed in SKILL.md")
 
     # Relative links and reference paths must exist, match case, and stay inside the skill.
-    referenced: set[str] = set()
-    candidates = set(LINK_RE.findall(body)) | set(REF_PATH_RE.findall(body))
-    remote_schemes = ("http:", "https:", "mailto:", "ftp:", "file:")
-    for raw_target in sorted(candidates):
-        target = raw_target.strip()
-        if target.startswith("<") and ">" in target:
-            target = target[1 : target.index(">")].strip()
-        else:
-            target = re.split(r'\s+["\']', target, maxsplit=1)[0].strip()
-        target = target.split("#", 1)[0].strip()
-        if not target:
-            continue
-        if target.startswith("//") or target.lower().startswith(remote_schemes):
-            errors.append(f"external or non-portable link target is not allowed: {raw_target}")
-            continue
-        if "\\" in target:
-            errors.append(f"link must use forward slashes ('/'), not backslashes: {target}")
-            continue
-        resolved = (skill_dir / target).resolve()
-        try:
-            resolved.relative_to(skill_dir.resolve())
-        except ValueError:
-            errors.append(f"link escapes skill directory: {target}")
-            continue
-        if not resolved.is_file():
-            errors.append(f"linked file does not exist: {target}")
-        elif not has_exact_case_path(skill_dir, target):
-            errors.append(f"link path case does not match filesystem: {target}")
-        else:
-            referenced.add(resolved.relative_to(skill_dir.resolve()).as_posix())
+    referenced, link_errors = _check_link_targets(
+        _link_candidates(scan_body, include_bare_ref_paths=True),
+        skill_dir,
+        skill_dir,
+        "SKILL.md",
+    )
+    errors.extend(link_errors)
+
+    # References must be linked from the References section specifically.
+    ref_section = ""
+    for _idx in range(1, len(_parts) - 1, 2):
+        if _parts[_idx] == "References":
+            ref_section = _parts[_idx + 1]
+    linked_in_refs = {m.lstrip("./") if m.startswith("./") else m for m in re.findall(r"(?:\./)?references/[A-Za-z0-9._-]+\.md", ref_section)}
 
     ref_dir = skill_dir / "references"
     if ref_dir.is_dir() and not is_link_or_junction(ref_dir):
@@ -442,6 +834,48 @@ def parse_skill(skill_dir: Path) -> dict:
             info["references"].append(rel)
             if rel not in referenced:
                 errors.append(f"reference is not linked from SKILL.md: {rel}")
+            elif rel not in linked_in_refs:
+                errors.append(f"reference must be linked from the References section: {rel}")
+            # Reference contents are shipped too: validate them like SKILL.md.
+            # Size gate via stat() before reading the file at all.
+            try:
+                ref_bytes = path.stat().st_size
+            except OSError as exc:
+                errors.append(f"cannot stat reference {rel}: {exc}")
+                continue
+            if ref_bytes > MAX_REFERENCE_BYTES:
+                errors.append(
+                    f"reference exceeds {MAX_REFERENCE_BYTES} bytes ({ref_bytes}): {rel}"
+                )
+                continue
+            try:
+                raw = path.read_bytes()
+            except OSError as exc:
+                errors.append(f"cannot read reference {rel}: {exc}")
+                continue
+            try:
+                ref_text = raw.decode("utf-8")
+            except UnicodeDecodeError:
+                errors.append(f"reference is not valid UTF-8: {rel}")
+                continue
+            if not ref_text.strip():
+                errors.append(f"reference file is empty: {rel}")
+                continue
+            # Full-text URL/hidden scan, including fenced blocks/comments.
+            if has_external_url(ref_text):
+                errors.append(f"external URL is not allowed in reference: {rel}")
+            for reason in bad_text_reasons(ref_text, allow_tab=True):
+                errors.append(f"{reason} are not allowed in reference: {rel}")
+            # Same link rules as SKILL.md (HTML href/src, reference-style
+            # definitions, backslashes, exact-case paths), resolved
+            # relative to the reference file's own directory.
+            _ref_referenced, ref_link_errors = _check_link_targets(
+                _link_candidates(scan_markdown(ref_text), include_bare_ref_paths=False),
+                path.parent,
+                skill_dir,
+                f"reference {rel}",
+            )
+            errors.extend(ref_link_errors)
     return info
 
 
@@ -499,6 +933,9 @@ def _skill_tree_snapshot(root: Path) -> tuple[list[str], list[str], bool]:
             dirs.append(rel)
         elif path.is_file():
             files.append(rel)
+        else:
+            # FIFOs, sockets, devices: never "identical" to a canonical tree.
+            has_link = True
     return files, dirs, has_link
 
 
@@ -538,8 +975,8 @@ def _preflight_export(
     to_export: list[dict] = []
     unchanged: list[str] = []
 
-    if is_link_or_junction(target_root):
-        errors.append(f"target directory is a symbolic link or junction, refusing to export: {target_root}")
+    if has_link_ancestor(target_root):
+        errors.append(f"target directory is or is under a symbolic link or junction, refusing to export: {target_root}")
         return to_export, unchanged, errors
     if overlaps_skills_root(target_root, skills_root):
         errors.append(
@@ -556,17 +993,43 @@ def _preflight_export(
         errors.append(f"target parent directory is not writable: {probe}")
         return to_export, unchanged, errors
 
+    # Differently-cased existing entries collide on case-insensitive
+    # filesystems (and when synced to one), even though they look like
+    # distinct directories on Linux. Refuse rather than create a clash;
+    # --force does not delete a differently-cased entry implicitly.
+    existing_by_lower: dict[str, str] = {}
+    if target_root.is_dir():
+        try:
+            for entry in target_root.iterdir():
+                existing_by_lower.setdefault(entry.name.lower(), entry.name)
+        except OSError as exc:
+            errors.append(f"cannot list target directory {target_root}: {exc}")
+            return to_export, unchanged, errors
+
     for info in infos:
         src: Path = info["dir"]
         if is_link_or_junction(src) or not src.is_dir():
             errors.append(f"source skill directory is missing or unsafe: {src}")
+            continue
+        clash = existing_by_lower.get(src.name.lower())
+        if clash is not None and clash != src.name:
+            errors.append(
+                f"destination '{target_root / clash}' differs only by case from "
+                f"'{src.name}'; refusing to create a case-insensitive collision. "
+                "Rename or remove the existing entry first."
+            )
             continue
         dest = target_root / src.name
         if is_link_or_junction(dest):
             errors.append(f"destination is a symbolic link or junction, refusing to overwrite: {dest}")
             continue
         if dest.exists():
-            if dest.is_dir() and _trees_identical(src, dest):
+            try:
+                identical = dest.is_dir() and _trees_identical(src, dest)
+            except OSError as exc:
+                errors.append(f"cannot read existing destination {dest}: {exc}")
+                continue
+            if identical:
                 unchanged.append(src.name)
                 continue
             if not force:
@@ -694,16 +1157,81 @@ def export_copy(
         return 1
     finally:
         if not rollback_failed:
-            with contextlib.suppress(OSError):
+            try:
                 shutil.rmtree(staging_root)
+            except OSError as exc:
+                print(f"warning: could not remove staging directory '{staging_root}': {exc}", file=sys.stderr)
         if created_root and target_root.is_dir():
             with contextlib.suppress(OSError):
                 if not any(target_root.iterdir()):
                     target_root.rmdir()
 
 
-def build_zip(skill_dir: Path, out_dir: Path, skills_root: Path = SKILLS_ROOT) -> Path:
-    if is_link_or_junction(out_dir):
+def _validate_zip_layout(skill_dir: Path) -> list[Path]:
+    """Return the files to package, rejecting anything outside the
+    canonical layout (only SKILL.md and direct references/*.md files).
+
+    Packaging must never sweep up stray files such as .env or scripts/
+    that happen to sit in the skill directory.
+    """
+    files: list[Path] = []
+    for path in sorted(skill_dir.rglob("*")):
+        rel = path.relative_to(skill_dir)
+        rel_posix = rel.as_posix()
+        if is_link_or_junction(path):
+            raise ValidationError(f"symbolic links are not allowed in a skill package: {rel_posix}")
+        if path.is_dir():
+            if rel_posix != "references":
+                raise ValidationError(f"unexpected directory in skill package layout: {rel_posix}")
+            continue
+        if not path.is_file():
+            raise ValidationError(f"unexpected non-file entry in skill package layout: {rel_posix}")
+        if rel_posix == "SKILL.md" or (
+            len(rel.parts) == 2 and rel.parts[0] == "references" and REF_NAME_RE.match(path.name)
+        ):
+            files.append(path)
+        else:
+            raise ValidationError(
+                "unexpected file in skill package layout "
+                f"(only SKILL.md and references/*.md allowed): {rel_posix}"
+            )
+    if not any(path.name == "SKILL.md" and path.parent == skill_dir for path in files):
+        raise ValidationError(f"skill is missing a regular SKILL.md: {skill_dir}")
+    return files
+
+
+def _render_zip_bytes(skill_dir: Path, files: list[Path]) -> bytes:
+    """Render the deterministic skill ZIP in memory (no writes)."""
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
+        for path in files:
+            arc = f"{skill_dir.name}/{path.relative_to(skill_dir).as_posix()}"
+            zi = zipfile.ZipInfo(arc, date_time=ZIP_FIXED_DATE)
+            zi.compress_type = zipfile.ZIP_DEFLATED
+            zi.create_system = 3  # Unix, so bytes match across platforms
+            zi.external_attr = 0o100644 << 16
+            zf.writestr(zi, path.read_bytes())
+    return buffer.getvalue()
+
+
+def _check_zip_destination(
+    skill_dir: Path,
+    out_dir: Path,
+    skills_root: Path,
+    force: bool,
+    *,
+    existing_by_lower: dict[str, str] | None = None,
+) -> tuple[Path, bytes]:
+    """Preflight one ZIP destination without writing anything.
+
+    Returns (zip_path, rendered_bytes). Raises ValidationError on any
+    problem: unsafe output dir, layout violations, case-insensitive
+    collisions, symlink/non-file destinations, or a differing existing
+    ZIP without --force.
+    """
+    if not skill_dir.is_dir() or is_link_or_junction(skill_dir):
+        raise ValidationError(f"skill directory is missing or unsafe: {skill_dir}")
+    if has_link_ancestor(out_dir):
         raise ValidationError(f"output directory is a symbolic link or junction: {out_dir}")
     if overlaps_skills_root(out_dir, skills_root):
         raise ValidationError(
@@ -711,28 +1239,111 @@ def build_zip(skill_dir: Path, out_dir: Path, skills_root: Path = SKILLS_ROOT) -
         )
     if out_dir.exists() and not out_dir.is_dir():
         raise ValidationError(f"output path exists and is not a directory: {out_dir}")
-    out_dir.mkdir(parents=True, exist_ok=True)
-    zip_path = out_dir / f"{skill_dir.name}-{VERSION}.zip"
+    files = _validate_zip_layout(skill_dir)
+    zip_name = f"{skill_dir.name}-{VERSION}.zip"
+    zip_path = out_dir / zip_name
+    if existing_by_lower is None:
+        existing_by_lower = {}
+        if out_dir.is_dir():
+            for entry in out_dir.iterdir():
+                existing_by_lower.setdefault(entry.name.lower(), entry.name)
+    clash = existing_by_lower.get(zip_name.lower())
+    if clash is not None and clash != zip_name:
+        raise ValidationError(
+            f"destination '{out_dir / clash}' differs only by case from '{zip_name}'; "
+            "refusing to create a case-insensitive collision. "
+            "Rename or remove the existing entry first."
+        )
     if is_link_or_junction(zip_path):
         raise ValidationError(f"refusing to overwrite symbolic link ZIP path: {zip_path}")
-    fd, tmp_name = tempfile.mkstemp(prefix=f".{skill_dir.name}-", suffix=".zip.tmp", dir=out_dir)
-    os.close(fd)
+    if zip_path.exists() and not zip_path.is_file():
+        raise ValidationError(f"ZIP path exists and is not a file: {zip_path}")
+    rendered = _render_zip_bytes(skill_dir, files)
+    if (
+        zip_path.is_file()
+        and not force
+        and hashlib.sha256(zip_path.read_bytes()).digest() != hashlib.sha256(rendered).digest()
+    ):
+        raise ValidationError(
+            f"{zip_path} already exists and differs; use --force to overwrite"
+        )
+    return zip_path, rendered
+
+
+def _write_zip_bytes(zip_path: Path, rendered: bytes) -> None:
+    zip_path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp_name = tempfile.mkstemp(prefix=f".{zip_path.stem}-", suffix=".zip.tmp", dir=zip_path.parent)
     tmp_path = Path(tmp_name)
     try:
-        with zipfile.ZipFile(tmp_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
-            for path in iter_skill_files(skill_dir):
-                arc = f"{skill_dir.name}/{path.relative_to(skill_dir).as_posix()}"
-                zi = zipfile.ZipInfo(arc, date_time=ZIP_FIXED_DATE)
-                zi.compress_type = zipfile.ZIP_DEFLATED
-                zi.external_attr = 0o100644 << 16
-                zf.writestr(zi, path.read_bytes())
+        with os.fdopen(fd, "wb") as handle:
+            handle.write(rendered)
+        os.chmod(tmp_path, 0o644)
         os.replace(tmp_path, zip_path)
     except Exception:
         if tmp_path.exists():
             tmp_path.unlink()
         raise
+
+
+def build_zip(skill_dir: Path, out_dir: Path, skills_root: Path = SKILLS_ROOT, force: bool = False) -> Path:
+    zip_path, rendered = _check_zip_destination(skill_dir, out_dir, skills_root, force)
+    _write_zip_bytes(zip_path, rendered)
     return zip_path
 
+
+def export_package(
+    infos: list[dict],
+    target_root: Path,
+    force: bool,
+    skills_root: Path = SKILLS_ROOT,
+) -> int:
+    """Package every skill as a ZIP, preflighting ALL destinations first.
+
+    If any destination is unsafe or a differing ZIP exists without
+    --force, nothing is written at all (not even the output directory).
+    """
+    existing_by_lower: dict[str, str] = {}
+    if target_root.is_dir() and not is_link_or_junction(target_root):
+        try:
+            for entry in target_root.iterdir():
+                existing_by_lower.setdefault(entry.name.lower(), entry.name)
+        except OSError as exc:
+            print(f"error: cannot list target directory {target_root}: {exc}", file=sys.stderr)
+            return 1
+    plan: list[tuple[dict, Path, bytes]] = []
+    errors: list[str] = []
+    seen_lower: dict[str, str] = {}
+    for info in infos:
+        zip_name = f"{info['dir'].name}-{VERSION}.zip"
+        other = seen_lower.get(zip_name.lower())
+        if other is not None and other != zip_name:
+            errors.append(
+                f"skills would produce case-insensitively colliding ZIP names: "
+                f"'{other}' and '{zip_name}'"
+            )
+            continue
+        seen_lower[zip_name.lower()] = zip_name
+        try:
+            zip_path, rendered = _check_zip_destination(
+                info["dir"], target_root, skills_root, force,
+                existing_by_lower=existing_by_lower,
+            )
+        except (ValidationError, OSError) as exc:
+            errors.append(str(exc))
+            continue
+        plan.append((info, zip_path, rendered))
+    if errors:
+        for err in errors:
+            print(f"error: {err}", file=sys.stderr)
+        return 1
+    try:
+        for info, zip_path, rendered in plan:
+            _write_zip_bytes(zip_path, rendered)
+            print(f"packaged   {info['name']} -> {zip_path}")
+    except OSError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    return 0
 
 def cmd_list(_: argparse.Namespace) -> int:
     infos, errors = validate_all()
@@ -781,25 +1392,25 @@ def cmd_export(args: argparse.Namespace) -> int:
 
     spec = PLATFORMS[platform]
     if spec["mode"] == "native":
+        if args.target or args.force:
+            print(
+                f"error: --target/--force do not apply to native platform '{platform}' "
+                f"(it reads {spec['target']} directly); nothing was written.",
+                file=sys.stderr,
+            )
+            return 2
         print(
             f"Platform '{platform}' reads .agents/skills/ directly ({spec['target']}); "
             "no export is required. The canonical skills are already usable."
         )
         return 0
 
-    target = Path(args.target) if args.target else REPO_ROOT / spec["target"]
+    target = Path(args.target).expanduser() if args.target else REPO_ROOT / spec["target"]
     if not target.is_absolute():
         target = (Path.cwd() / target).resolve()
 
     if spec["mode"] == "package":
-        try:
-            for info in infos:
-                zip_path = build_zip(info["dir"], target)
-                print(f"packaged   {info['name']} -> {zip_path}")
-        except ValidationError as exc:
-            print(f"error: {exc}")
-            return 1
-        return 0
+        return export_package(infos, target, args.force)
     return export_copy(infos, target, args.force)
 
 
@@ -814,13 +1425,13 @@ def cmd_package(args: argparse.Namespace) -> int:
     if args.skill not in by_name:
         print(f"error: unknown skill '{args.skill}'. Known skills: {', '.join(sorted(by_name))}")
         return 2
-    out_dir = Path(args.output) if args.output else DIST_DIR
+    out_dir = Path(args.output).expanduser() if args.output else DIST_DIR
     if not out_dir.is_absolute():
         out_dir = (Path.cwd() / out_dir).resolve()
     try:
-        zip_path = build_zip(by_name[args.skill]["dir"], out_dir)
-    except ValidationError as exc:
-        print(f"error: {exc}")
+        zip_path = build_zip(by_name[args.skill]["dir"], out_dir, force=args.force)
+    except (ValidationError, OSError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
         return 1
     print(f"packaged   {args.skill} -> {zip_path}")
     return 0
@@ -846,13 +1457,18 @@ def build_parser() -> argparse.ArgumentParser:
     p_pkg = sub.add_parser("package", help="build a ZIP package for one skill")
     p_pkg.add_argument("--skill", required=True, help="skill directory name, e.g. naab-security")
     p_pkg.add_argument("--output", help="output directory (default: dist/)")
+    p_pkg.add_argument("--force", action="store_true", help="overwrite an existing differing ZIP")
     p_pkg.set_defaults(func=cmd_package)
     return parser
 
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
-    return args.func(args)
+    try:
+        return args.func(args)
+    except (ValidationError, OSError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
 
 
 if __name__ == "__main__":

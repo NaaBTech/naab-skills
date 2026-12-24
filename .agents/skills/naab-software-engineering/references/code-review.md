@@ -34,7 +34,7 @@ Explain the reason for each comment. Suggest a concrete fix when possible. Disti
 ## Security Checklist
 
 - [ ] Input validated and output encoded for its context.
-- [ ] Queries, commands, and templates parameterized.
+- [ ] Queries and commands parameterized; templates use autoescaping, with no raw or unescaped output of untrusted data.
 - [ ] Authorization checked on the server for each object and action.
 - [ ] No secrets, tokens, or personal data in code, logs, or tests.
 - [ ] New dependency reviewed and pinned.

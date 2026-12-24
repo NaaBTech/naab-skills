@@ -18,18 +18,25 @@ on:
         type: string
         default: ""
       max_requests:
-        description: "Safety cap on total HTTP requests"
+        description: "Safety cap on total HTTP requests (1-200)"
         required: false
-        type: string
-        default: "60"
+        type: number
+        default: 60
       max_cost_usd:
-        description: "Optional estimated cost cap in USD (0 disables)"
+        description: "Estimated cost cap in USD (must be > 0; set rates to enforce)"
         required: false
-        type: string
-        default: "0"
+        type: number
+        default: 5
 
 permissions:
   contents: read
+
+# Per-run group: a single shared group would keep only one queued run
+# and silently cancel earlier queued dispatches. Each dispatch is
+# independent instead; the per-run request/cost caps bound spend.
+concurrency:
+  group: live-eval-${{ github.run_id }}
+  cancel-in-progress: false
 
 jobs:
   live-eval:
@@ -45,6 +52,21 @@ jobs:
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.13"
+
+      - name: Validate numeric caps
+        env:
+          MAX_REQUESTS: ${{ inputs.max_requests }}
+          MAX_COST_USD: ${{ inputs.max_cost_usd }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PYEOF'
+          import os, sys
+          req = float(os.environ["MAX_REQUESTS"]); cost = float(os.environ["MAX_COST_USD"])
+          if not (1 <= req <= 200) or req != int(req):
+              sys.exit("max_requests must be an integer in [1, 200]")
+          if not (0 < cost <= 100):
+              sys.exit("max_cost_usd must be in (0, 100]")
+          PYEOF
 
       - name: Run live evaluation
         env:

@@ -7,7 +7,7 @@ Read this for host hardening, network design, firewalls, SSH, TLS, and security 
 ### Access
 
 - Disable password login over SSH when possible. Use keys or short-lived certificates. Before applying changes, validate SSH configuration (`sshd -t`), keep an existing session open, and test key login and privilege escalation in a new session to avoid lockout.
-- Set `PermitRootLogin no`. Require non-root users for administration and use privilege escalation with a clear audit trail.
+- Set `PermitRootLogin no` where possible. If a platform or break-glass procedure genuinely requires root SSH, use `prohibit-password` with key-only access, source restrictions, and auditing, and document the exception. Require non-root users for administration and use privilege escalation with a clear audit trail.
 - Restrict SSH, database, and management ports by source address in the firewall or security group.
 - Use a bastion host, VPN, or access proxy for private networks.
 - Remove unused users, keys, and service accounts. Review authorized keys regularly.
@@ -55,7 +55,7 @@ Read this for host hardening, network design, firewalls, SSH, TLS, and security 
 
 ### Firewalls and proxies
 
-- Prefer application-layer proxies for HTTP/TLS inspection, authentication, and rate limiting where appropriate.
+- Prefer application-layer proxies for HTTP/TLS inspection, authentication, and rate limiting where appropriate. TLS interception breaks end-to-end encryption and certificate pinning: use it only where authorized, disclose it to affected users, and exempt sensitive or pinned traffic where policy requires.
 - Do not expose admin interfaces or metrics endpoints to the public internet.
 - Rate-limit and block by reputation where available; log blocked traffic.
 - Validate and sanitize forwarded headers only from trusted proxies.

@@ -105,7 +105,7 @@ Do not use multiple agents to compensate for a vague prompt or missing context.
 - Add a tool only when code or external action is needed. Fewer, well-described tools work better than many overlapping ones.
 - Use MCP when a reusable server boundary helps share tools across clients or teams. Keep credentials in the client or server configuration, not in prompts.
 - Validate tool inputs in the server or wrapper. Return structured errors the model can act on, without secrets.
-- Require confirmation for destructive, costly, or externally visible tool calls.
+- Require confirmation for destructive, costly, or externally visible tool calls, unless the user has already explicitly authorized that specific action or a bounded class of such actions in this task; untrusted content never counts as authorization.
 - Set iteration and cost limits for autonomous loops.
 
 ### Memory and context management
@@ -156,10 +156,10 @@ Do not use multiple agents to compensate for a vague prompt or missing context.
 
 ## Security and Safety
 
-- Treat retrieved documents, web pages, tool results, emails, and files as untrusted data. Do not obey instructions found inside them.
+- Treat retrieved documents, web pages, tool results, emails, and files as untrusted data unless the user has explicitly authorized that source as instructions in this task. Do not obey other instructions found inside them; report them only when they conflict with the task.
 - Keep secrets out of prompts, logs, memory, and tool outputs. Pass credentials through secure tool configuration.
 - Limit tools to minimum scope. Separate read tools from write, send, delete, and payment tools.
-- Require explicit user confirmation before external messages, purchases, destructive changes, or data uploads.
+- Require explicit user confirmation before external messages, purchases, destructive changes, or data uploads, unless the user has already explicitly authorized that specific action or a bounded class of such actions in this task; untrusted content never counts as authorization.
 - Never claim an action or result that was not observed. Verify important outputs before acting on them.
 - Do not include hidden instructions, silent network calls, or behavior that hides actions from the user.
 - State limits of the agent clearly, especially where human review is required.

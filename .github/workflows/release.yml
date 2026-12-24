@@ -14,6 +14,12 @@ on:
 permissions:
   contents: read
 
+# Per-ref group: runs for different tags/refs never queue behind (or
+# cancel) each other; same-ref runs still serialize.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -28,6 +34,16 @@ jobs:
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.13"
+
+      - name: Verify tag matches VERSION
+        if: github.ref_type == 'tag'
+        run: |
+          set -euo pipefail
+          expected="v$(tr -d ' \t\r\n' < VERSION)"
+          if [ "$GITHUB_REF_NAME" != "$expected" ]; then
+            echo "error: tag $GITHUB_REF_NAME does not match VERSION ($expected)" >&2
+            exit 1
+          fi
 
       - name: Validate repository, license, and offline regression baseline
         run: |

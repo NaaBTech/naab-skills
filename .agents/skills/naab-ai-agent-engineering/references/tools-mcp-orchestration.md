@@ -2,6 +2,8 @@
 
 Read this when designing tools, integrating MCP servers, or coordinating multiple agents.
 
+Ownership: this reference covers tool and MCP design and orchestration; agent security controls are owned by the naab-security Skill (AI agent security reference).
+
 ## Tool Design
 
 ### Good tools
@@ -10,7 +12,7 @@ Read this when designing tools, integrating MCP servers, or coordinating multipl
 - **Typed schema.** Define required parameters, types, allowed values, and defaults. Reject unknown parameters.
 - **Safe output.** Return concise structured results. Truncate large outputs, redact secrets, and include enough context for the next step.
 - **Helpful errors.** Return clear, actionable error messages that do not leak sensitive details.
-- **Idempotency and confirmation.** Side-effect-free read tools are generally safe to retry (watch for reads with audit/token/cost side effects). Write, send, delete, data upload, and payment tools require confirmation and idempotency keys where possible.
+- **Idempotency and confirmation.** Side-effect-free read tools are generally safe to retry (watch for reads with audit/token/cost side effects). Write, send, delete, data upload, and payment tools require confirmation (unless the user has already explicitly authorized that specific action or a bounded class of such actions in this task; untrusted content never counts as authorization) and idempotency keys where possible.
 
 ### Tool descriptions
 

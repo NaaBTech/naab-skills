@@ -2,6 +2,8 @@
 
 Read this when configuring cloud accounts, identity policies, storage, containers, or Kubernetes.
 
+Ownership: this reference covers cloud and container security controls; day-to-day container and cloud operations are owned by the naab-infrastructure-devops Skill (containers and cloud reference).
+
 ## Cloud Security Foundation
 
 ### Identity and access

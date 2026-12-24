@@ -18,6 +18,12 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SKILLS_ROOT = REPO_ROOT / ".agents" / "skills"
 LINK_RE = re.compile(r"\[([^\]]+)\]\(([^)]+)\)")
+# References must stay self-contained: no external URLs in any form
+# (standalone parity with the validator/security scan).
+EXTERNAL_URL_RE = re.compile(
+    r"(?:https?|ftp|file)://|\]\(\s*//|\bwww\.[A-Za-z0-9-]+\.[A-Za-z]{2,}",
+    re.IGNORECASE,
+)
 
 
 def shingles(text: str, size: int = 5) -> set[tuple[str, ...]]:
@@ -84,6 +90,12 @@ def main() -> int:
         linked = {}
         for text, target in LINK_RE.findall(refs_section):
             target = target.split("#", 1)[0].strip()
+            if target.startswith("<") and ">" in target:
+                target = target[1:target.index(">")].strip()
+            else:
+                target = re.split(r'\s+["\']', target, maxsplit=1)[0].strip()
+            if target.startswith("./"):
+                target = target[2:]
             if target.startswith("references/"):
                 linked[target] = (text.strip(), refs_section)
                 if not re.search(re.escape(target) + r"[^\n]*\bRead\b", refs_section):
@@ -93,8 +105,21 @@ def main() -> int:
                 if not has_exact_case_file(skill_dir, target):
                     problems.append(f"{skill_dir.name}: link target case or path does not exist: {target}")
 
+        # Ignore fenced code examples when scanning for early mentions.
+        _in_fence = False
+        _before_lines = []
+        for _line in before_refs.splitlines():
+            if _line.lstrip().startswith(("```", "~~~")):
+                _in_fence = not _in_fence
+                continue
+            if not _in_fence:
+                _before_lines.append(_line)
+        before_refs = "\n".join(_before_lines)
         for _text, target in LINK_RE.findall(before_refs):
-            if target.strip().startswith("references/"):
+            _t = target.strip()
+            if _t.startswith("./"):
+                _t = _t[2:]
+            if _t.startswith("references/"):
                 problems.append(
                     f"{skill_dir.name}: reference {target} is mentioned before the References section; "
                     "the main file should stay usable alone"
@@ -125,6 +150,9 @@ def main() -> int:
                 problems.append(f"{rel}: reference should open with a short 'Read this ...' scope note")
             if f.name == "SKILL.md":
                 problems.append(f"{rel}: reference must not be named SKILL.md")
+            for line_no, line in enumerate(lines, 1):
+                if EXTERNAL_URL_RE.search(line):
+                    problems.append(f"{rel}:{line_no}: external URL in reference content")
             for _, target in LINK_RE.findall(text):
                 target = target.strip().split("#", 1)[0]
                 if target and not target.lower().startswith(("http://", "https://", "mailto:")):

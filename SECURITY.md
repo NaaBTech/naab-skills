@@ -37,12 +37,14 @@ Every Skill in this repository follows [docs/SECURITY-POLICY.md](docs/SECURITY-P
 
 ## What This Repository Does Not Do
 
-- The repository contains Markdown Skill content and a local Python validation/export tool. It has no runtime service, database, or background network activity.
+- The repository contains Markdown Skill content and local Python tooling. It has no runtime service, database, or background network activity; the only network-capable path is the opt-in live evaluation mode described below.
 - Skills are instructions, not sandboxes. Always use Skills from trusted sources, review them before enabling, and keep your own access controls.
 
 ## Local Tooling
 
 `tools/naab-skills.py` uses only the Python standard library. It reads canonical files, validates them, and copies or zips them to local paths. It never downloads code and never sends data over the network.
+
+`tools/naab-eval.py` offline mode is likewise network-free. Its optional live mode is opt-in only: it sends evaluation prompts (with Skill text) to the endpoint configured via environment variables (`NAAB_EVAL_API_BASE`, HTTPS or localhost HTTP only, no embedded credentials), reads the API key from the environment, redacts credential shapes from reports, and is never run by ordinary CI (manual workflow dispatch only).
 
 ## License
 

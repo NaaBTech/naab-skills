@@ -51,7 +51,7 @@ Rules apply to copies: backups, logs, analytics, test data, caches, and exports 
 
 ### Test and development data
 
-- Use synthetic data for tests and demos. If real data is required, use masked or anonymized copies with approval.
+- Use synthetic data for tests and demos. If real data is required, use masked (pseudonymized, not anonymized) or truly anonymized copies with approval, and keep pseudonymized copies under the same controls as personal data.
 - Do not copy production databases to developer laptops without controls.
 - Clean up test data after use.
 

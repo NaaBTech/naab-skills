@@ -47,9 +47,9 @@ A healthy suite has many fast unit tests, a solid layer of integration tests at 
 
 ### Test data management
 
-- Never use real personal data or live credentials in test data. Use synthetic data or masked copies.
+- Never use real personal data or live credentials in test data. Use synthetic data; masked copies only with approval, treated as personal data with the same controls (consistent masking/tokenization is pseudonymization, not anonymization).
 - Prefer deterministic factories/generators (fixed seeds) so failures reproduce exactly.
-- Apply masking/tokenization consistently when creating anonymized datasets so foreign keys stay intact without preserving identity.
+- Apply masking/tokenization consistently when creating pseudonymized datasets so foreign keys stay intact; consistent masking is pseudonymization, not anonymization, and the result stays personal data under the same controls.
 - Create data per test or per run with unique identifiers. Clean up afterward and define retention for shared test environments.
 - Include edge data: empty values, unicode text, long strings, boundaries, duplicates, and invalid formats.
 

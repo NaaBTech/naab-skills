@@ -2,6 +2,8 @@
 
 Read this for Docker and Kubernetes practices, image management, and cloud resource deployment.
 
+Ownership: this reference covers container and cloud operations; security controls for the same platforms are owned by the naab-security Skill (cloud and container security reference).
+
 ## Container Images
 
 ### Dockerfile practices

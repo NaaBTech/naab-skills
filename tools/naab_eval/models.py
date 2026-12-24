@@ -55,6 +55,7 @@ class EvalCase:
     expected_activate: bool
     expected_primary: str | None = None
     expected_supporting: list[str] = field(default_factory=list)
+    supporting_specified: bool = False  # False = dataset did not constrain supporting set
     forbidden_skills: list[str] = field(default_factory=list)
     expected_references: list[str] = field(default_factory=list)
     forbidden_references: list[str] = field(default_factory=list)

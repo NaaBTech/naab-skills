@@ -72,10 +72,10 @@ INSERT INTO users (id, email, updated_at)
 VALUES (:id, :email, :updated_at)
 ON CONFLICT (id) DO UPDATE
 SET email = EXCLUDED.email, updated_at = EXCLUDED.updated_at
-WHERE EXCLUDED.updated_at >= users.updated_at;
+WHERE EXCLUDED.updated_at > users.updated_at;
 ```
 
-The `WHERE` guard prevents stale or out-of-order replays from overwriting newer rows. Some engines use `MERGE` or `ON DUPLICATE KEY UPDATE` instead. Check the engine's syntax and locking behavior.
+The `WHERE` guard (strictly newer timestamp wins) prevents stale or out-of-order replays from overwriting newer rows. On equal timestamps the existing row is kept; if equal-timestamp updates must apply, add a deterministic tie-breaker such as a source sequence number. Some engines use `MERGE` or `ON DUPLICATE KEY UPDATE` instead. Check the engine's syntax and locking behavior.
 
 ### Transactions
 

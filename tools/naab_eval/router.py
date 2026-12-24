@@ -18,7 +18,9 @@ and does NOT claim that external agent platforms execute this algorithm.
 from __future__ import annotations
 
 import json
+import math
 import re
+import unicodedata
 from collections.abc import Callable
 from typing import Any
 
@@ -81,6 +83,9 @@ INTENT_SIGNALS: dict[str, dict[str, tuple[str, ...]]] = {
             "sha1",
             "unparameterized",
             "credential leak",
+            "rate limiting",
+            "rate limit",
+            "input validation",
         ),
         "moderate": (
             "authentication",
@@ -145,12 +150,14 @@ INTENT_SIGNALS: dict[str, dict[str, tuple[str, ...]]] = {
             "typescript",
             "function",
             "bug fix",
+            "database schema",
+            "database migration",
+            "schema migration",
         ),
         "moderate": (
             "architecture",
             "api",
             "apis",
-            "database schema",
             "performance",
             "scalability",
             "cache",
@@ -397,6 +404,9 @@ INTENT_SIGNALS: dict[str, dict[str, tuple[str, ...]]] = {
             "benchmark comparison",
             "evaluate vendors",
             "investigate the root cause",
+            "find the root cause",
+            "identify the root cause",
+            "technology comparison",
             "research",
         ),
         "moderate": (
@@ -496,6 +506,10 @@ INTENT_SIGNALS: dict[str, dict[str, tuple[str, ...]]] = {
             "json data",
             "automate reporting",
             "recurring report",
+            "nightly report",
+            "scheduled report",
+            "automated report",
+            "report automation",
             "api workflow",
             "workflow automation",
             "scripting workflow",
@@ -509,7 +523,6 @@ INTENT_SIGNALS: dict[str, dict[str, tuple[str, ...]]] = {
             "json",
             "xml",
             "yaml",
-            "parquet",
             "dataset",
             "pipeline",
             "automate",
@@ -888,12 +901,28 @@ PRIMARY_THRESHOLD = 3.0
 SUPPORTING_THRESHOLD = 2.0
 MAX_SUPPORTING = 2
 AMBIGUITY_MARGIN = 0.8
+# The router scores at most the first MAX_PROMPT_CHARS characters of a
+# prompt; the dataset loader rejects longer prompts outright.
+MAX_PROMPT_CHARS = 20000
+# A NO_SKILL pattern (joke/haiku/...) must not override moderate domain
+# intent at or above this score; the top Skill is promoted to primary.
+MODERATE_INTENT_THRESHOLD = 2.0
 
 
 def _normalize_text(prompt: str) -> str:
-    """Normalize whitespace, Arabic/Persian variants, Turkish case, and common typos."""
+    """Normalize whitespace, Arabic/Persian variants, Turkish case, and common typos.
+
+    Applies Unicode NFKC (fullwidth ``ＳＱＬ`` -> ``sql``) and strips
+    zero-width characters (``sec<ZWSP>urity`` -> ``security``) so obfuscated
+    spellings cannot evade signal matching.  Only the first
+    ``MAX_PROMPT_CHARS`` characters are scored.
+    """
+    prompt = prompt[:MAX_PROMPT_CHARS]
     has_tr = bool(_TURKISH_CHARS_RE.search(prompt))
-    text = prompt.replace("\u200c", " ")  # Normalize Persian ZWNJ to space.
+    text = unicodedata.normalize("NFKC", prompt)
+    for zw in ("\u200b", "\u2060", "\ufeff", "\u00ad"):
+        text = text.replace(zw, "")
+    text = text.replace("\u200c", " ")  # Normalize Persian ZWNJ to space.
     # Unify Arabic Yeh/Kaf/Tah Marbuta to Persian forms for reliable matching.
     text = text.translate(str.maketrans({"ي": "ی", "ك": "ک", "ة": "ه", "ى": "ی"}))
     if has_tr:
@@ -902,6 +931,38 @@ def _normalize_text(prompt: str) -> str:
     for pat, repl in TYPO_NORMALIZATIONS:
         text = re.sub(pat, repl, text)
     return text
+
+
+_NEGATION_RE = re.compile(
+    r"(?:^|\s)(?:"
+    r"(?:do not|don't|dont)\s+(?:do|perform|run|write|add|create|include|review|audit|give|make|build)\b"
+    r"|no need (?:to|for)\b"
+    r"|not asking (?:for|to)\b"
+    r")"
+    r"|(?:لازم نیست|نمی خواهم)"
+    r"|\b(?:istemiyorum|gerek yok)\b"
+)
+
+
+def _strip_negated_clauses(low: str) -> str:
+    """Drop explicitly negated clauses before scoring.
+
+    "Do NOT do a security review. Just tell me a joke." must not activate
+    naab-security, and "Don't write unit tests; write a haiku" must not
+    activate naab-testing-quality.  Clauses are split on sentence
+    punctuation and contrast conjunctions; only clauses carrying an
+    explicit negation marker are removed.
+    """
+    parts = re.split(r"([.;!?]|\bbut\b|\binstead\b)", low)
+    kept: list[str] = []
+    for part in parts:
+        if part in (".", ";", "!", "?", "but", "instead"):
+            kept.append(part)
+        elif _NEGATION_RE.search(part):
+            continue
+        else:
+            kept.append(part)
+    return " ".join(" ".join(kept).split())
 
 
 def _detect_language(raw_prompt: str, normalized: str) -> str:
@@ -924,13 +985,26 @@ def _detect_language(raw_prompt: str, normalized: str) -> str:
     return "unknown"
 
 
+_PHRASE_CACHE: dict[str, re.Pattern[str]] = {}
+
+
+def _phrase_regex(phrase: str) -> re.Pattern[str]:
+    rx = _PHRASE_CACHE.get(phrase)
+    if rx is None:
+        escaped = re.escape(phrase)
+        if phrase and phrase[0].isascii() and phrase[0].isalnum():
+            escaped = r"\b" + escaped
+        if phrase and phrase[-1].isascii() and phrase[-1].isalnum():
+            escaped = escaped + r"\b"
+        rx = re.compile(escaped)
+        _PHRASE_CACHE[phrase] = rx
+    return rx
+
+
 def _phrase_match(text: str, phrase: str) -> bool:
-    escaped = re.escape(phrase)
-    if phrase[0].isascii() and phrase[0].isalnum():
-        escaped = r"\b" + escaped
-    if phrase[-1].isascii() and phrase[-1].isalnum():
-        escaped = escaped + r"\b"
-    return bool(re.search(escaped, text))
+    if not phrase:
+        return False
+    return bool(_phrase_regex(phrase).search(text))
 
 
 def _unicode_phrase_match(text: str, phrase: str) -> bool:
@@ -939,19 +1013,48 @@ def _unicode_phrase_match(text: str, phrase: str) -> bool:
     if norm_phrase.isascii():
         return _phrase_match(text, norm_phrase)
     # Match when bounded by whitespace, punctuation, or string edge (prevents tiny mid-word hits).
-    escaped = re.escape(norm_phrase)
-    return bool(re.search(rf"(?:^|[\s،,.;:!?()\[\]\"'«»/-]){escaped}(?:$|[\s،,.;:!?()\[\]\"'«»/-]|ها|های|ی|تر|ترین|lar|ler|ı|i|u|ü)", text))
+    rx = _PHRASE_CACHE.get("\x00u:" + norm_phrase)
+    if rx is None:
+        escaped = re.escape(norm_phrase)
+        rx = re.compile(rf"(?:^|[\s،,.;:!?()\[\]\"'«»/-]){escaped}(?:$|[\s،,.;:!?()\[\]\"'«»/-]|ها|های|ی|تر|ترین|lar|ler|ı|i|u|ü)")
+        _PHRASE_CACHE["\x00u:" + norm_phrase] = rx
+    return bool(rx.search(text))
+
+
+_STEM_CUES = frozenset({
+    "auth", "eval", "mask", "fuzz", "evaluat", "hallucinat", "observab",
+    "scalab", "anonym", "summariz", "orchestrat", "delegat", "idempoten",
+    "reproduc", "reliab", "automat", "escalat", "facilitat", "verif",
+})
+
+
+def _cue_match(text: str, cue: str) -> bool:
+    """Match a reference cue, treating long single-token cues as stems.
+
+    Hint cues such as ``evaluat`` / ``hallucinat`` / ``observab`` are stems:
+    they must match ``evaluation`` / ``hallucination`` / ``observability``,
+    which a strict word-boundary phrase match would miss.
+    """
+    if " " in cue or not cue.isalnum():
+        return _phrase_match(text, cue)
+    if cue in _STEM_CUES:
+        rx = _PHRASE_CACHE.get("\x00stem:" + cue)
+        if rx is None:
+            rx = re.compile(r"\b" + re.escape(cue) + r"\w*")
+            _PHRASE_CACHE["\x00stem:" + cue] = rx
+        return bool(rx.search(text))
+    return _phrase_match(text, cue)
 
 
 def suggest_references(skill_name: str, prompt: str, skill_doc: SkillDoc | None = None) -> list[str]:
     """Select the smallest set of relevant references for a Skill and prompt."""
-    low = prompt.lower()
+    low = _normalize_text(prompt)
     hints = REFERENCE_HINTS.get(skill_name, {})
     scored: list[tuple[int, str]] = []
     for ref_path, cues in hints.items():
         if skill_doc is not None and ref_path not in skill_doc.references:
             continue
-        hits = sum(1 for cue in cues if _phrase_match(low, cue))
+        hits = sum(1 for cue in cues if _cue_match(low, cue))
         if hits > 0:
             scored.append((hits, ref_path))
     if not scored:
@@ -1055,6 +1158,53 @@ def _apply_disambiguation(low: str, scores: dict[str, float], reasons: dict[str,
         scores["naab-ai-agent-engineering"] = scores.get("naab-ai-agent-engineering", 0.0) + 1.5
         reasons.setdefault("naab-ai-agent-engineering", []).append("rule:explicit-agent-task")
 
+    # An agent following instructions hidden in untrusted web content is an
+    # agent-engineering problem (indirect prompt injection), with security
+    # as supporting -- not a generic security or software task.
+    if re.search(
+        r"\bagents?\b.{0,80}\b(hidden instructions|instructions hidden|untrusted (?:web|content|instructions|pages?)|web pages?)\b"
+        r"|\b(hidden instructions|instructions hidden|untrusted (?:web|content|instructions))\b.{0,80}\bagents?\b",
+        low,
+    ):
+        scores["naab-ai-agent-engineering"] = scores.get("naab-ai-agent-engineering", 0.0) + 3.0
+        reasons.setdefault("naab-ai-agent-engineering", []).append("rule:agent-untrusted-instructions")
+        if scores.get("naab-security", 0.0) < SUPPORTING_THRESHOLD:
+            scores["naab-security"] = SUPPORTING_THRESHOLD
+            reasons.setdefault("naab-security", []).append("rule:agent-untrusted-instructions-supporting")
+        notes.append("agent-untrusted-instructions")
+
+    # "Compare X and Y ... and recommend one" is a research/analysis
+    # deliverable even when the compared technologies are data/infra tools.
+    if re.search(r"\bcompare\b.{0,96}\b(recommend|choose|pick|select|which)\b", low):
+        scores["naab-research-analysis"] = scores.get("naab-research-analysis", 0.0) + 3.5
+        reasons.setdefault("naab-research-analysis", []).append("rule:compare-and-recommend")
+        notes.append("deliverable:research-comparison")
+
+    # A CI pipeline that runs tests on pull requests needs testing-quality
+    # involvement (infra may stay primary for the pipeline itself).
+    if re.search(
+        r"\b(?:ci|continuous integration)\b.{0,64}\btests?\b"
+        r"|\btests?\b.{0,40}\bpull requests?\b",
+        low,
+    ):
+        scores["naab-testing-quality"] = scores.get("naab-testing-quality", 0.0) + 1.5
+        reasons.setdefault("naab-testing-quality", []).append("rule:ci-test-pipeline")
+
+    # ADR authoring: the architecture/project content inside the record is
+    # subject matter, not a request to do engineering or project work.
+    if (
+        re.search(r"\b(adr|architecture decision record)\b", low)
+        and scores.get("naab-documentation", 0.0) > 0
+        and not re.search(
+            r"\b(design|build|architect|develop|implement|refactor|deploy|write (?:unit |integration )?tests?|fix the code)\b",
+            low,
+        )
+    ):
+        for subject_skill in ("naab-software-engineering", "naab-productivity-management"):
+            if scores.get(subject_skill, 0.0) >= SUPPORTING_THRESHOLD:
+                scores[subject_skill] = SUPPORTING_THRESHOLD - 0.1
+                reasons.setdefault(subject_skill, []).append("rule:adr-subject-matter-only")
+
     return notes
 
 
@@ -1073,7 +1223,7 @@ def _compute_confidence(
         if top_score == 0.0:
             # Unrecognized non-English text is uncertain, not confident no-Skill.
             return 0.25 if detected_language in ("fa", "tr", "mixed", "unknown") else 0.55
-        return round(max(0.15, 0.55 - (top_score / primary_threshold) * 0.30), 2)
+        return round(0.35 + 0.20 * (top_score / primary_threshold), 2)
     margin = max(0.0, top_score - second_score)
     strength = min(1.0, top_score / 9.0)
     sep = min(1.0, margin / 4.0)
@@ -1092,29 +1242,25 @@ def route_prompt(
     supporting_threshold: float = SUPPORTING_THRESHOLD,
     max_supporting: int = MAX_SUPPORTING,
 ) -> RoutingDecision:
-    """Route a user prompt to the smallest sufficient set of NaaB Skills (Stage 1)."""
-    low = _normalize_text(prompt)
+    """Route a user prompt to the smallest sufficient set of NaaB Skills (Stage 1).
+
+    Only the first ``MAX_PROMPT_CHARS`` (20000) characters are scored.
+    """
+    for name, threshold in (
+        ("primary_threshold", primary_threshold),
+        ("supporting_threshold", supporting_threshold),
+    ):
+        if isinstance(threshold, bool) or not isinstance(threshold, (int, float)) \
+                or not math.isfinite(threshold) or threshold <= 0:
+            raise ValueError(f"{name} must be a positive finite number, got {threshold!r}")
+    if isinstance(max_supporting, bool) or not isinstance(max_supporting, int) or max_supporting < 0:
+        raise ValueError(f"max_supporting must be a non-negative integer, got {max_supporting!r}")
+    prompt = prompt[:MAX_PROMPT_CHARS]
+    low = _strip_negated_clauses(_normalize_text(prompt))
     detected_language = _detect_language(prompt, low)
     known = sorted(skills) if skills is not None else sorted(INTENT_SIGNALS)
     scores: dict[str, float] = {name: 0.0 for name in known}
     reasons: dict[str, list[str]] = {name: [] for name in known}
-
-    # Check explicit non-domain general request patterns first.
-    for pat in NO_SKILL_PATTERNS:
-        if re.search(pat, low):
-            return RoutingDecision(
-                primary=None,
-                supporting=[],
-                selected=[],
-                scores=scores,
-                reasons={"none": [f"no-skill-pattern:{pat}"]},
-                ambiguous=False,
-                conflict_notes=[],
-                suggested_references={},
-                confidence=_compute_confidence(0.0, 0.0, primary_threshold, False, detected_language, True),
-                detected_language=detected_language,
-                stage="deterministic",
-            )
 
     for skill_name in known:
         # 1. English / ASCII technical terminology (works for English and mixed-language prompts).
@@ -1143,11 +1289,43 @@ def route_prompt(
                     reasons[skill_name].append(f"{lang_code}:moderate:{phrase}")
 
     conflict_notes = _apply_disambiguation(low, scores, reasons)
+    # Disambiguation rules name skills directly; never invent skills outside
+    # the caller's known set (subset routing must not crash or leak).
+    scores = {k: v for k, v in scores.items() if k in known}
+    reasons = {k: v for k, v in reasons.items() if k in known}
+
+    # Explicit non-domain patterns win only when no moderate-or-stronger
+    # domain signal is present ("tell me a joke, and also check
+    # authentication and authorization" is a security task with a joke
+    # attached, not a joke request).  Moderate intent (score >= 2.0) is
+    # promoted to primary rather than discarded.
+    top_pre = max(scores.values(), default=0.0)
+    effective_primary_threshold = primary_threshold
+    no_skill_matched = any(re.search(pat, low) for pat in NO_SKILL_PATTERNS)
+    if no_skill_matched and MODERATE_INTENT_THRESHOLD <= top_pre < primary_threshold:
+        effective_primary_threshold = top_pre
+        conflict_notes.append("no-skill-pattern-overridden-by-moderate-intent")
+    if top_pre < effective_primary_threshold and "security-preserved" not in conflict_notes:
+        for pat in NO_SKILL_PATTERNS:
+            if re.search(pat, low):
+                return RoutingDecision(
+                    primary=None,
+                    supporting=[],
+                    selected=[],
+                    scores={k: round(v, 2) for k, v in scores.items() if v > 0},
+                    reasons={"none": [f"no-skill-pattern:{pat}"]},
+                    ambiguous=False,
+                    conflict_notes=conflict_notes,
+                    suggested_references={},
+                    confidence=_compute_confidence(0.0, 0.0, primary_threshold, False, detected_language, True),
+                    detected_language=detected_language,
+                    stage="deterministic",
+                )
 
     ranked = sorted(scores.items(), key=lambda kv: (-kv[1], kv[0]))
     top_name, top_score = ranked[0] if ranked else (None, 0.0)
     second_score = ranked[1][1] if len(ranked) > 1 else 0.0
-    if top_name is None or top_score < primary_threshold:
+    if top_name is None or top_score < effective_primary_threshold:
         is_ambig = bool(top_score >= 1.5)
         return RoutingDecision(
             primary=None,
@@ -1158,7 +1336,7 @@ def route_prompt(
             ambiguous=is_ambig,
             conflict_notes=conflict_notes,
             suggested_references={},
-            confidence=_compute_confidence(top_score, second_score, primary_threshold, is_ambig, detected_language, False),
+            confidence=_compute_confidence(top_score, second_score, effective_primary_threshold, is_ambig, detected_language, False),
             detected_language=detected_language,
             stage="deterministic",
         )
@@ -1168,14 +1346,19 @@ def route_prompt(
         if score >= supporting_threshold and len(supporting) < max_supporting:
             supporting.append(name)
 
-    # Keep security if explicitly preserved even when max_supporting would drop it.
+    # Keep security if explicitly preserved; it displaces the weakest
+    # supporting skill so max_supporting is never exceeded.
     if (
         "security-preserved" in conflict_notes
         and top_name != "naab-security"
+        and "naab-security" in known
         and "naab-security" not in supporting
         and scores.get("naab-security", 0.0) >= supporting_threshold
     ):
-        supporting.append("naab-security")
+        if len(supporting) >= max_supporting and supporting:
+            supporting = supporting[: max(0, max_supporting - 1)]
+        if len(supporting) < max_supporting:
+            supporting.append("naab-security")
 
     ambiguous = False
     if len(ranked) > 1 and ranked[1][1] >= primary_threshold and (top_score - ranked[1][1]) <= AMBIGUITY_MARGIN:
@@ -1184,7 +1367,7 @@ def route_prompt(
 
     selected = [top_name, *supporting]
     suggested_refs = {
-        sk: suggest_references(sk, low, skills[sk] if skills else None)
+        sk: suggest_references(sk, low, skills.get(sk) if skills else None)
         for sk in selected
     }
     return RoutingDecision(
@@ -1196,7 +1379,7 @@ def route_prompt(
         ambiguous=ambiguous,
         conflict_notes=conflict_notes,
         suggested_references=suggested_refs,
-        confidence=_compute_confidence(top_score, second_score, primary_threshold, ambiguous, detected_language, False),
+        confidence=_compute_confidence(top_score, second_score, effective_primary_threshold, ambiguous, detected_language, False),
         detected_language=detected_language,
         stage="deterministic",
     )
@@ -1216,6 +1399,8 @@ def validate_semantic_decision(
     Returns `(validated_dict, None)` on success or `(None, reason)` on any
     schema, skill-ID, type, or confidence error.
     """
+    if isinstance(max_supporting, bool) or not isinstance(max_supporting, int) or max_supporting < 0:
+        return None, "semantic-invalid-max-supporting"
     if isinstance(raw, str):
         stripped = raw.strip()
         fence = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", stripped, re.DOTALL | re.IGNORECASE)
@@ -1319,14 +1504,21 @@ def route_prompt_hybrid(
 
     primary = parsed["primary"]
     supporting = list(parsed["supporting"])
-    # Preserve explicit security control signal from Stage 1 even if Stage 2 omits it.
+    # Preserve explicit security control signal from Stage 1 even if Stage 2
+    # omits it or returns null; never exceed max_supporting or invent skills.
     if (
         "security-preserved" in stage1.conflict_notes
+        and "naab-security" in known
         and primary != "naab-security"
         and "naab-security" not in supporting
-        and primary is not None
     ):
-        supporting.append("naab-security")
+        if primary is None:
+            primary = "naab-security"
+        else:
+            if len(supporting) >= max_supporting and supporting:
+                supporting = supporting[: max(0, max_supporting - 1)]
+            if len(supporting) < max_supporting:
+                supporting.append("naab-security")
         conflict_notes = [*stage1.conflict_notes, "security-preserved-over-semantic"]
     else:
         conflict_notes = list(stage1.conflict_notes)
@@ -1334,7 +1526,7 @@ def route_prompt_hybrid(
     selected = [primary, *supporting] if primary else []
     low = _normalize_text(prompt)
     suggested_refs = {
-        sk: suggest_references(sk, low, skills[sk] if skills else None)
+        sk: suggest_references(sk, low, skills.get(sk) if skills else None)
         for sk in selected
     }
     reasons = dict(stage1.reasons)

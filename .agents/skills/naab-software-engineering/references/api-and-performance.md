@@ -13,7 +13,7 @@ Read this for API design and integration, database schema and migrations, and pe
 
 ### Requests and responses
 
-- Validate all input: required fields, types, ranges, enums, and reject (or explicitly handle) unknown fields.
+- Validate all input: required fields, types, ranges, enums. Reject unknown fields on write endpoints unless the contract specifies ignore-for-compatibility; never mass-assign privileged fields.
 - Use explicit response fields instead of leaking database rows directly.
 - Paginate list endpoints with a stable sort and cursor or page parameters. Set maximum page sizes.
 - Provide idempotency keys for create or payment style operations that may be retried.

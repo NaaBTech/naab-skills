@@ -10,6 +10,7 @@ beyond a single skill (skill inventory, reference counts, section coverage).
 from __future__ import annotations
 
 import importlib.util
+import re
 import sys
 from pathlib import Path
 
@@ -49,6 +50,25 @@ def main() -> int:
         problems.append(f"missing expected skills: {sorted(missing)}")
     if extra:
         problems.append(f"unexpected skills: {sorted(extra)}")
+
+    # CATALOG descriptions must match SKILL.md frontmatter verbatim; even a
+    # one-word drift fails.
+    catalog_path = REPO_ROOT / "CATALOG.md"
+    catalog_text = catalog_path.read_text(encoding="utf-8") if catalog_path.is_file() else ""
+    catalog_descriptions = {}
+    for section in re.split(r"^## `", catalog_text, flags=re.MULTILINE)[1:]:
+        name_match = re.match(r"(naab-[a-z0-9-]+)`", section)
+        desc_match = re.search(r"^- \*\*Description:\*\* (.+)$", section, re.MULTILINE)
+        if name_match and desc_match:
+            catalog_descriptions[name_match.group(1)] = desc_match.group(1).strip()
+    for info in infos:
+        catalog_desc = catalog_descriptions.get(info["name"])
+        if catalog_desc is None:
+            problems.append(f"CATALOG.md: missing Description for '{info['name']}'")
+        elif catalog_desc != info["meta"]["description"].strip():
+            problems.append(
+                f"CATALOG.md: description for '{info['name']}' differs from SKILL.md frontmatter"
+            )
 
     for info in infos:
         if len(info["references"]) < 3:

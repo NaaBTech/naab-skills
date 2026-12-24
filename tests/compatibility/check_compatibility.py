@@ -48,8 +48,9 @@ README_PLATFORM_KEYS = {
 
 def load_tool():
     spec = importlib.util.spec_from_file_location("naab_skills_tool", TOOL_PATH)
+    if spec is None or spec.loader is None:
+        raise RuntimeError(f"cannot load tool from {TOOL_PATH}")
     module = importlib.util.module_from_spec(spec)
-    assert spec.loader is not None
     spec.loader.exec_module(module)
     return module
 
@@ -65,6 +66,9 @@ def main() -> int:
         return 1
 
     matrix = MATRIX_PATH.read_text(encoding="utf-8")
+    if "## Compatibility Matrix" not in matrix:
+        print("FAIL: docs/PLATFORM-COMPATIBILITY.md has no '## Compatibility Matrix' section")
+        return 1
     matrix_section = matrix.split("## Compatibility Matrix", 1)[1].split("\n## ", 1)[0]
     rows: dict[str, tuple[str, str]] = {}
     for line in matrix_section.splitlines():
@@ -73,9 +77,15 @@ def main() -> int:
             line,
         )
         if match:
+            if match.group(1) in rows:
+                problems.append(f"duplicate compatibility matrix row: '{match.group(1)}'")
             rows[match.group(1)] = (match.group(3), line)
 
     expected_platforms = [*tool.PLATFORMS, "chatgpt"]
+    for platform in sorted(set(rows) - set(expected_platforms)):
+        problems.append(f"unknown platform row in compatibility matrix: '{platform}'")
+    if "chatgpt" in rows and rows["chatgpt"][0] != "Importable":
+        problems.append("platform 'chatgpt': status must stay 'Importable' (manual import only)")
     for platform in expected_platforms:
         if platform not in rows:
             problems.append(f"platform '{platform}' is missing from PLATFORM-COMPATIBILITY.md")
@@ -93,9 +103,80 @@ def main() -> int:
         if "Tested" in row and "Not tested" not in row and "not been tested" not in row:
             problems.append(f"platform '{platform}': row claims 'Tested' without evidence")
 
+    # Matrix rows must name the tool's export target; export table modes and
+    # .gitignore must agree with the registry.
+    for platform, spec in tool.PLATFORMS.items():
+        if platform in rows and spec["mode"] == "copy" and f"`{spec['target']}/`" not in rows[platform][1] and f"`{spec['target']}" not in rows[platform][1]:
+            problems.append(
+                f"platform '{platform}': matrix row does not mention export target {spec['target']}/"
+            )
+
+    # Parse the Export Targets table and compare mode + target path against
+    # the registry; a wrong mode or target in the docs must fail.
+    if "## Export Targets" not in matrix:
+        problems.append("docs/PLATFORM-COMPATIBILITY.md has no '## Export Targets' section")
+        export_section = ""
+    else:
+        export_section = matrix.split("## Export Targets", 1)[1].split("\n## ", 1)[0]
+    export_rows: dict[str, tuple[str, str]] = {}
+    for line in export_section.splitlines():
+        match = re.match(
+            r"^\|\s*(?:`([a-z0-9-]+)`|(ChatGPT[^|]*?))\s*\|\s*([a-z]+)\s*\|\s*([^|]+?)\s*\|",
+            line,
+        )
+        if not match:
+            continue
+        key = match.group(1) or "chatgpt"
+        if key in export_rows:
+            problems.append(f"duplicate export-targets row: '{key}'")
+        export_rows[key] = (match.group(3), match.group(4))
+    for platform in sorted(set(export_rows) - set(expected_platforms)):
+        problems.append(f"unknown platform row in export targets table: '{platform}'")
+    if "chatgpt" not in export_rows:
+        problems.append("export targets table is missing the ChatGPT manual-import row")
+    elif export_rows["chatgpt"][0] != "manual":
+        problems.append(
+            f"platform 'chatgpt': export mode '{export_rows['chatgpt'][0]}' != 'manual'"
+        )
+    for platform, spec in tool.PLATFORMS.items():
+        if platform not in export_rows:
+            problems.append(f"platform '{platform}' is missing from the export targets table")
+            continue
+        mode, output = export_rows[platform]
+        if mode != spec["mode"]:
+            problems.append(
+                f"platform '{platform}': export mode '{mode}' != registry mode '{spec['mode']}'"
+            )
+        if spec["mode"] == "copy" and output.strip().strip("`") != spec["target"] + "/":
+            problems.append(
+                f"platform '{platform}': export target '{output.strip()}' "
+                f"!= registry target '{spec['target']}/'"
+            )
+        elif spec["mode"] == "package" and (
+            f"{spec['target']}/" not in output or f"-{tool.VERSION}.zip" not in output
+        ):
+            problems.append(
+                f"platform '{platform}': package output '{output.strip()}' does not name "
+                f"'{spec['target']}/...-{tool.VERSION}.zip'"
+            )
+        elif spec["mode"] == "native" and f"`{spec['target']}/`" not in output:
+            problems.append(
+                f"platform '{platform}': native export row does not name '{spec['target']}/'"
+            )
+    gitignore = (REPO_ROOT / ".gitignore").read_text(encoding="utf-8") if (REPO_ROOT / ".gitignore").is_file() else ""
+    for platform, spec in tool.PLATFORMS.items():
+        if spec["mode"] == "copy" and f"{spec['target']}/" not in gitignore:
+            problems.append(f".gitignore does not cover export target {spec['target']}/ ({platform})")
+
     # Check README platform table stays aligned with the compatibility matrix.
     readme_text = README_PATH.read_text(encoding="utf-8")
-    readme_section = readme_text.split("## Supported Platforms", 1)[1].split("\n## ", 1)[0]
+    if "## Supported Platforms" not in readme_text:
+        problems.append("README.md has no '## Supported Platforms' section")
+        readme_section = ""
+    else:
+        readme_section = readme_text.split("## Supported Platforms", 1)[1].split("\n## ", 1)[0]
+    if re.search(r"(?i)runtime[- ]tested|tested on (claude|codex|cursor|copilot|gemini)", readme_text):
+        problems.append("README.md claims runtime testing; update runtime-results.md evidence first")
     readme_rows: dict[str, str] = {}
     for line in readme_section.splitlines():
         if line.startswith("| ") and not line.startswith("| Platform") and not line.startswith("|---"):

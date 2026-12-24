@@ -29,7 +29,7 @@ Rules:
 - `name`: required, lowercase, matches directory.
 - `description`: required, 1024 characters maximum, no `<` or `>`.
 - The description must state **what** the Skill does and **when** to use it. Use "Use when ...".
-- Keep descriptions short (about 250–400 characters is typical) because they are loaded on every turn.
+- Keep descriptions short (about 250-400 characters is typical): on platforms that preload Skill descriptions, they are loaded on every turn, and some platforms truncate long listings.
 - Do not add platform-specific fields (`paths`, `icon`, `disable-model-invocation`, `allowed-tools`, `metadata`, and so on) to canonical files.
 - Block scalar `>-` is recommended to avoid YAML quoting problems.
 
@@ -58,7 +58,7 @@ Sections may be adapted only when a domain clearly needs it, and all required he
 ## 4. Content Size and Progressive Disclosure
 
 - Target about 2,000–3,500 tokens for the body.
-- Hard limits enforced by the validator: body under 24,000 bytes (Antigravity preload limit) and at most 500 lines (Agent Skills recommendation).
+- Hard limits enforced by the validator: body under 24,000 bytes (chosen to stay under documented preload limits on some platforms, for example Antigravity at the last check; re-verify platform limits before relying on the exact figure) and at most 500 lines (Agent Skills recommendation).
 - The body must work alone. A platform that supports only single-file `SKILL.md` upload must still get a useful Skill.
 - Move deep detail, checklists, tables, and extended examples into `references/`.
 - Do not create references to raise file count. Create a reference only when a topic has enough depth to justify it.

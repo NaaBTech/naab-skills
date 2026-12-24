@@ -12,8 +12,8 @@ Order stages from fast feedback to slow verification:
 2. Fast security checks (secret scan, dependency audit) and unit tests.
 3. Build and package the artifact once with a unique version.
 4. Integration tests and artifact/image scan.
-5. Publish or promote the verified artifact.
-6. Deploy to staging and run smoke tests.
+5. Deploy to staging and run smoke tests.
+6. Publish or promote the verified artifact.
 7. Manual or automated approval, then deploy to production.
 
 ### Practices
@@ -22,7 +22,7 @@ Order stages from fast feedback to slow verification:
 - Use separate credentials per environment and keep them in the CI secret store. Never echo secrets.
 - Cache dependencies carefully by lockfile hash; do not cache secrets or build output that hides changes.
 - Make pipelines deterministic and reproducible. Avoid manual steps that only one person can do.
-- Build once and promote the same artifact through environments.
+- Build once; deploy that same artifact to staging first, then promote it unchanged to production.
 - Fail fast. Keep logs readable and store test artifacts, reports, and screenshots.
 - Keep pipeline configuration in version control with review and branch protection.
 - Clean up preview or temporary environments after use.
@@ -31,10 +31,10 @@ Order stages from fast feedback to slow verification:
 
 ### Signals
 
-- **Metrics:** request rate, error rate, latency percentiles, saturation (CPU, memory, disk, connections, queue depth).
+- **Metrics (golden signals):** latency (percentiles), traffic (request rate), errors (error rate), and saturation (CPU, memory, disk, connections, queue depth).
 - **Logs:** structured, correlated with request IDs, sensitive data redacted, retained per policy.
 - **Traces:** request path across services for latency and error localization.
-- **Events and alerts:** deployments, configuration changes, autoscaling events.
+- **Events:** deployments, configuration changes, autoscaling events. Derive alerts from the golden signals and user-visible symptoms, not from raw event volume.
 - **Vendor-neutral instrumentation:** prefer standard telemetry interfaces (for example OpenTelemetry SDKs and OTLP export) so metrics, logs, and traces stay portable across backends. Verify current SDK conventions against official docs before adopting new attributes.
 
 ### Alerting

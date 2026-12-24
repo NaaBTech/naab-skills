@@ -133,7 +133,7 @@ Define rules for completeness, uniqueness, validity, consistency, and timeliness
 - Format queries readable and consistent with project style.
 - Use explicit JOIN syntax and join conditions. Avoid accidental cross joins.
 - Handle NULLs deliberately in comparisons, filters, and aggregates.
-- Use parameters or safe escaping. Never build queries from raw user input.
+- Parameterize values; allow-list identifiers (escaping is not a substitute). Never build queries from raw user input.
 - Use window functions for ranking and running totals where supported.
 - Avoid SELECT * in production queries and views.
 

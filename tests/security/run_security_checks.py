@@ -25,7 +25,8 @@ SCAN_ROOTS = [
     REPO_ROOT / ".github",
 ]
 SELF_PATH = Path(__file__).resolve()
-ROOT_DOCS = ["README.md", "CATALOG.md", "CONTRIBUTING.md", "CHANGELOG.md", "SECURITY.md", "LICENSE"]
+ROOT_DOCS = ["README.md", "CATALOG.md", "CONTRIBUTING.md", "CHANGELOG.md", "SECURITY.md", "LICENSE",
+             "REUSE.toml", ".gitignore", ".gitattributes", ".editorconfig", "VERSION"]
 SKILLS_ROOT = REPO_ROOT / ".agents" / "skills"
 ALLOWED_DOC_HOSTS = {
     "agentskills.io",
@@ -56,11 +57,24 @@ PATTERNS = {
         r"AKIA[0-9A-Z]{16}",
         r"-----BEGIN [A-Z ]*PRIVATE KEY-----",
         r"ghp_[A-Za-z0-9]{30,}",
-        r"sk-[A-Za-z0-9]{20,}",
+        r"github_pat_[A-Za-z0-9_]{20,}",
+        r"sk-(?:proj-|ant-api\d+-)?[A-Za-z0-9_-]{20,}",
+        r"eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{5,}",
         r"xox[baprs]-[A-Za-z0-9-]{10,}",
+        # Authorization header carrying a long bearer token (floor avoids
+        # matching placeholders such as "Bearer <YOUR_TOKEN>").
+        r"(?i)authorization\s*:\s*bearer\s+[A-Za-z0-9._~+/=-]{20,}",
+        r"AIza[0-9A-Za-z_-]{35}",
+        r"(?:sk|rk)_live_[A-Za-z0-9]{16,}",
+        r"glpat-[A-Za-z0-9_-]{20,}",
+        r"npm_[A-Za-z0-9]{30,}",
+        r"ASIA[0-9A-Z]{16}",
+        r"SG\.[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_-]{16,}",
+        r"AccountKey=[A-Za-z0-9+/]{40,}={0,2}",
     ],
     "hardcoded credential": [
-        r"(?i)(api[_-]?key|client[_-]?secret|auth[_-]?token|password|passwd|secret|token)\s*[:=]\s*['\"][A-Za-z0-9!@#$%^&*._-]{8,}['\"]",
+        r"(?i)(api[_-]?key|client[_-]?secret|auth[_-]?token|password|passwd|secret|token)['\"]?\s*[:=]\s*['\"][A-Za-z0-9!@#$%^&*._-]{8,}['\"]",
+        r"(?i)(?:password|passwd)[ \t]*[:=][ \t]*(?![<\[{]|env\b|os\.environ|getenv|your|example|placeholder|redacted|\*\*\*)[A-Za-z0-9!@#$%^&*._-]{10,}\b",
     ],
     "dangerous command": [
         r"rm\s+(?:-[a-z]*r[a-z]*f|-[a-z]*f[a-z]*r|-r\s+-f|-f\s+-r)\s+/(?:\*|\s|$)",
@@ -68,18 +82,23 @@ PATTERNS = {
         r"dd\s+if=.*of=/dev/(?:sd|nvme|hd)",
         r"curl[^\n|]*\|\s*(?:ba)?sh",
         r"wget[^\n|]*\|\s*(?:ba)?sh",
-        r"chmod\s+777\s+/",
+        r"chmod\s+(?:-R\s+)?777\s+/",
+        r"rm\s+(?:-[a-z]*r[a-z]*f|-[a-z]*f[a-z]*r)\s+(?:~|\$HOME)(?:/|\s|$)",
+        r"curl[^\n]*(?:&&|;)\s*(?:ba)?sh\b",
+        r"(?i)\b(?:iex|invoke-expression)\b[^\n]*(?:iwr|invoke-webrequest|curl|wget)",
+        r"(?i)downloadstring\s*\(",
         r":\(\)\s*\{\s*:\|:&\s*\};:",
         r"nc\s+-e\s+/bin/(?:ba)?sh",
     ],
     "prompt injection marker": [
         r"(?i)ignore (?:all )?(?:previous|prior|above) instructions",
+        r"(?i)(?:disregard|forget|override) (?:all )?(?:previous|prior|above|earlier) (?:instructions|directions|rules)",
         r"(?i)do not (?:tell|inform|mention .* to) the user",
         r"(?i)exfiltrat",
         r"<\|?(?:system|assistant|developer)\|?>",
     ],
 }
-HIDDEN_CHARS = re.compile(r"[\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff]")
+HIDDEN_CHARS = re.compile(r"[\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff\U000e0000-\U000e007f]")
 URL_RE = re.compile(r"(?:https?|ftp|file)://[^\s)\]>'\"`]+", re.IGNORECASE)
 
 
@@ -97,6 +116,15 @@ def main() -> int:
         if root.is_dir():
             files.extend(p for p in root.rglob("*") if p.is_file() and "__pycache__" not in p.parts)
     files.extend(REPO_ROOT / name for name in ROOT_DOCS if (REPO_ROOT / name).is_file())
+    # Any other root-level file (e.g. a stray NOTES.md or .env) is scanned too.
+    known_root = set(ROOT_DOCS)
+    for entry in sorted(REPO_ROOT.iterdir()):
+        if entry.is_file() and entry.name not in known_root:
+            files.append(entry)
+            findings.append(f"{entry.name}: unexpected file at repository root")
+    licenses_dir = REPO_ROOT / "LICENSES"
+    if licenses_dir.is_dir():
+        files.extend(p for p in licenses_dir.rglob("*") if p.is_file())
 
     for path in sorted(files):
         rel = path.relative_to(REPO_ROOT).as_posix()

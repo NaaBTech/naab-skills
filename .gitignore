@@ -30,3 +30,14 @@ venv/
 Thumbs.db
 .idea/
 .vscode/
+
+# Secrets and local agent/tool state (never commit)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.freebuff/
+.codex/skills/
+.windsurf/skills/
+.clinerules/skills/

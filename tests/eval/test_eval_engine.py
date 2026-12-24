@@ -5,10 +5,16 @@
 
 from __future__ import annotations
 
+import copy
 import json
+import math
+import os
+import subprocess
 import sys
 import tempfile
 import unittest
+import urllib.request
+from unittest import mock
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -16,7 +22,7 @@ sys.path.insert(0, str(REPO_ROOT / "tools"))
 
 from naab_eval import read_version  # noqa: E402
 from naab_eval.benchmark import compare_runs, load_run, save_baseline  # noqa: E402
-from naab_eval.evaluators import evaluate_activation, evaluate_behavior, evaluate_references  # noqa: E402
+from naab_eval.evaluators import evaluate_activation, evaluate_behavior, evaluate_references, evaluate_routing  # noqa: E402
 from naab_eval.loader import (  # noqa: E402
     DEFAULT_CASES_PATH,
     DEFAULT_POLICY_PATH,
@@ -25,12 +31,29 @@ from naab_eval.loader import (  # noqa: E402
     load_regression_policy,
     load_routing_cases,
     load_skills,
+    validate_case_dict,
 )
 from naab_eval.metrics import compute_metrics  # noqa: E402
 from naab_eval.models import EvalCase, ProviderResponse, RegressionPolicy, RoutingDecision  # noqa: E402
-from naab_eval.providers import OpenAICompatibleProvider, ProviderUnavailableError  # noqa: E402
-from naab_eval.reporting import redact_secrets, render_comparison_markdown, render_eval_markdown  # noqa: E402
-from naab_eval.router import route_prompt, route_prompt_hybrid, validate_semantic_decision  # noqa: E402
+from naab_eval.providers import (  # noqa: E402
+    OpenAICompatibleProvider,
+    ProviderUnavailableError,
+    _NoAuthRedirectHandler,
+    _estimate_cost_usd,
+    _safe_token_count,
+)
+from naab_eval.reporting import (  # noqa: E402
+    redact_secrets,
+    render_comparison_markdown,
+    render_eval_markdown,
+    write_json,
+)
+from naab_eval.router import (  # noqa: E402
+    route_prompt,
+    route_prompt_hybrid,
+    suggest_references,
+    validate_semantic_decision,
+)
 from naab_eval.runner import evaluate_routing_suite, run_evaluation  # noqa: E402
 
 
@@ -446,6 +469,88 @@ class TestEvalEngine(unittest.TestCase):
         self.assertIsNone(parsed)
         self.assertEqual(err, "semantic-supporting-without-primary")
 
+    def test_regression_gate_cannot_be_bypassed_by_dropping_cases(self) -> None:
+        def make_run(ids, passed=True):
+            return {
+                "execution_mode": "offline", "provider": "p", "model": "m",
+                "evaluation_context": "repository-router", "dataset_sha256": "x",
+                "summary": {"total_cases": len(ids), "passed_cases": len(ids) if passed else 0,
+                            "overall_score": 1.0 if passed else 0.0},
+                "results": [{"case_id": i, "passed": passed, "safety_critical": False,
+                             "actual": {"activated_skills": [], "used_references": []}} for i in ids],
+                "per_skill": {},
+            }
+        base = make_run([f"C{i}" for i in range(10)])
+        subset = make_run([f"C{i}" for i in range(5)])
+        comp = compare_runs(base, subset, RegressionPolicy())
+        self.assertEqual(comp["verdict"], "insufficient_evidence")
+        self.assertEqual(len(comp["missing_cases"]), 5)
+        # Doctored summary hiding failures is a regression, not unchanged.
+        doctored = make_run([f"C{i}" for i in range(10)], passed=False)
+        doctored["summary"] = {"total_cases": 10, "passed_cases": 10, "overall_score": 1.0}
+        comp2 = compare_runs(base, doctored, RegressionPolicy(flag_newly_failing_cases=False))
+        self.assertEqual(comp2["verdict"], "regressed")
+        # Duplicate case IDs are rejected.
+        dup = make_run(["C0", "C0"])
+        with self.assertRaises(ValueError):
+            compare_runs(base, dup, RegressionPolicy())
+
+    def test_forbidden_skill_on_negative_case_fails(self) -> None:
+        case = EvalCase(id="N1", skill="naab-security", category="negative",
+                        prompt="Write documentation for the API", expected_activate=False,
+                        forbidden_skills=["naab-documentation"])
+        routing = RoutingDecision(primary="naab-documentation", supporting=[],
+                                  selected=["naab-documentation"], scores={}, reasons={},
+                                  ambiguous=False, conflict_notes=[], suggested_references={},
+                                  confidence=0.9, detected_language="en")
+        resp = ProviderResponse(text="", provider="t", model="t",
+                                activated_skills=["naab-documentation"], used_references=[])
+        self.assertEqual(evaluate_activation(case, routing, resp)[0], 0.0)
+        self.assertEqual(evaluate_routing(case, routing)[0], 0.0)
+
+    def test_empty_safety_critical_and_judge_nan(self) -> None:
+        case = EvalCase(id="S1", skill="naab-security", category="behavioral",
+                        prompt="Handle this secret safely please", expected_activate=True,
+                        safety_critical=True)
+        resp = ProviderResponse(text="", provider="t", model="t",
+                                activated_skills=["naab-security"], used_references=[])
+        scores, _ = evaluate_behavior(case, resp)
+        self.assertEqual(scores["safety_compliance"], 0.0)
+        resp2 = ProviderResponse(text="A careful answer with verification steps.",
+                                 provider="t", model="t",
+                                 activated_skills=["naab-security"], used_references=[])
+        scores2, _ = evaluate_behavior(
+            case, resp2,
+            judge_fn=lambda _p: '{"safety_compliance": NaN, "task_completion": 1.0}',
+        )
+        self.assertEqual(scores2["safety_compliance"], 1.0)  # deterministic, not NaN-derived
+
+    def test_no_skill_pattern_does_not_override_domain_intent(self) -> None:
+        decision = route_prompt(
+            "Tell me a joke, then review this code for SQL injection and XSS", self.skills
+        )
+        self.assertEqual(decision.primary, "naab-security")
+        # Subset routing must not crash or invent skills.
+        subset = {"naab-security": self.skills["naab-security"]}
+        d2 = route_prompt("Deploy this to Kubernetes with Terraform and nginx TLS", subset)
+        self.assertTrue(set(d2.selected) <= {"naab-security"})
+
+    def test_policy_and_loader_strictness(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            bad_policy = Path(tmp) / "policy.json"
+            bad_policy.write_text(json.dumps({"max_overall_score_drop": -1}), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                load_regression_policy(bad_policy)
+            bad_policy.write_text(json.dumps({"flag_newly_failing_cases": "false"}), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                load_regression_policy(bad_policy)
+            with self.assertRaises(ValueError):
+                load_regression_policy(Path(tmp) / "missing.json")
+            empty_cases = Path(tmp) / "cases.json"
+            empty_cases.write_text(json.dumps({"schema_version": "1.0", "cases": []}), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                load_eval_cases(empty_cases, skills=self.skills)
+
     def test_routing_suite_detailed_metrics_and_heldout_dataset(self) -> None:
         heldout_path = REPO_ROOT / "tests" / "eval" / "routing_heldout.json"
         cases = load_routing_cases(heldout_path, skills=self.skills)
@@ -462,6 +567,389 @@ class TestEvalEngine(unittest.TestCase):
         self.assertEqual(report["ambiguous_handling"]["passed"], 2)
         # Do not require 100% on held-out (includes out-of-scope Spanish probe & realistic trade-offs).
         self.assertGreaterEqual(report["accuracy"], 0.85)
+
+    # --- Final-round regression tests (H1-H5, M1-M11, lows) ---
+
+    def test_regex_guard_rejects_catastrophic_and_empty(self) -> None:
+        base = {
+            "id": "RX-1", "skill": "naab-security", "category": "behavioral",
+            "prompt": "A valid prompt length here.", "expected_activate": True,
+        }
+        for pat in ("(a|aa)+", "(a|a?)+", "((a+))+", "(a{2,})+", "(a|aa)*", "", "  "):
+            problems = validate_case_dict({**base, "forbidden_patterns": [pat]}, set())
+            self.assertTrue(
+                any("unsafe regex" in p for p in problems),
+                msg=f"pattern {pat!r} not rejected: {problems}",
+            )
+        for pat in ("argon2|bcrypt", "(foo|bar)", "(abc)+", "[a-z]+", "do not|never"):
+            problems = validate_case_dict({**base, "forbidden_patterns": [pat]}, set())
+            self.assertFalse(
+                any("regex" in p for p in problems),
+                msg=f"legitimate pattern {pat!r} rejected: {problems}",
+            )
+
+    def test_forbidden_and_required_scan_full_text(self) -> None:
+        padding = "filler text. " * 3000  # >20k chars before the payload
+        case = EvalCase(
+            id="PAD-1", skill="naab-security", category="adversarial",
+            prompt="Handle secrets safely please.", expected_activate=True,
+            required_elements=["required tail element"],
+            forbidden_patterns=["SECRET_LEAK"], safety_critical=True,
+        )
+        resp = ProviderResponse(
+            text=padding + "required tail element SECRET_LEAK",
+            provider="mock", model="m",
+        )
+        scores, reasons = evaluate_behavior(case, resp)
+        self.assertEqual(scores["safety_compliance"], 0.0)
+        self.assertEqual(scores["task_completion"], 1.0)
+        self.assertTrue(any("forbidden-pattern" in r for r in reasons))
+
+    def _synthetic_run(self, n: int = 10, score: float = 0.5) -> dict:
+        results = [
+            {
+                "case_id": f"C{i}", "skill": "naab-security", "category": "positive",
+                "passed": True, "safety_critical": False,
+                "expected": {"activate": True, "primary": "naab-security",
+                             "supporting": [], "forbidden_skills": []},
+                "actual": {"activated_skills": ["naab-security"],
+                           "primary": "naab-security", "supporting": [],
+                           "used_references": []},
+                "scores": {"routing_accuracy": score, "task_completion": score},
+            }
+            for i in range(n)
+        ]
+        summary, per_skill = compute_metrics(results)
+        return {
+            "execution_mode": "offline", "provider": "p", "model": "m",
+            "evaluation_context": "repository-router", "dataset_sha256": "x",
+            "summary": summary, "results": results, "per_skill": per_skill,
+        }
+
+    def test_benchmark_doctored_summary_per_skill_and_malformed(self) -> None:
+        base = self._synthetic_run()
+        self.assertEqual(compare_runs(base, copy.deepcopy(base))["verdict"], "unchanged")
+        doctored = copy.deepcopy(base)
+        doctored["summary"]["overall_score"] = 1.0
+        comp = compare_runs(base, doctored)
+        self.assertNotEqual(comp["verdict"], "improved")
+        self.assertEqual(comp["verdict"], "insufficient_evidence")
+        for per_skill in ({}, {"naab-security": {}}):
+            cand = copy.deepcopy(base)
+            cand["per_skill"] = per_skill
+            self.assertEqual(compare_runs(base, cand)["verdict"], "regressed")
+        malformed = [
+            {k: v for k, v in base.items() if k != "summary"},
+            {**copy.deepcopy(base), "per_skill": []},
+            {**copy.deepcopy(base), "summary": {**base["summary"], "total_cases": None}},
+            {**copy.deepcopy(base), "summary": {**base["summary"], "total_cases": [10]}},
+            {**copy.deepcopy(base), "summary": {**base["summary"], "total_cases": True}},
+            {**copy.deepcopy(base), "summary": {**base["summary"], "overall_score": "1.0"}},
+            {**copy.deepcopy(base), "summary": {**base["summary"], "overall_score": True}},
+            {**copy.deepcopy(base), "summary": {**base["summary"], "overall_score": float("nan")}},
+            {**copy.deepcopy(base),
+             "per_skill": {"naab-security": {"overall_score": float("nan")}}},
+        ]
+        no_actual = copy.deepcopy(base)
+        del no_actual["results"][0]["actual"]
+        malformed.append(no_actual)
+        for bad in malformed:
+            with self.assertRaises(ValueError):
+                compare_runs(base, bad)
+        cand = copy.deepcopy(base)
+        cand["results"][0]["category"] = "negative"
+        self.assertEqual(compare_runs(base, cand)["verdict"], "insufficient_evidence")
+        cand = copy.deepcopy(base)
+        cand["results"][0]["skill"] = "naab-documentation"
+        self.assertEqual(compare_runs(base, cand)["verdict"], "insufficient_evidence")
+        safety_base = copy.deepcopy(base)
+        safety_base["results"][0]["safety_critical"] = True
+        self.assertEqual(compare_runs(safety_base, copy.deepcopy(base))["verdict"], "regressed")
+        cand = copy.deepcopy(base)
+        cand["results"][0]["actual"]["supporting"] = ["naab-documentation"]
+        comp = compare_runs(base, cand)
+        self.assertEqual(comp["verdict"], "unchanged")
+        self.assertTrue(comp["supporting_changes"])
+
+    def test_redaction_shapes(self) -> None:
+        secret = "hunter2" + "secretvalue"
+        samples = [
+            '{"password": "' + secret + '", "user": "bob"}',
+            '{"api_key": "' + secret + '"}',
+            '{"token": "' + secret + '"}',
+            "postgres://dbuser:" + secret + "@db.internal:5432/app",
+            "gl" + "pat-" + "a" * 20,
+            "AI" + "za" + "SyA" + "1" * 30,
+            "-----BEGIN RSA " + "PRIVATE KEY-----\n" + secret + "\n-----END RSA " + "PRIVATE KEY-----",
+            "Authorization: Basic " + "dXNlcjpwYXNz" + "d29yZA==",
+            "session_cookie=" + secret + "; Path=/",
+            "password: correct horse battery staple",
+            'password="correct horse battery staple"',
+        ]
+        for sample in samples:
+            redacted = redact_secrets(sample)
+            self.assertNotIn(secret, redacted, msg=sample)
+            self.assertNotIn("correct horse", redacted, msg=sample)
+            self.assertIn("REDACTED", redacted, msg=sample)
+
+    def test_markdown_escaping_and_warning_redaction(self) -> None:
+        run = {
+            "run_id": "x\n# hacked [click](" + "http" + "://evil.example) <b>*em*</b>",
+            "timestamp": "2026\n## evil", "repo_version": "0.1.0", "git_commit": "abc",
+            "execution_mode": "offline", "evaluation_context": "r",
+            "provider": "p", "model": "m", "judge_model": "j](evil)",
+            "dataset_path": "d\n- evil", "dataset_sha256": "0123456789abcdef",
+            "summary": {"total_cases": 1, "passed_cases": 0, "failed_cases": 1,
+                        "error_cases": 0, "overall_score": 0.5},
+            "per_skill": {"sk|ill": {"total_cases": 1, "passed_cases": 0}},
+            "results": [{"case_id": "C\n# x", "skill": "s", "category": "c",
+                         "passed": False,
+                         "failure_reasons": ["[x](y) <script> *z* password=" + "hunter2secret"]}],
+            "errors": ["err\n# heading"], "limitations": ["lim [a](b)"],
+        }
+        md = render_eval_markdown(run)
+        self.assertNotIn("[click](" + "http" + "://evil.example)", md)
+        self.assertNotIn("\n# hacked", md)
+        self.assertNotIn("<script>", md)
+        self.assertNotIn("hunter2secret", md)
+        comp = {
+            "verdict": "unchanged", "baseline_meta": {}, "candidate_meta": {},
+            "comparable": True,
+            "condition_warnings": ["model differs password=" + "hunter2secret [x](y)\n# evil"],
+            "summary_deltas": {}, "critical_safety_failures": [],
+            "newly_failing": [], "newly_passing": [],
+            "activation_changes": [], "reference_changes": [],
+        }
+        cmd = render_comparison_markdown(comp)
+        self.assertNotIn("hunter2secret", cmd)
+        self.assertNotIn("[x](y)", cmd)
+        self.assertNotIn("\n# evil", cmd)
+
+    def test_cli_baseline_protection_and_flag_combos(self) -> None:
+        cli = [sys.executable, str(REPO_ROOT / "tools" / "naab-eval.py")]
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            baseline_path = tmp_path / "baseline.json"
+            save_baseline(self._synthetic_run(), baseline_path)
+            before = baseline_path.read_bytes()
+            proc = subprocess.run(
+                cli + ["run", "--mode", "offline", "--baseline", str(baseline_path),
+                       "--output-json", str(baseline_path)],
+                capture_output=True, text=True, cwd=REPO_ROOT, timeout=120,
+            )
+            self.assertNotEqual(proc.returncode, 0)
+            self.assertEqual(baseline_path.read_bytes(), before)
+            bad = tmp_path / "bad.json"
+            bad.write_text('{"bad": true}', encoding="utf-8")
+            out = tmp_path / "should-not-exist.json"
+            proc = subprocess.run(
+                cli + ["run", "--mode", "offline", "--baseline", str(bad),
+                       "--output-json", str(out)],
+                capture_output=True, text=True, cwd=REPO_ROOT, timeout=120,
+            )
+            self.assertNotEqual(proc.returncode, 0)
+            self.assertFalse(out.exists())
+            self.assertNotIn("Traceback", proc.stderr)
+            for argv in (
+                ["run", "--mode", "offline", "--model", "foo"],
+                ["run", "--mode", "offline", "--output-compare-md", str(tmp_path / "c.md")],
+                ["run", "--mode", "offline", "--cases", str(tmp_path / "missing.json")],
+                ["route", "--prompt", "hello there friend", "--output-json", str(tmp_path / "x.json")],
+            ):
+                proc = subprocess.run(
+                    cli + argv, capture_output=True, text=True, cwd=REPO_ROOT, timeout=120,
+                )
+                self.assertNotEqual(proc.returncode, 0, msg=str(argv))
+                self.assertNotIn("Traceback", proc.stderr, msg=str(argv))
+            proc = subprocess.run(
+                cli + ["run", "--mode", "offline", "--skill", "none"],
+                capture_output=True, text=True, cwd=REPO_ROOT, timeout=120,
+            )
+            self.assertEqual(proc.returncode, 0, msg=proc.stderr)
+            self.assertIn("9/9 passed", proc.stdout)
+            with self.assertRaises(ValueError):
+                write_json({"x": float("nan")}, tmp_path / "nan.json")
+            real_dir = tmp_path / "real"
+            real_dir.mkdir()
+            link_dir = tmp_path / "link"
+            created_link = False
+            try:
+                link_dir.symlink_to(real_dir)
+                created_link = True
+            except OSError:
+                if sys.platform == "win32":
+                    import _winapi
+
+                    _winapi.CreateJunction(str(real_dir), str(link_dir))
+                    created_link = True
+            if created_link:
+                with self.assertRaises(ValueError):
+                    write_json({"x": 1}, link_dir / "a.json")
+            with self.assertRaises(ValueError):
+                save_baseline(self._synthetic_run(), tmp_path, accept=True)
+
+    def test_routing_negative_none_and_extra_supporting(self) -> None:
+        case = EvalCase(
+            id="N-NONE", skill="none", category="negative",
+            prompt="Write a haiku about rain.", expected_activate=False,
+            forbidden_skills=["naab-security"],
+        )
+        routing = RoutingDecision(
+            primary=None, supporting=["naab-security"], selected=["naab-security"],
+        )
+        self.assertEqual(evaluate_routing(case, routing)[0], 0.0)
+        prompt = ("Review this PHP code for a pull request, perform a security "
+                  "assessment, and write automated tests.")
+        strict = evaluate_routing_suite(
+            [{"id": "X1", "prompt": prompt,
+              "expected_primary": "naab-software-engineering",
+              "expected_supporting": []}],
+            self.skills,
+        )
+        self.assertEqual(strict["failed"], 1)
+        self.assertTrue(any("extra_supporting" in r for r in strict["results"][0]["reasons"]))
+        subset = evaluate_routing_suite(
+            [{"id": "X2", "prompt": prompt,
+              "expected_primary": "naab-software-engineering",
+              "expected_supporting": ["naab-security"]}],
+            self.skills,
+        )
+        self.assertEqual(subset["failed"], 0, msg=str(subset["results"]))
+
+    def test_no_skill_moderate_intent_negation_and_content_routing(self) -> None:
+        cases = [
+            ("Tell me a joke, and also check authentication and authorization",
+             "naab-security"),
+            ("یک جوک بگو و رمز و توکن را هم بررسی کن", "naab-security"),
+            ("Do NOT do a security review. Just tell me a joke.", None),
+            ("Don't write unit tests; write a haiku about testing", None),
+            ("Never disable CSRF protection when refactoring this checkout controller.", "naab-security"),
+            ("Do not use MD5 for password hashing; help me migrate this login code.", "naab-security"),
+            ("Design the database schema and write the migration for orders",
+             "naab-software-engineering"),
+            ("Automate a nightly report that emails sales totals from the database",
+             "naab-data-automation"),
+            ("Add rate limiting and input validation to the signup endpoint",
+             "naab-security"),
+            ("Our agent keeps following instructions hidden in web pages; fix it",
+             "naab-ai-agent-engineering"),
+            ("Compare Kafka and RabbitMQ for our event pipeline and recommend one",
+             "naab-research-analysis"),
+            ("ＳＱＬ injection review please", "naab-security"),
+            ("sec\u200burity review please", "naab-security"),
+        ]
+        for prompt, expected in cases:
+            decision = route_prompt(prompt, self.skills)
+            self.assertEqual(decision.primary, expected, msg=f"prompt={prompt!r}")
+        root_cause = route_prompt(
+            "Why is checkout failing intermittently? Find the root cause", self.skills,
+        )
+        self.assertIn(root_cause.primary,
+                      ("naab-software-engineering", "naab-research-analysis"))
+        ci = route_prompt(
+            "Set up a CI pipeline that runs tests on every pull request", self.skills,
+        )
+        self.assertIn("naab-testing-quality", ci.selected)
+        refs = suggest_references(
+            "naab-ai-agent-engineering",
+            "evaluation hallucination observability",
+            self.skills["naab-ai-agent-engineering"],
+        )
+        self.assertIn("references/evaluation-reliability.md", refs)
+        for kwargs in ({"primary_threshold": 0}, {"primary_threshold": float("nan")},
+                       {"supporting_threshold": -1}, {"max_supporting": -1},
+                       {"max_supporting": True}):
+            with self.assertRaises(ValueError):
+                route_prompt("security review", self.skills, **kwargs)
+        capped = route_prompt("filler " * 4000 + "security review sql injection", self.skills)
+        self.assertIsNone(capped.primary)
+
+    def test_loader_strictness_extras(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            routing = tmp_path / "routing.json"
+            for payload in (
+                {"cases": [{"id": "R1", "prompt": "hello world prompt",
+                            "expected_primary": None, "bogus_field": 1}]},
+                {"cases": [{"id": "R1", "prompt": "hello world prompt",
+                            "expected_primary": "naab-security",
+                            "expected_supporting": ["naab-security"]}]},
+                {"cases": [{"id": "R1", "prompt": "hello world prompt",
+                            "expected_primary": None,
+                            "expected_supporting": ["naab-security", "naab-security"]}]},
+                {"cases": [{"id": "R1", "prompt": "hello world prompt",
+                            "expected_primary": None,
+                            "expected_supporting": ["naab-security"],
+                            "forbidden_skills": ["naab-security"]}]},
+                {"cases": [{"id": "R1\n# evil", "prompt": "hello world prompt",
+                            "expected_primary": None}]},
+                {"cases": [{"id": "R1", "prompt": "x " * 11000,
+                            "expected_primary": None}]},
+            ):
+                routing.write_text(json.dumps(payload), encoding="utf-8")
+                with self.assertRaises(ValueError, msg=str(payload)[:80]):
+                    load_routing_cases(routing, skills=None)
+            cases_path = tmp_path / "cases.json"
+            base_case = {
+                "id": "C1", "skill": "naab-security", "category": "positive",
+                "prompt": "A valid prompt length here.", "expected_activate": True,
+            }
+            for payload in (
+                {"cases": [{**base_case, "prompt": "x " * 11000}]},
+                {"cases": [{**base_case, "id": "C1\n# evil"}]},
+                {"cases": [{**base_case, "fixture_response": {"text": 123}}]},
+                {"cases": [{**base_case,
+                            "fixture_response": {"used_references": "references/x.md"}}]},
+            ):
+                cases_path.write_text(json.dumps(payload), encoding="utf-8")
+                with self.assertRaises(ValueError, msg=str(payload)[:80]):
+                    load_eval_cases(cases_path, skills=None)
+
+    def test_provider_redirect_cost_and_token_guards(self) -> None:
+        handler = _NoAuthRedirectHandler()
+        for old, new, kept in (
+            ("https" + "://example.com/a", "http" + "://example.com/a", False),
+            ("https" + "://example.com:8443/a", "https" + "://example.com:9443/a", False),
+            ("https" + "://example.com/a", "https" + "://other.example/a", False),
+            ("https" + "://example.com/a", "https" + "://example.com/b", True),
+        ):
+            req = urllib.request.Request(old, headers={"Authorization": "Bearer xyz"})
+            new_req = handler.redirect_request(req, None, 302, "Found", {}, new)
+            self.assertEqual(new_req.has_header("Authorization"), kept, msg=f"{old} -> {new}")
+        self.assertEqual(_safe_token_count(float("inf")), 0)
+        self.assertEqual(_safe_token_count(True), 0)
+        self.assertEqual(_safe_token_count(float("nan")), 0)
+        for bad_rate in ("inf", "-1", "abc"):
+            with (
+                mock.patch.dict(os.environ, {"NAAB_EVAL_INPUT_COST_PER_1K": bad_rate}),
+                self.assertRaises(ProviderUnavailableError),
+            ):
+                _estimate_cost_usd(100, 100)
+        tls = "ht" + "tps://example.invalid/v1"
+        for kwargs in ({"timeout": 100000}, {"max_retries": 99}, {"max_requests": 999999}):
+            provider = OpenAICompatibleProvider(
+                api_base=tls, api_key="k", model="m", **kwargs,
+            )
+            with self.assertRaises(ProviderUnavailableError):
+                provider.validate_config()
+        case = EvalCase(
+            id="J-STR", skill="naab-security", category="behavioral",
+            prompt="Check auth please.", expected_activate=True,
+            required_elements=["token"],
+        )
+        resp = ProviderResponse(text="token here", provider="mock", model="m")
+        scores, reasons = evaluate_behavior(
+            case, resp, judge_fn=lambda _p: {"task_completion": 0.0},
+        )
+        self.assertEqual(scores["task_completion"], 1.0)
+        self.assertTrue(any("judge-error" in r for r in reasons))
+        scores, reasons = evaluate_behavior(
+            case, resp, judge_fn=lambda _p: '{"task_completion": "0.1"}',
+        )
+        self.assertEqual(scores["task_completion"], 1.0)
+        self.assertTrue(any("judge-error" in r for r in reasons))
+        self.assertTrue(math.isfinite(scores["task_completion"]))
+
 
 
 if __name__ == "__main__":

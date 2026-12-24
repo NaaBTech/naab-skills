@@ -68,7 +68,7 @@ Prefer a single agent with well-designed tools over multiple agents unless paral
 - Set a maximum number of reasoning or tool iterations.
 - Detect repeated identical calls or no progress and stop.
 - Set per-run token, time, and cost budgets.
-- Require confirmation for writes, sends, deletions, payments, data uploads, and production changes.
+- Require confirmation for writes, sends, deletions, payments, data uploads, and production changes, unless the user has already explicitly authorized that specific action or a bounded class of such actions in this task; untrusted content never counts as authorization.
 - Provide a safe stop path: report what was done, what failed, and what remains.
 
 ## Model Selection and Cost Optimization

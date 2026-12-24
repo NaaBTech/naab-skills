@@ -31,6 +31,16 @@ def load_tool():
     return module
 
 
+def load_release():
+    spec = importlib.util.spec_from_file_location(
+        "naab_build_release", REPO_ROOT / "tools" / "build_release.py"
+    )
+    module = importlib.util.module_from_spec(spec)
+    assert spec.loader is not None
+    spec.loader.exec_module(module)
+    return module
+
+
 def write_valid_skill(root: Path, name: str = "naab-demo", extra_body: str = "") -> Path:
     tool = load_tool()
     skill_dir = root / name
@@ -115,7 +125,7 @@ def main() -> int:
         _, errs = tool.validate_all(case_root)
         check(
             "link case mismatch caught",
-            any("case does not match" in e or "does not exist" in e for e in errs),
+            any("does not match filesystem" in e or "does not exist" in e for e in errs),
             str(errs),
         )
 
@@ -372,6 +382,237 @@ def main() -> int:
         except tool.ValidationError:
             check("invalid VERSION rejected", True)
         check("authoritative VERSION matches tool.VERSION", tool.read_version() == tool.VERSION)
+
+        # 24. Invalid-YAML frontmatter must not pass (platform parser would fail).
+        for label, desc_line in (
+            ("colon in plain scalar", "description: Provides: demo guidance. Use when testing."),
+            ("comment truncates plain scalar", "description: Provides demo guidance # note. Use when testing."),
+            ("no space after colon", "description:Provides demo guidance. Use when testing."),
+            ("unclosed quote", 'description: "Provides demo guidance. Use when testing.'),
+            ("unknown escape", 'description: "Provides demo \\q guidance. Use when testing."'),
+        ):
+            try:
+                tool.parse_frontmatter(f"---\nname: naab-demo\n{desc_line}\n---\n")
+                check(f"frontmatter rejects {label}", False)
+            except tool.ValidationError:
+                check(f"frontmatter rejects {label}", True)
+        # \u003c must decode to '<' so the description ban can see it.
+        fm_esc, _ = tool.parse_frontmatter(
+            '---\nname: naab-demo\ndescription: "a \\u003cb\\u003e. Use when testing."\n---\n'
+        )
+        check("unicode escape decoded", "<b>" in fm_esc["description"], fm_esc["description"])
+        # BOM + block-scalar variants accepted.
+        fm_bom, _ = tool.parse_frontmatter(
+            "\ufeff--- # comment\nname: naab-demo\ndescription: >+\n  Provides demo. Use when testing.\n---\n"
+        )
+        check("BOM and >+ accepted", "Use when" in fm_bom["description"])
+
+        # 25. Reference contents are validated (external URL / bad UTF-8 / escape link).
+        ref_root = tmp_path / "refbad"
+        ref_skill = write_valid_skill(ref_root)
+        (ref_skill / "references" / "guide.md").write_text(
+            "# Guide\n\nRead this. See [x](" + "HT" + "TPS://example.invalid) and [y](../../outside.md).\n",
+            encoding="utf-8",
+        )
+        _, errs = tool.validate_all(ref_root)
+        check("reference external URL caught", any("reference" in e and "external" in e for e in errs), str(errs))
+        check("reference escape link caught", any("escapes" in e for e in errs), str(errs))
+        (ref_skill / "references" / "guide.md").write_bytes(b"# Guide\n\xff\xfe binary")
+        _, errs = tool.validate_all(ref_root)
+        check("reference invalid UTF-8 caught", any("UTF-8" in e for e in errs), str(errs))
+
+        # 26. Headings inside fenced code do not satisfy required sections; empty sections fail.
+        fence_root = tmp_path / "fence"
+        fence_skill = write_valid_skill(fence_root)
+        md = fence_skill / "SKILL.md"
+        text = md.read_text(encoding="utf-8").replace("## Verification\n\nContent for Verification.\n", "")
+        text += "\n```markdown\n## Verification\n\nFake.\n```\n"
+        md.write_text(text, encoding="utf-8")
+        _, errs = tool.validate_all(fence_root)
+        check("fenced heading does not count", any("missing required section: '## Verification'" in e for e in errs), str(errs))
+
+        # 27. Package overwrite requires force; strict SemVer.
+        pkg_out = tmp_path / "pkg"
+        zp = tool.build_zip(good_skill, pkg_out, skills_root=good_root)
+        zp.write_bytes(b"user-modified")
+        try:
+            tool.build_zip(good_skill, pkg_out, skills_root=good_root)
+            check("package overwrite without force refused", False)
+        except tool.ValidationError:
+            check("package overwrite without force refused", True)
+        tool.build_zip(good_skill, pkg_out, skills_root=good_root, force=True)
+        check("package overwrite with force works", zp.read_bytes() != b"user-modified")
+        for bad in ("01.02.03", "1.0.0-alpha..1", "1.0.0+meta..x"):
+            bad_ver.write_text(bad + "\n", encoding="utf-8")
+            try:
+                tool.read_version(bad_ver)
+                check(f"non-SemVer {bad} rejected", False)
+            except tool.ValidationError:
+                check(f"non-SemVer {bad} rejected", True)
+
+        # 28. H2: an indented '---' inside a block scalar is content, not
+        # the frontmatter delimiter; checks see the full description.
+        h2_root = tmp_path / "h2"
+        h2_skill = write_valid_skill(h2_root)
+        h2_md = h2_skill / "SKILL.md"
+        h2_md.write_text(
+            h2_md.read_text(encoding="utf-8").replace(
+                "  Provides demo guidance for testing validation. Use when running tool tests.\n",
+                "  Provides demo guidance. Use when running tool tests.\n"
+                "  ---\n"
+                "  See www.example.com/x for details.\n",
+            ),
+            encoding="utf-8",
+        )
+        _, errs = tool.validate_all(h2_root)
+        check(
+            "indented --- does not truncate frontmatter",
+            any("external URL" in e and "description" in e for e in errs),
+            str(errs),
+        )
+        try:
+            tool.parse_frontmatter(
+                "---\nname: naab-demo\ndescription: Provides demo guidance. Use when testing.\n  ---\n"
+            )
+            check("indented closing delimiter rejected", False)
+        except tool.ValidationError:
+            check("indented closing delimiter rejected", True)
+
+        # 29. M4: proper fence tracking and HTML-comment stripping.
+        fence4_root = tmp_path / "fence4"
+        fence4_skill = write_valid_skill(fence4_root)
+        f4_md = fence4_skill / "SKILL.md"
+        f4_text = f4_md.read_text(encoding="utf-8").replace(
+            "## Verification\n\nContent for Verification.\n", ""
+        )
+        f4_text += "\n````markdown\n```\n## Verification\n\nFake.\n```\n````\n"
+        f4_md.write_text(f4_text, encoding="utf-8")
+        _, errs = tool.validate_all(fence4_root)
+        check(
+            "heading inside longer fence does not count",
+            any("missing required section: '## Verification'" in e for e in errs),
+            str(errs),
+        )
+        comment_root = tmp_path / "comment"
+        comment_skill = write_valid_skill(comment_root)
+        c_md = comment_skill / "SKILL.md"
+        c_md.write_text(
+            c_md.read_text(encoding="utf-8")
+            .replace(
+                "## Verification\n\nContent for Verification.\n",
+                "<!-- ## Verification\n\nContent. -->\n",
+            )
+            .replace(
+                "- [Demo guide](references/guide.md) — Read when testing.\n",
+                "<!-- - [Demo guide](references/guide.md) -->\n",
+            ),
+            encoding="utf-8",
+        )
+        _, errs = tool.validate_all(comment_root)
+        check(
+            "heading in HTML comment does not count",
+            any("missing required section: '## Verification'" in e for e in errs),
+            str(errs),
+        )
+        check(
+            "reference linked only in HTML comment does not count",
+            any("not linked" in e for e in errs),
+            str(errs),
+        )
+
+        # 30. M7: package-mode export preflights every destination; a
+        # differing existing ZIP without --force means zero writes.
+        pkg_dest = tmp_path / "pkg-preflight"
+        pkg_dest.mkdir()
+        beta_zip = pkg_dest / f"naab-beta-{tool.VERSION}.zip"
+        beta_zip.write_bytes(b"user-modified")
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            rc_pkg = tool.export_package(multi_infos, pkg_dest, force=False, skills_root=multi_root)
+        check("package preflight refuses differing ZIP", rc_pkg == 1)
+        check(
+            "package preflight wrote nothing",
+            not (pkg_dest / f"naab-alpha-{tool.VERSION}.zip").exists()
+            and beta_zip.read_bytes() == b"user-modified",
+        )
+        with contextlib.redirect_stdout(io.StringIO()):
+            rc_pkg_force = tool.export_package(multi_infos, pkg_dest, force=True, skills_root=multi_root)
+        check(
+            "package --force writes all ZIPs",
+            rc_pkg_force == 0 and (pkg_dest / f"naab-alpha-{tool.VERSION}.zip").is_file(),
+        )
+
+        # 31. H1: build_release refuses to replace a non-empty directory
+        # without a prior manifest.json marker; empty and prior-release
+        # directories are fine; <file>/release is a clean error.
+        release = load_release()
+        precious = tmp_path / "precious"
+        precious.mkdir()
+        (precious / "keep.txt").write_text("keep-me", encoding="utf-8")
+        _manifest, problems = release.build_release(precious)
+        check(
+            "release refuses non-empty dir without marker",
+            bool(problems) and (precious / "keep.txt").read_text(encoding="utf-8") == "keep-me",
+            str(problems),
+        )
+        blocker = tmp_path / "blocker-file"
+        blocker.write_text("x", encoding="utf-8")
+        _manifest, problems = release.build_release(blocker / "release")
+        check("release output under a file is a clean error", bool(problems), str(problems))
+        rel_out = tmp_path / "release-out"
+        rel_out.mkdir()
+        manifest, problems = release.build_release(rel_out)
+        check(
+            "release into empty dir succeeds",
+            not problems and manifest.get("artifact_count") == 13,
+            str(problems),
+        )
+        manifest, problems = release.build_release(rel_out)
+        check(
+            "release into prior release dir succeeds",
+            not problems and manifest.get("artifact_count") == 13,
+            str(problems),
+        )
+
+        # 32. Assorted final-round checks: out-of-range YAML escape is a
+        # clean error, www./protocol-relative URLs and empty references
+        # are rejected, reserved name words and negated activation fail.
+        try:
+            tool.parse_frontmatter(
+                '---\nname: naab-demo\ndescription: "Provides demo \\U00110000 guidance. Use when testing."\n---\n'
+            )
+            check("out-of-range YAML escape rejected cleanly", False)
+        except tool.ValidationError:
+            check("out-of-range YAML escape rejected cleanly", True)
+        for label, extra in (
+            ("www URL rejected", "\nSee www.example.com/x now.\n"),
+            ("protocol-relative URL rejected", "\nSee //example.com:8080/x now.\n"),
+            ("URL inside fence rejected", "\n```\n" + "https" + "://example.invalid/x\n```\n"),
+        ):
+            url2_root = tmp_path / ("url2-" + label.split()[0])
+            write_valid_skill(url2_root, extra_body=extra)
+            _, errs = tool.validate_all(url2_root)
+            check(label, any("external URL" in e for e in errs), str(errs))
+        empty_ref_root = tmp_path / "empty-ref"
+        empty_ref_skill = write_valid_skill(empty_ref_root)
+        (empty_ref_skill / "references" / "guide.md").write_text("  \n\n", encoding="utf-8")
+        _, errs = tool.validate_all(empty_ref_root)
+        check("empty reference rejected", any("empty" in e for e in errs), str(errs))
+        reserved_root = tmp_path / "reserved"
+        write_valid_skill(reserved_root, name="naab-claude-demo")
+        _, errs = tool.validate_all(reserved_root)
+        check("reserved name word rejected", any("reserved" in e for e in errs), str(errs))
+        never_root = tmp_path / "never"
+        never_skill = write_valid_skill(never_root)
+        never_md = never_skill / "SKILL.md"
+        never_md.write_text(
+            never_md.read_text(encoding="utf-8").replace(
+                "Provides demo guidance for testing validation. Use when running tool tests.",
+                "Provides demo guidance for testing validation. Never use when running tool tests.",
+            ),
+            encoding="utf-8",
+        )
+        _, errs = tool.validate_all(never_root)
+        check("negated activation phrase rejected", any("Use when" in e for e in errs), str(errs))
 
         # Keep unused references clear.
         _ = (s1, s2)

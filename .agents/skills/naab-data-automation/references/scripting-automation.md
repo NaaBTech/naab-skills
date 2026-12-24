@@ -66,7 +66,7 @@ A practical structure for any language:
 ## Shell Script Care
 
 - Quote variables to handle spaces and special characters.
-- Use strict error handling: in Bash/POSIX use `set -euo pipefail`; in PowerShell use `Set-StrictMode -Version Latest`, `$ErrorActionPreference = 'Stop'`, and check `$LASTEXITCODE` for native commands. Add explicit checks where cleanup is needed.
+- Use strict error handling: in Bash use `set -euo pipefail`; in POSIX sh use `set -eu` (no `pipefail`); in PowerShell use `Set-StrictMode -Version Latest`, `$ErrorActionPreference = 'Stop'`, and check `$LASTEXITCODE` for native commands. Add explicit checks where cleanup is needed.
 - Avoid constructing commands from untrusted input. Pass arguments as arrays or parameters.
 - Before destructive file commands, verify path variables are non-empty and resolved to the intended target (prefer dry-run first).
 
