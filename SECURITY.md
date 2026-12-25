@@ -21,7 +21,7 @@ Do not open a public issue, pull request, or discussion for:
 - Exposed credentials or private data.
 - Supply chain risks in tooling or dependencies.
 
-Where GitHub private vulnerability reporting is enabled (public repositories only), use **Security → Report a vulnerability**. While this repository is private — or if private reporting is unavailable — email **[info@naabtech.ir](mailto:info@naabtech.ir)** with the subject line `Security report — naab-skills` (this is the organization's general fallback address, not a dedicated security mailbox; avoid sensitive detail in the subject line).
+GitHub private vulnerability reporting is enabled on this public repository: use **Security → Report a vulnerability**. If private reporting is unavailable, email **[info@naabtech.ir](mailto:info@naabtech.ir)** with the subject line `Security report — naab-skills` (this is the organization's general fallback address, not a dedicated security mailbox; avoid sensitive detail in the subject line).
 
 Include the Skill or file name, the affected section, reproduction steps, and impact. Redact secrets and personal data. Maintainers will follow the coordinated-disclosure guidance in the organization policy. No SLA or safe-harbor commitment is implied.
 

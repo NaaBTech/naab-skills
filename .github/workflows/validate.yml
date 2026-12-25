@@ -77,9 +77,9 @@ jobs:
   gitleaks:
     permissions:
       contents: read
-    uses: NaaBTech/.github/.github/workflows/reusable-gitleaks.yml@f401ca71540080ed40876b4a07361cc25a4b1112 # main
+    uses: NaaBTech/.github/.github/workflows/reusable-gitleaks.yml@dbc9c068488c50079d8dc0efec554217cfbad2c3 # main
 
   actionlint:
     permissions:
       contents: read
-    uses: NaaBTech/.github/.github/workflows/reusable-actionlint.yml@f401ca71540080ed40876b4a07361cc25a4b1112 # main
+    uses: NaaBTech/.github/.github/workflows/reusable-actionlint.yml@dbc9c068488c50079d8dc0efec554217cfbad2c3 # main
