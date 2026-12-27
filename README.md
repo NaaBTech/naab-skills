@@ -158,12 +158,12 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for design details.
 
 ## Known Limitations
 
-- **Runtime evidence is partial.** Freebuff Desktop passed discovery, explicit `SKILL.md` loading, and reference path checks on 2026-12-27; OpenCode passed session-catalog discovery and the workspace CLI check suite the same day (explicit loading and implicit activation not exercised). Implicit activation, manual upload, and all other platforms are Not Tested. Use [tests/compatibility/runtime-checklist.md](tests/compatibility/runtime-checklist.md) to close these gaps.
+- **Runtime evidence is partial.** On 2026-12-27, three native platforms received partial checks: Freebuff Desktop (discovery, explicit `SKILL.md` loading, reference path), OpenCode (session-catalog discovery, workspace CLI checks; explicit loading and implicit activation not exercised), and Google Antigravity (native discovery within active customization context budget, explicit `SKILL.md` and reference reads). Discovery via `npx skills add NaaBTech/naab-skills --list` was verified, while `.claude-plugin/marketplace.json` has not been runtime-tested in Claude Code. Implicit activation, manual upload, and all other platforms are Not Tested. Use [tests/compatibility/runtime-checklist.md](tests/compatibility/runtime-checklist.md) to close these gaps.
 - **Behavioral results are a self-evaluation.** The same authoring agent that wrote the Skills scored all 90 scenarios. No independent review exists yet; the template is [tests/behavior/independent-review-template.md](tests/behavior/independent-review-template.md).
-- **Live providers are mock-tested.** The Anthropic and Gemini adapters were checked with mocked request and response shapes only. Real vendor calls were not executed.
+- **Live providers are mock-tested.** All three live adapters (`openai-compatible`, `anthropic`, and `gemini`) were checked with mocked request and response shapes only. Real vendor calls were not executed.
 - **Routing is heuristic.** The router uses English-first keyword signals with extra Persian, Turkish, Spanish, Arabic, and Chinese signals. New paraphrases or other languages can route incorrectly; name the Skill when routing matters.
 - **Offline evaluation is deterministic.** A full offline score measures router fixtures and rubrics, not live model quality.
-- **CI workflows were not run on GitHub here.** All checks ran locally in this workspace.
+- **Optional live CI and external signing are not run/implemented.** `Validate` (Linux 3.9–3.14, Windows 3.9/3.13/3.14, macOS 3.14, official `reuse lint` 6.3.0, `actionlint`, `gitleaks`), `CodeQL` Default Setup, and `Release Artifacts` run on GitHub Actions. `live-eval.yml` has not been run on GitHub (requires user-supplied API credentials), and external release signing (Sigstore/SLSA) is not implemented.
 
 ## Contributing
 
@@ -198,7 +198,7 @@ Report vulnerabilities as described in [SECURITY.md](SECURITY.md). The shared ru
 
 NaaB Skills uses a split license. The exact file-by-file scope is in [LICENSE](LICENSE):
 
-- **Software and executable tooling:** [Apache License 2.0](LICENSES/Apache-2.0.txt) (SPDX: `Apache-2.0`). This covers `tools/`, executable test scripts (`tests/**/*.py`), executable test and eval data (`tests/activation/cases.json`, `tests/eval/**`), `.github/` automation (`workflows/`, `dependabot.yml`), `VERSION`, and repository tooling configuration (`REUSE.toml`, `.gitignore`, `.gitattributes`, `.editorconfig`).
+- **Software and executable tooling:** [Apache License 2.0](LICENSES/Apache-2.0.txt) (SPDX: `Apache-2.0`). This covers `tools/`, executable test scripts (`tests/**/*.py`), executable test and eval data (`tests/activation/cases.json`, `tests/eval/**`), `.github/` automation (`workflows/`, `dependabot.yml`), `.claude-plugin/marketplace.json`, `VERSION`, and repository tooling configuration (`REUSE.toml`, `.gitignore`, `.gitattributes`, `.editorconfig`).
 - **Skills and documentation:** [Creative Commons Attribution 4.0 International](LICENSES/CC-BY-4.0.txt) (SPDX: `CC-BY-4.0`). This covers `.agents/skills/`, all documentation, and written behavioral test scenarios and reports.
 
 When you share or adapt Skills or documentation, give attribution to "NaaB Skills" by [NaaB Tech](https://naabtech.ir) and the NaaB Skills contributors, link to CC BY 4.0, and state if you made changes.
