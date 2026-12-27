@@ -377,7 +377,7 @@ class OpenAICompatibleProvider(ModelProvider):
                 completion_tokens=ct,
                 estimated_cost_usd=_estimate_cost_usd(pt, ct),
             )
-        except Exception as exc:  # noqa: BLE001 - capture per-case failure cleanly
+        except Exception as exc:  # capture per-case failure cleanly
             return ProviderResponse(
                 text="",
                 provider=self.name,

@@ -111,7 +111,7 @@ Added after the Phase 2 baseline:
 - **Router languages:** Spanish, Arabic, and Chinese Stage 1 signals for all nine Skills; Arabic/Persian script separation; Latin-script detection for `es`, `pt`, `fr`, `de`, `it`; non-English confidence handling; held-out suite 47/47.
 - **Live providers:** Anthropic Messages and Gemini REST adapters with `NAAB_EVAL_PROVIDER` / `--provider`, mock-backed request/response tests, and a `provider` input in `live-eval.yml`.
 - **Install command:** `naab-skills.py install` copies Skills to `~/.agents/skills/` with preflight/staging/rollback and is regression-tested.
-- **CI:** Python 3.14 added to the validation matrix; official `reuse lint` job; SHA-pinned CodeQL workflow for Python.
+- **CI:** Python 3.14 added to the validation matrix; official `reuse lint` job; GitHub CodeQL Default Setup (`actions`, `python`).
 - **Runtime and behavior evidence:** Freebuff Desktop partial runtime checks recorded; all remaining 63 behavioral scenarios evaluated (self-evaluated; see the limits in `tests/behavior/behavioral-results.md`).
 - **Documentation:** README, routing, evaluation, export/release, compatibility, QA, changelog, and held-out dataset metadata updated.
 

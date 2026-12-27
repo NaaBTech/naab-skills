@@ -36,7 +36,7 @@ _COUNT_FIELDS = (
     "fn",
     "tn",
 )
-_RATE_FIELDS = TRACKED_METRICS + ("pass_rate",)
+_RATE_FIELDS = (*TRACKED_METRICS, "pass_rate")
 
 
 def _is_number(val: Any) -> bool:

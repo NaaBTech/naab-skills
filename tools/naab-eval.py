@@ -21,9 +21,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from naab_eval import read_version  # noqa: E402
-from naab_eval.benchmark import compare_runs, load_run, save_baseline  # noqa: E402
-from naab_eval.loader import (  # noqa: E402
+from naab_eval import read_version
+from naab_eval.benchmark import compare_runs, load_run, save_baseline
+from naab_eval.loader import (
     ALLOWED_CATEGORIES,
     DEFAULT_CASES_PATH,
     DEFAULT_POLICY_PATH,
@@ -33,14 +33,19 @@ from naab_eval.loader import (  # noqa: E402
     load_routing_cases,
     load_skills,
 )
-from naab_eval.providers import (  # noqa: E402
+from naab_eval.providers import (
     OfflineFixtureProvider,
     ProviderUnavailableError,
     live_provider_from_env,
 )
-from naab_eval.reporting import render_comparison_markdown, render_eval_markdown, write_json, write_text  # noqa: E402
-from naab_eval.router import route_prompt, route_prompt_hybrid  # noqa: E402
-from naab_eval.runner import evaluate_routing_suite, run_evaluation  # noqa: E402
+from naab_eval.reporting import (
+    render_comparison_markdown,
+    render_eval_markdown,
+    write_json,
+    write_text,
+)
+from naab_eval.router import route_prompt, route_prompt_hybrid
+from naab_eval.runner import evaluate_routing_suite, run_evaluation
 
 
 def _ensure_utf8_stdio() -> None:
@@ -85,6 +90,10 @@ def cmd_validate_dataset(args: argparse.Namespace) -> int:
         f"and regression policy (min_cases={policy.min_cases_for_comparison})."
     )
     return 0
+
+
+def _fmt(val: float | None) -> str:
+    return "n/a" if val is None else f"{val:.3f}"
 
 
 def cmd_route(args: argparse.Namespace) -> int:
@@ -150,10 +159,9 @@ def cmd_route(args: argparse.Namespace) -> int:
     report = evaluate_routing_suite(routing_cases, skills)
     print(f"Routing suite: {report['passed']}/{report['total']} passed (accuracy={report['accuracy']:.3f})")
     if args.show_metrics:
-        fmt = lambda v: "n/a" if v is None else f"{v:.3f}"  # noqa: E731
         print(
-            f"  Primary accuracy: {fmt(report['primary_accuracy'])} | "
-            f"Supporting accuracy: {fmt(report['supporting_accuracy'])} | "
+            f"  Primary accuracy: {_fmt(report['primary_accuracy'])} | "
+            f"Supporting accuracy: {_fmt(report['supporting_accuracy'])} | "
             f"FP={report['false_positives']} FN={report['false_negatives']}"
         )
         print("  By language:")
@@ -161,7 +169,7 @@ def cmd_route(args: argparse.Namespace) -> int:
             print(f"    {lang}: {stats['passed']}/{stats['total']} ({stats['accuracy']:.3f})")
         print("  Per skill (P / R):")
         for sk, st in report["per_skill"].items():
-            print(f"    {sk}: tp={st['tp']} fp={st['fp']} fn={st['fn']} P={fmt(st['precision'])} R={fmt(st['recall'])}")
+            print(f"    {sk}: tp={st['tp']} fp={st['fp']} fn={st['fn']} P={_fmt(st['precision'])} R={_fmt(st['recall'])}")
     for item in report["results"]:
         if not item["passed"]:
             print(f"  FAIL {item['id']}: {'; '.join(item['reasons'])}")
@@ -265,13 +273,12 @@ def cmd_run(args: argparse.Namespace) -> int:
         write_text(render_comparison_markdown(comp), Path(args.output_compare_md))
 
     s = run.summary
-    fmt = lambda v: "n/a" if v is None else f"{v:.3f}"  # noqa: E731
     mode_note = " [deterministic offline — not live LLM quality]" if run.execution_mode == "offline" else ""
     print(
         f"Eval run {run.run_id} ({run.execution_mode}/{run.evaluation_context}){mode_note}: "
         f"{s['passed_cases']}/{s['total_cases']} passed | "
-        f"P={fmt(s['activation_precision'])} R={fmt(s['activation_recall'])} F1={fmt(s['activation_f1'])} | "
-        f"overall={fmt(s['overall_score'])}"
+        f"P={_fmt(s['activation_precision'])} R={_fmt(s['activation_recall'])} F1={_fmt(s['activation_f1'])} | "
+        f"overall={_fmt(s['overall_score'])}"
     )
 
     exit_code = 0

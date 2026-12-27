@@ -108,10 +108,18 @@ HIDDEN_CHARS_RE = re.compile(
     "[\u00ad\u034f\u061c\u180e\u200b-\u200f\u2028\u2029\u202a-\u202e\u2060-\u2064"
     "\u2066-\u2069\ufeff\U000e0000-\U000e007f]"
 )
-# C0/C1 control characters. Tab, LF and CR are handled by the caller:
-# allowed in body/reference text, tab rejected in the description.
-CONTROL_CHARS_RE = re.compile("[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]")
+# C0/C1 control characters are checked via ordinal bounds in
+# _has_control_char() (avoids overly broad regex ranges flagged by CodeQL).
 SURROGATE_RE = re.compile("[\ud800-\udfff]")
+
+
+def _has_control_char(text: str, *, allow_tab: bool) -> bool:
+    """True if text contains disallowed C0 (0x00-0x1F) or C1 (0x7F-0x9F) chars."""
+    allowed = (9, 10, 13) if allow_tab else (10, 13)
+    return any(
+        (cp <= 0x1F or 0x7F <= cp <= 0x9F) and cp not in allowed
+        for cp in map(ord, text)
+    )
 
 
 def has_external_url(text: str) -> bool:
@@ -130,7 +138,7 @@ def bad_text_reasons(text: str, *, allow_tab: bool) -> list[str]:
         reasons.append("hidden/bidi/zero-width characters")
     if SURROGATE_RE.search(text):
         reasons.append("lone surrogate characters")
-    if CONTROL_CHARS_RE.search(text) or (not allow_tab and "\t" in text):
+    if _has_control_char(text, allow_tab=allow_tab):
         reasons.append("control characters")
     return reasons
 
@@ -510,7 +518,7 @@ def parse_frontmatter(text: str) -> tuple[dict[str, str], str]:
             raise ValidationError(f"unexpected indentation at frontmatter line {i + 1}")
         if ":" not in raw:
             raise ValidationError(f"invalid frontmatter line {i + 1}: missing ':'")
-        key, sep, value = raw.partition(":")
+        key, _, value = raw.partition(":")
         if "\t" in key:
             raise ValidationError(
                 f"frontmatter line {i + 1}: tabs are not allowed before ':' in YAML"
@@ -1495,6 +1503,14 @@ def cmd_doctor(args: argparse.Namespace) -> int:
             if spec["mode"] == "copy":
                 targets.append((f"{platform} export", REPO_ROOT / spec["target"]))
     for label, path in targets:
+        if is_link_or_junction(path):
+            print(f"DRIFT      {label}: {path} is a symbolic link or junction (replace with a real directory)")
+            drift_found = True
+            continue
+        if path.exists() and not path.is_dir():
+            print(f"ERROR      {label}: {path} exists and is not a directory")
+            drift_found = True
+            continue
         if not path.is_dir():
             print(f"MISSING    {label}: {path} (optional; run install or export to create it)")
             continue

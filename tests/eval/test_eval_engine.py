@@ -5,8 +5,8 @@
 
 from __future__ import annotations
 
-import copy
 import contextlib
+import copy
 import json
 import math
 import os
@@ -15,15 +15,20 @@ import sys
 import tempfile
 import unittest
 import urllib.request
-from unittest import mock
 from pathlib import Path
+from unittest import mock
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO_ROOT / "tools"))
 
 from naab_eval import read_version  # noqa: E402
 from naab_eval.benchmark import compare_runs, load_run, save_baseline  # noqa: E402
-from naab_eval.evaluators import evaluate_activation, evaluate_behavior, evaluate_references, evaluate_routing  # noqa: E402
+from naab_eval.evaluators import (  # noqa: E402
+    evaluate_activation,
+    evaluate_behavior,
+    evaluate_references,
+    evaluate_routing,
+)
 from naab_eval.loader import (  # noqa: E402
     DEFAULT_CASES_PATH,
     DEFAULT_POLICY_PATH,
@@ -36,14 +41,19 @@ from naab_eval.loader import (  # noqa: E402
     validate_case_dict,
 )
 from naab_eval.metrics import compute_metrics  # noqa: E402
-from naab_eval.models import EvalCase, ProviderResponse, RegressionPolicy, RoutingDecision  # noqa: E402
+from naab_eval.models import (  # noqa: E402
+    EvalCase,
+    ProviderResponse,
+    RegressionPolicy,
+    RoutingDecision,
+)
 from naab_eval.providers import (  # noqa: E402
     AnthropicMessagesProvider,
     GeminiProvider,
     OpenAICompatibleProvider,
     ProviderUnavailableError,
-    _NoAuthRedirectHandler,
     _estimate_cost_usd,
+    _NoAuthRedirectHandler,
     _safe_token_count,
     live_provider_from_env,
 )
@@ -580,12 +590,15 @@ class TestEvalEngine(unittest.TestCase):
 
         # Stage 1 explicit security-preserved cue cannot be stripped by Stage 2 on a non-empty route.
         sec_prompt = "Design a web endpoint with SQL injection handling and ambiguous scope."
-        omit_sec = lambda _p: json.dumps({  # noqa: E731
-            "primary": "naab-software-engineering",
-            "supporting": [],
-            "confidence": 0.85,
-            "reason": "omitted security intentionally",
-        })
+
+        def omit_sec(_p: str) -> str:
+            return json.dumps({
+                "primary": "naab-software-engineering",
+                "supporting": [],
+                "confidence": 0.85,
+                "reason": "omitted security intentionally",
+            })
+
         kept = route_prompt_hybrid(sec_prompt, self.skills, semantic_fn=omit_sec, force_semantic=True)
         self.assertIn("naab-security", kept.selected)
 
@@ -871,7 +884,7 @@ class TestEvalEngine(unittest.TestCase):
             save_baseline(self._synthetic_run(), baseline_path)
             before = baseline_path.read_bytes()
             proc = subprocess.run(
-                cli + ["run", "--mode", "offline", "--baseline", str(baseline_path),
+                [*cli, "run", "--mode", "offline", "--baseline", str(baseline_path),
                        "--output-json", str(baseline_path)],
                 capture_output=True, text=True, cwd=REPO_ROOT, timeout=120,
             )
@@ -881,7 +894,7 @@ class TestEvalEngine(unittest.TestCase):
             bad.write_text('{"bad": true}', encoding="utf-8")
             out = tmp_path / "should-not-exist.json"
             proc = subprocess.run(
-                cli + ["run", "--mode", "offline", "--baseline", str(bad),
+                [*cli, "run", "--mode", "offline", "--baseline", str(bad),
                        "--output-json", str(out)],
                 capture_output=True, text=True, cwd=REPO_ROOT, timeout=120,
             )
@@ -895,12 +908,12 @@ class TestEvalEngine(unittest.TestCase):
                 ["route", "--prompt", "hello there friend", "--output-json", str(tmp_path / "x.json")],
             ):
                 proc = subprocess.run(
-                    cli + argv, capture_output=True, text=True, cwd=REPO_ROOT, timeout=120,
+                    [*cli, *argv], capture_output=True, text=True, cwd=REPO_ROOT, timeout=120,
                 )
                 self.assertNotEqual(proc.returncode, 0, msg=str(argv))
                 self.assertNotIn("Traceback", proc.stderr, msg=str(argv))
             proc = subprocess.run(
-                cli + ["run", "--mode", "offline", "--skill", "none"],
+                [*cli, "run", "--mode", "offline", "--skill", "none"],
                 capture_output=True, text=True, cwd=REPO_ROOT, timeout=120,
             )
             self.assertEqual(proc.returncode, 0, msg=proc.stderr)

@@ -65,7 +65,7 @@ See [PLATFORM-COMPATIBILITY.md](PLATFORM-COMPATIBILITY.md) for evidence and offi
 
 - **`SKILL.md`** — YAML frontmatter with only `name` and `description`, followed by a Markdown body with a fixed set of sections. Must be self-contained.
 - **`references/`** — deeper material for specific subtopics. Each reference is linked from `SKILL.md` with a note that says when to read it.
-- No `scripts/` directory in canonical Skills in v0.1.0: the Skills are guidance-only and do not need executable code. If a future Skill needs a script, it must be reviewed and justified under the security policy.
+- No `scripts/` directory in canonical Skills in v0.2.0: the Skills are guidance-only and do not need executable code. If a future Skill needs a script, it must be reviewed and justified under the security policy.
 
 ## Frontmatter
 

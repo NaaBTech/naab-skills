@@ -8,6 +8,7 @@ Uses temporary directories only; never modifies canonical Skills or repo files.
 
 from __future__ import annotations
 
+import argparse
 import ast
 import contextlib
 import importlib.util
@@ -773,6 +774,36 @@ def main() -> int:
             not syntax_failures,
             "; ".join(syntax_failures),
         )
+
+        # 36. _has_control_char parity and cmd_doctor file/link target handling.
+        check("control char rejects NUL/BEL/US/DEL/C1", all(
+            tool._has_control_char(ch, allow_tab=True) for ch in ("\x00", "\x07", "\x1f", "\x7f", "\x9f")
+        ))
+        check("control char respects allow_tab", not tool._has_control_char("a\tb\n\rc", allow_tab=True) and tool._has_control_char("a\tb", allow_tab=False))
+        file_target = tmp_path / "not-a-dir"
+        file_target.write_text("file", encoding="utf-8")
+        doc_buf = io.StringIO()
+        with contextlib.redirect_stdout(doc_buf):
+            rc_file_doc = tool.cmd_doctor(argparse.Namespace(target=str(file_target)))
+        check("doctor flags regular file target as ERROR", rc_file_doc == 1 and "ERROR" in doc_buf.getvalue(), doc_buf.getvalue())
+        j_real = tmp_path / "doc-real"
+        j_real.mkdir()
+        j_link = tmp_path / "doc-link"
+        created_doc_link = False
+        try:
+            j_link.symlink_to(j_real)
+            created_doc_link = True
+        except OSError:
+            if sys.platform == "win32":
+                import _winapi
+
+                _winapi.CreateJunction(str(j_real), str(j_link))
+                created_doc_link = True
+        if created_doc_link:
+            j_buf = io.StringIO()
+            with contextlib.redirect_stdout(j_buf):
+                rc_j_doc = tool.cmd_doctor(argparse.Namespace(target=str(j_link)))
+            check("doctor flags symlink/junction target as DRIFT", rc_j_doc == 1 and "DRIFT" in j_buf.getvalue(), j_buf.getvalue())
 
         # Keep unused references clear.
         _ = (s1, s2)

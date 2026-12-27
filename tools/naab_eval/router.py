@@ -1660,7 +1660,7 @@ def route_prompt(
     low = _strip_negated_clauses(_normalize_text(prompt))
     detected_language = _detect_language(prompt, low)
     known = sorted(skills) if skills is not None else sorted(INTENT_SIGNALS)
-    scores: dict[str, float] = {name: 0.0 for name in known}
+    scores: dict[str, float] = dict.fromkeys(known, 0.0)
     reasons: dict[str, list[str]] = {name: [] for name in known}
 
     for skill_name in known:
@@ -1911,7 +1911,7 @@ def route_prompt_hybrid(
     known = set(skills) if skills is not None else set(INTENT_SIGNALS)
     try:
         raw = semantic_fn(build_semantic_routing_prompt(prompt, skills))
-    except Exception as exc:  # noqa: BLE001 - safe fallback on any adapter failure
+    except Exception as exc:  # safe fallback on any adapter failure
         stage1.stage = "semantic-fallback"
         stage1.fallback_reason = f"semantic-adapter-error:{type(exc).__name__}"
         return stage1
