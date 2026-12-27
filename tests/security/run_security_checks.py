@@ -47,11 +47,16 @@ ALLOWED_DOC_HOSTS = {
     "geminicli.com",
     "github.com",
     "help.openai.com",
+    "instagram.com",
     "learn.chatgpt.com",
+    "linkedin.com",
+    "naabtech.ir",
     "opencode.ai",
     "platform.claude.com",
     "semver.org",
     "support.claude.com",
+    "t.me",
+    "x.com",
 }
 
 PATTERNS = {

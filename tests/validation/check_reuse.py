@@ -36,7 +36,10 @@ LICENSE_TEXT_CHECKS = {
     "Apache-2.0": (5000, ("Apache License", "Version 2.0", "TERMS AND CONDITIONS")),
     "CC-BY-4.0": (5000, ("Attribution 4.0 International", "Creative Commons")),
 }
-EXPECTED_COPYRIGHT = "2026 NaaB Skills contributors"
+ALLOWED_COPYRIGHTS = {
+    "2026 NaaB Skills contributors",
+    "2026 NaaB Tech <https://naabtech.ir> and NaaB Skills contributors",
+}
 
 
 def expected_license(rel: str) -> str:
@@ -116,7 +119,7 @@ def main() -> int:
         # REUSE-IgnoreEnd
         expected = expected_license(rel)
         if m_copy and m_lic:
-            if m_copy.group(1).strip() != EXPECTED_COPYRIGHT:
+            if m_copy.group(1).strip() not in ALLOWED_COPYRIGHTS:
                 problems.append(f"{rel}: unexpected copyright holder {m_copy.group(1).strip()!r}")
             if m_lic.group(1).strip() != expected:
                 problems.append(f"{rel}: license {m_lic.group(1).strip()!r} != expected {expected!r} (license split)")

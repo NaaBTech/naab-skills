@@ -3,6 +3,8 @@
 
 # NaaB Skills
 
+[![Validate](https://github.com/NaaBTech/naab-skills/actions/workflows/validate.yml/badge.svg?branch=main)](https://github.com/NaaBTech/naab-skills/actions/workflows/validate.yml)
+
 **NaaB Skills — Equip Every Agent with Better Skills.**
 
 NaaB Skills is an open, reusable library of comprehensive domain Skills for AI agents and assistants. Each Skill packages practical workflows, decision procedures, security rules, and verification steps in the Agent Skills open standard (`SKILL.md`). One canonical source in `.agents/skills/` works across many agent platforms.
@@ -189,8 +191,12 @@ NaaB Skills uses a split license. The exact file-by-file scope is in [LICENSE](L
 - **Software and executable tooling:** [Apache License 2.0](LICENSES/Apache-2.0.txt) (SPDX: `Apache-2.0`). This covers `tools/`, executable test scripts (`tests/**/*.py`), executable test and eval data (`tests/activation/cases.json`, `tests/eval/**`), `.github/` automation (`workflows/`, `dependabot.yml`), `VERSION`, and repository tooling configuration (`REUSE.toml`, `.gitignore`, `.gitattributes`, `.editorconfig`).
 - **Skills and documentation:** [Creative Commons Attribution 4.0 International](LICENSES/CC-BY-4.0.txt) (SPDX: `CC-BY-4.0`). This covers `.agents/skills/`, all documentation, and written behavioral test scenarios and reports.
 
-When you share or adapt Skills or documentation, give attribution to "NaaB Skills" by the NaaB Skills contributors, link to CC BY 4.0, and state if you made changes.
+When you share or adapt Skills or documentation, give attribution to "NaaB Skills" by [NaaB Tech](https://naabtech.ir) and the NaaB Skills contributors, link to CC BY 4.0, and state if you made changes.
 
 Machine-readable copyright and license metadata uses SPDX headers in files that support comments and `REUSE.toml` for files that cannot contain comment headers. Run `reuse lint` to check compliance with the REUSE specification.
 
 Third-party material keeps its own original license and attribution. It is not relicensed by this project. No third-party content is known to be included at this time.
+
+---
+
+[NaaB Tech Website](https://naabtech.ir) · [Email](mailto:info@naabtech.ir) · [GitHub](https://github.com/NaaBTech) · [LinkedIn](https://linkedin.com/company/naabtech) · [X](https://x.com/naabtech) · [Telegram](https://t.me/NaaBTech) · [Instagram](https://instagram.com/naabtech.ir)

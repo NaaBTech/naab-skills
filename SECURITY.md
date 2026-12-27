@@ -12,7 +12,7 @@
 
 ## Reporting a Vulnerability
 
-This repository overrides the organization default for Skill-specific rules, and follows the NaaB Tech disclosure route in the [organization Security Policy](https://github.com/NaaBTech/.github/blob/main/SECURITY.md).
+This repository overrides the organization default for Skill-specific rules, and follows the [NaaB Tech](https://naabtech.ir) disclosure route in the [organization Security Policy](https://github.com/NaaBTech/.github/blob/main/SECURITY.md).
 
 Do not open a public issue, pull request, or discussion for:
 
