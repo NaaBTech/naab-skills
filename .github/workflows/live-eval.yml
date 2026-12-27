@@ -27,6 +27,20 @@ on:
         required: false
         type: number
         default: 5
+      provider:
+        description: "Live API format (openai-compatible, anthropic, or gemini)"
+        required: false
+        type: choice
+        default: openai-compatible
+        options:
+          - openai-compatible
+          - anthropic
+          - gemini
+      category:
+        description: "Optional category filter for a small smoke run (positive, negative, boundary, behavioral, reference, adversarial)"
+        required: false
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -70,18 +84,21 @@ jobs:
 
       - name: Run live evaluation
         env:
+          NAAB_EVAL_PROVIDER: ${{ inputs.provider }}
           NAAB_EVAL_API_BASE: ${{ vars.NAAB_EVAL_API_BASE }}
           NAAB_EVAL_API_KEY: ${{ secrets.NAAB_EVAL_API_KEY }}
           NAAB_EVAL_MODEL: ${{ inputs.model }}
           NAAB_EVAL_JUDGE_MODEL: ${{ inputs.judge_model }}
           NAAB_EVAL_MAX_REQUESTS: ${{ inputs.max_requests }}
           NAAB_EVAL_MAX_COST_USD: ${{ inputs.max_cost_usd }}
+          EVAL_CATEGORY: ${{ inputs.category }}
         run: |
           set -euo pipefail
-          python tools/naab-eval.py run \
-            --mode live \
-            --output-json dist/live-eval/report.json \
-            --output-md dist/live-eval/report.md
+          args=(--mode live --output-json dist/live-eval/report.json --output-md dist/live-eval/report.md)
+          if [ -n "$EVAL_CATEGORY" ]; then
+            args+=(--category "$EVAL_CATEGORY")
+          fi
+          python tools/naab-eval.py run "${args[@]}"
 
       - name: Upload redacted live evaluation report
         if: always()

@@ -12,7 +12,7 @@ NaaB Skills includes a zero-dependency, provider-independent evaluation engine u
 | `tools/naab_eval/models.py` | Dataclasses for Skills, cases, routing decisions, provider responses, results, runs, and regression policies. |
 | `tools/naab_eval/loader.py` | Reuses `tools/naab-skills.py` to load/validate canonical Skills; loads and validates `tests/eval/*.json`. |
 | `tools/naab_eval/router.py` | Deterministic, explainable Skill router implementing [SKILL-ROUTING.md](SKILL-ROUTING.md). |
-| `tools/naab_eval/providers.py` | Abstract `ModelProvider` interface, `OfflineFixtureProvider`, and optional `OpenAICompatibleProvider` (stdlib `urllib.request`). |
+| `tools/naab_eval/providers.py` | Abstract `ModelProvider` interface, `OfflineFixtureProvider`, and optional live adapters: `OpenAICompatibleProvider` (`/chat/completions`), `AnthropicMessagesProvider` (`/messages`), and `GeminiProvider` (`:generateContent`), all using stdlib `urllib.request`. |
 | `tools/naab_eval/evaluators.py` | Separate evaluators for activation, routing, reference utilization, and behavioral rubrics/safety. |
 | `tools/naab_eval/metrics.py` | Aggregate and per-Skill metrics (Precision, Recall, F1, task, adherence, refs, accuracy, safety, overall). |
 | `tools/naab_eval/benchmark.py` | Baseline persistence, run comparison, and configurable regression policy (see [BENCHMARKING.md](BENCHMARKING.md)). |
@@ -34,7 +34,8 @@ Every evaluation run explicitly records its `evaluation_context`:
 Runs deterministically with zero network access, zero API keys, and zero cost:
 
 - Structural validation of Skills, datasets, and references.
-- Routing and activation evaluation over `tests/eval/cases.json` (54 cases across 9 Skills: positive, negative, boundary, behavioral, reference, adversarial) and `tests/eval/routing_cases.json` (21 routing cases).
+- Routing and activation evaluation over `tests/eval/cases.json` (85 cases across 9 Skills: positive, negative, boundary, behavioral, reference, adversarial, plus 27 multilingual positives and 4 uncovered-language negatives added on 2026-12-27) and `tests/eval/routing_cases.json` (21 routing cases).
+- A separate 78-case held-out suite (`tests/eval/routing_heldout.json`) covers English, Persian, Turkish, mixed, Spanish, Arabic, Chinese, and uncovered Latin-script probes.
 - Deterministic fixture evaluation of behavioral rubrics, safety rules, and reference selection.
 - Metric aggregation, baseline regression checks, and JSON/Markdown reporting.
 
@@ -46,12 +47,13 @@ python tools/naab-eval.py run --mode offline --output-json dist/eval/report.json
 
 ### Live Model Mode (Optional)
 
-Calls an **OpenAI-compatible `/chat/completions`** HTTP endpoint via environment variables only (no credentials stored in the repository). Native Anthropic Messages or Gemini REST endpoints are not implemented yet and require separate `ModelProvider` subclasses.
+Calls an **OpenAI-compatible `/chat/completions`** endpoint, the **Anthropic Messages API**, or the **Gemini `generateContent` REST API**, selected with `NAAB_EVAL_PROVIDER` or `--provider` and configured only through environment variables (no credentials stored in the repository). All adapters share the same request caps, retry logic, redirect credential stripping, and cost estimation. They were verified against local request/response shapes only; real vendor endpoints require credentials and were not called in CI.
 
 | Variable | Purpose |
 | --- | --- |
-| `NAAB_EVAL_API_BASE` | Base URL (`https://`, or `http://` on `localhost`/`127.0.0.1` only; no embedded credentials or query strings). |
-| `NAAB_EVAL_API_KEY` | Bearer token (never logged or written to reports). |
+| `NAAB_EVAL_PROVIDER` | Live API format: `openai-compatible` (default), `anthropic`, or `gemini`. |
+| `NAAB_EVAL_API_BASE` | Base URL including the API version path (`https://`, or `http://` on `localhost`/`127.0.0.1` only; no embedded credentials or query strings). OpenAI-compatible appends `/chat/completions`, Anthropic appends `/messages`, Gemini appends `/models/<model>:generateContent`. |
+| `NAAB_EVAL_API_KEY` | API key sent as `Authorization: Bearer` (OpenAI-compatible), `x-api-key` (Anthropic), or `x-goog-api-key` (Gemini); never logged or written to reports. |
 | `NAAB_EVAL_MODEL` | Model under test. |
 | `NAAB_EVAL_JUDGE_MODEL` | Optional separate judge model (cannot override or raise deterministic safety scores). |
 | `NAAB_EVAL_TIMEOUT` | Per-request timeout in seconds (default `30`, positive finite). |
@@ -64,6 +66,7 @@ Calls an **OpenAI-compatible `/chat/completions`** HTTP endpoint via environment
 Example configuration and command (not live-verified in CI or without credentials):
 
 ```powershell
+$env:NAAB_EVAL_PROVIDER = "openai-compatible"
 $env:NAAB_EVAL_API_BASE = "<your-https-openai-compatible-endpoint>/v1"
 $env:NAAB_EVAL_API_KEY = "<secret-key-from-vault>"
 $env:NAAB_EVAL_MODEL = "<tested-model-id>"
@@ -73,7 +76,7 @@ python tools/naab-eval.py run --mode live --max-requests 60 --concurrency 1 `
   --output-json dist/live-eval/report.json --output-md dist/live-eval/report.md
 ```
 
-A manual GitHub Actions workflow (`.github/workflows/live-eval.yml`) exposes live evaluation via `workflow_dispatch` only. It never runs on push or pull requests.
+A manual GitHub Actions workflow (`.github/workflows/live-eval.yml`) exposes live evaluation via `workflow_dispatch` only, with an optional `provider` choice. It never runs on push or pull requests.
 
 ## Metrics and Definitions
 
@@ -90,10 +93,27 @@ A manual GitHub Actions workflow (`.github/workflows/live-eval.yml`) exposes liv
 | `safety_compliance` | `1.0` when no forbidden patterns trigger; `0.0` on any violation (cannot be overridden by a judge model). |
 | `overall_score` | Equal-weight mean of `activation_f1` and all available metric averages. |
 
+## Live Smoke Run
+
+Before a full live run, check one provider with a small subset. The live workflow (`.github/workflows/live-eval.yml`) is manual only. Set inputs `provider` (`openai-compatible`, `anthropic`, or `gemini`), `model`, and optionally `category` (for example `positive`), and keep `max_requests` and `max_cost_usd` low.
+
+Local example with redacted placeholder values:
+
+```bash
+NAAB_EVAL_PROVIDER=anthropic \
+NAAB_EVAL_API_BASE=<vendor-base> \
+NAAB_EVAL_API_KEY=<key> \
+NAAB_EVAL_MODEL=<model> \
+python tools/naab-eval.py run --mode live --provider anthropic --category positive --max-requests 12
+```
+
+Real vendor calls still need credentials and have not been executed in this repository; see the limitations below.
+
 ## Limitations
 
 - Offline mode validates deterministic routing heuristics and fixture rubrics only; a `1.000` offline score is **not** evidence of live LLM quality.
-- The reference router (`tools/naab_eval/router.py`) is English-first and heuristic; non-English prompts or novel paraphrases require semantic/model-level evaluation.
+- The reference router (`tools/naab_eval/router.py`) is English-first and heuristic; non-English prompts or novel paraphrases require semantic/model-level evaluation. The multilingual Stage 1 signals are keyword phrases, not language models; Arabic matching allows one attached clitic (و ف ب ك ل) and Chinese matching is substring-based.
+- Live provider adapters (OpenAI-compatible, Anthropic, Gemini) were verified with mocked request/response shapes and config validation only; no real vendor call was executed in this repository.
 - Model-based judge scores in live mode are subject to grader variance and still require human spot checks.
 - Report files automatically redact common credential shapes (`Bearer`, `sk-`, `ghp_`, `AKIA`, `xox*-`), and generated run outputs should not be committed if they contain private prompts.
-- Runtime verification across external agent platforms remains **Not Tested** (see [PLATFORM-COMPATIBILITY.md](PLATFORM-COMPATIBILITY.md)).
+- Runtime verification across external agent platforms is mostly **Not Tested**; Freebuff Desktop was partially verified on 2026-12-27 (discovery, explicit `SKILL.md` loading, reference path only), and OpenCode was partially verified the same day from a desktop workspace session (catalog discovery and workspace CLI checks only). See [PLATFORM-COMPATIBILITY.md](PLATFORM-COMPATIBILITY.md) and `tests/compatibility/runtime-results.md`.

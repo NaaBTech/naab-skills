@@ -38,7 +38,7 @@ python tests/compatibility/check_compatibility.py
 python tests/eval/test_eval_engine.py
 python tools/naab-eval.py validate-dataset
 python tools/naab-eval.py route
-python tools/naab-eval.py run --mode offline --baseline tests/eval/baselines/offline-v0.1.0.json --fail-on-regression
+python tools/naab-eval.py run --mode offline --baseline tests/eval/baselines/offline-v0.2.0.json --fail-on-regression
 python tools/build_release.py --check-only
 ```
 

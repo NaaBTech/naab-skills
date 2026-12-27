@@ -8,6 +8,7 @@ import hashlib
 import math
 import importlib.util
 import json
+import os
 import re
 import subprocess
 from pathlib import Path
@@ -30,6 +31,9 @@ ALLOWED_CATEGORIES = frozenset(
 # huge prompt cannot smuggle unscored intent past the router's own cap
 # (router.route_prompt scores at most the first MAX_PROMPT_CHARS chars).
 MAX_PROMPT_CHARS = 20000
+# Dataset regexes are complexity-checked; cap their length too so a huge
+# pattern cannot slow down the chunked evaluator scans.
+MAX_REGEX_CHARS = 500
 
 
 def _has_control_chars(value: str) -> bool:
@@ -150,22 +154,47 @@ def sha256_file(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def current_git_commit(repo_root: Path = REPO_ROOT) -> str:
-    """Return short HEAD commit SHA, or 'unknown' when git is unavailable."""
+def _git_output(repo_root: Path, *args: str) -> str | None:
     try:
         res = subprocess.run(
-            ["git", "rev-parse", "--short=12", "HEAD"],
+            ["git", *args],
             cwd=repo_root,
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=5,
             check=False,
         )
-        if res.returncode == 0 and res.stdout.strip():
-            return res.stdout.strip()
     except (OSError, subprocess.SubprocessError):
-        pass
-    return "unknown"
+        return None
+    if res.returncode != 0:
+        return None
+    return res.stdout.strip()
+
+
+def current_git_commit(repo_root: Path = REPO_ROOT) -> str:
+    """Provenance for eval runs, without overclaiming.
+
+    Returns "unknown" unless ``repo_root`` is itself the git worktree root
+    (a parent repository's HEAD does not describe this tree). A dirty
+    working tree is marked "-dirty" because the run used uncommitted
+    content, not the named commit alone. Mirrors `tools/build_release.py`.
+    """
+    toplevel = _git_output(repo_root, "rev-parse", "--show-toplevel")
+    if not toplevel:
+        return "unknown"
+    if os.path.normcase(str(Path(toplevel).resolve())) != os.path.normcase(
+        str(repo_root.resolve())
+    ):
+        return "unknown"
+    head = _git_output(repo_root, "rev-parse", "--short=12", "HEAD")
+    if not head:
+        return "unknown"
+    status = _git_output(repo_root, "status", "--porcelain")
+    if status is None:
+        return "unknown"
+    return head + "-dirty" if status else head
 
 
 def load_skills(skills_root: Path = DEFAULT_SKILLS_ROOT) -> dict[str, SkillDoc]:
@@ -284,6 +313,9 @@ def validate_case_dict(raw: dict[str, Any], known_skills: set[str]) -> list[str]
         if isinstance(val, list):
             for pat in val:
                 if isinstance(pat, str):
+                    if len(pat) > MAX_REGEX_CHARS:
+                        problems.append(f"{cid}: regex in '{regex_field}' exceeds {MAX_REGEX_CHARS} characters")
+                        continue
                     try:
                         re.compile(pat)
                     except re.error as exc:

@@ -5,12 +5,21 @@
 
 All notable changes to NaaB Skills are recorded here. This project follows [Semantic Versioning](https://semver.org/).
 
-## [Unreleased] - Phase 2 validation
+## [Unreleased]
+
+### Fixed
+
+- **Report redaction short values:** credential assignments with short values (`token=x`, `client_secret: xyz`) and prose forms (`secret is swordfish`) are now redacted from evaluation reports instead of leaking through the previous 4-character floor.
+- **Concurrency bound:** `naab-eval.py run --concurrency` and `run_evaluation(concurrency=...)` now require an integer in [1, 64] instead of accepting unbounded values (which could exhaust threads/sockets in live mode).
+- **Dataset regex length cap:** evaluation-case regexes longer than 500 characters are rejected at load time.
+- **Security supported versions:** `SECURITY.md` now lists 0.2.x as supported and 0.1.x as superseded (it still said 0.1.x after the version bump).
+
+## [0.2.0] - 2026-12-27
 
 ### Added
 
 - **Modular Evaluation Engine (`tools/naab_eval/`, `tools/naab-eval.py`):** provider-independent evaluation system with separate evaluators for activation, routing, reference utilization, and behavioral/safety rubrics; deterministic offline mode (CI-safe) and optional live OpenAI-compatible HTTP adapter configured via environment variables (no hardcoded credentials, separate judge model, request/cost caps). See `docs/EVALUATION.md`.
-- **Evaluation & Routing Datasets (`tests/eval/`):** 54 structured evaluation cases across all 9 Skills (`cases.json`: positive, negative, boundary, behavioral, reference, adversarial), 21 routing benchmark cases (`routing_cases.json`), configurable regression thresholds (`regression_policy.json`), accepted offline baseline (`baselines/offline-v0.1.0.json`), and unit/integration test suite (`test_eval_engine.py`).
+- **Evaluation & Routing Datasets (`tests/eval/`):** 85 structured evaluation cases across all 9 Skills (`cases.json`: positive, negative, boundary, behavioral, reference, adversarial, including multilingual cases added in follow-up 2), 21 routing benchmark cases (`routing_cases.json`), configurable regression thresholds (`regression_policy.json`), accepted offline baseline (`baselines/offline-v0.1.0.json`), and unit/integration test suite (`test_eval_engine.py`).
 - **Centralized Skill Routing Policy (`docs/SKILL-ROUTING.md`):** platform-independent primary/supporting Skill selection, overlap resolution, conflict priority (security preserved), ambiguity handling, and no-Skill rules.
 - **Benchmarking & Regression Detection (`tools/naab_eval/benchmark.py`, `docs/BENCHMARKING.md`):** explicit baseline protection, version-to-version comparison with condition warnings, and verdict classification (`critical_failure`, `regressed`, `insufficient_evidence`, `improved`, `unchanged`).
 - **Authoritative `VERSION` file & CI/CD checks:** root `VERSION` file loaded dynamically by tooling, `tests/validation/check_version.py`, zero-dependency `tests/validation/check_reuse.py`, deterministic release packager `tools/build_release.py` with `manifest.json` + `SHA256SUMS.txt`, manual `.github/workflows/live-eval.yml`, and build-only `.github/workflows/release.yml`. See `docs/EXPORT-AND-RELEASE.md`.
@@ -27,6 +36,27 @@ All notable changes to NaaB Skills are recorded here. This project follows [Sema
 - `.gitattributes` and `.editorconfig`: LF line-ending normalization, binary rules, and editor formatting defaults aligned with `NaaBTech/.github`.
 - `tests/validation/check_tool.py`: regression and safety test suite for `tools/naab-skills.py` covering YAML unescaping, validation edge cases, symlink/junction handling, normalized `./references/` links, `ftp://` rejection, export overlap/drift protection, reproducible atomic ZIP builds, and `list` exit code behavior.
 - Runtime test record in `tests/compatibility/runtime-results.md` with environment inventory.
+
+### Added (follow-up, 2026-12-27)
+
+- **Router language coverage:** Stage 1 now has Spanish, Arabic, and Chinese intent signals for all nine Skills, Arabic/Persian script separation, and lightweight stopword detection for Latin-script languages (`es`, `pt`, `fr`, `de`, `it`). Uncovered non-English prompts report low confidence (`0.25`) and route to the optional Stage 2 semantic stage. Held-out routing is now 47/47, including `HO-OTHER-01`.
+- **Live provider adapters:** `AnthropicMessagesProvider` (Messages API) and `GeminiProvider` (`generateContent` REST API) share the existing request caps, retries, redirect safety, and cost estimation. Select them with `NAAB_EVAL_PROVIDER` or `--provider`; `live-eval.yml` gained a `provider` input. Tests use mocked request/response shapes only (no vendor calls).
+- **`install` command:** `tools/naab-skills.py install [--target DIR] [--force]` copies canonical Skills to `~/.agents/skills/` by default with the existing preflight/staging/rollback safety. Regression-tested in `check_tool.py`.
+- **CI hardening:** Python 3.14 added to the `validate.yml` matrix (Linux, macOS, Windows); a separate `reuse` job runs official `reuse lint` (REUSE 6.3.0); CodeQL analysis (`actions`, `python`) runs via GitHub Default Setup (no duplicate `.github/workflows/codeql.yml` added).
+- **Freebuff Desktop runtime evidence (partial):** a 2026-12-27 check confirmed the session listed all nine project Skills from `.agents/skills/`, loaded the canonical `naab-security` `SKILL.md` by name, and resolved its reference files from the reported base directory. Implicit activation and upload remain Not Tested.
+- **Behavioral evaluation completed (self-evaluated):** the remaining 63 scenarios were evaluated by the same authoring agent, so all 90 scenarios now have recorded results. Independent review and automatic activation remain Not Tested.
+
+### Added (follow-up 2, 2026-12-27)
+
+- **Quick start and limitations:** added `docs/QUICKSTART.md` and Persian `docs/QUICKSTART.fa.md` with setup steps for native readers, install, adapter exports, upload surfaces, and local checks. Added a "Known Limitations" section to `README.md`.
+- **Runtime verification checklist:** added `tests/compatibility/runtime-checklist.md` with required checks, optional upload checks, a result template, and platform groups.
+- **Independent review template:** added `tests/behavior/independent-review-template.md` with procedure, rubric, score sheet, and summary fields so a reviewer other than the author model can score scenarios.
+- **`doctor` command:** `tools/naab-skills.py doctor [--target DIR]` reports canonical skill health and the status of local install or export folders. Missing optional folders are reported as MISSING and do not fail the command; canonical validation errors return exit code 1.
+- **Python 3.9 syntax guard:** `tests/validation/check_tool.py` now parses every shipped Python file under `tools/` and `tests/` with `ast.parse(..., feature_version=(3, 9))`.
+- **Live smoke runs:** `live-eval.yml` gained an optional `category` input; `docs/EVALUATION.md` documents a small live smoke-run command.
+- **Evaluation dataset expanded (54 to 85 cases):** added 27 multilingual positive cases (nine each in Spanish, Arabic, and Chinese, one per Skill) and 4 uncovered-language negative cases (`de`, `fr`, `pt`, `it`). Regenerated the accepted offline baseline; it passes 85/85 with verdict `unchanged`.
+- **Held-out routing expanded (47 to 78 cases):** added nine Spanish, nine Arabic, and nine Chinese positives plus four uncovered-language no-Skill probes. Arabic phrase matching now allows one attached conjunction/preposition prefix (`و ف ب ك ل`). Held-out routing passes 78/78.
+- **Release verification guidance:** `docs/EXPORT-AND-RELEASE.md` now documents checksum verification and states that external signing (Sigstore/SLSA) is not implemented.
 
 ### Changed
 
@@ -66,10 +96,46 @@ All notable changes to NaaB Skills are recorded here. This project follows [Sema
 - **Content/docs:** `naab-security` description gained trigger terms and a negative boundary, and its body no longer claims near-universal activation; masked test data guidance aligned with the privacy reference; stale QA counts corrected; `SECURITY.md` now documents the opt-in live evaluation network path; CRLF files normalized to LF.
 - **Final-round adversarial fixes:** alternation/nested-group dataset regexes rejected; forbidden-pattern scan covers full response text; benchmark summary/per-Skill metrics recomputed from results (doctored/NaN/disappearing metrics cannot pass); report redaction covers JSON credential forms and DSNs; baseline cannot be overwritten by its own run outputs; `build_release --output` refuses non-release directories; frontmatter delimiters must be column-0 and block scalars decode faithfully; hidden/control characters and external URLs (including fenced/protocol-relative/www) rejected in Skills and references; package export preflights all ZIPs; checkers mutation-tested (secret shapes, workflow version scan, export-target table, CATALOG/frontmatter sync); router handles negation, moderate intent after no-Skill phrases, Unicode normalization, and schema/migration, root-cause, nightly-report, rate-limiting, hidden-instruction, and comparison prompts. Eval tests now 35.
 
+### Fixed (final review, 2026-12-27)
+
+- **Router overlap rule:** code-change requests that name a concrete security flaw (for example "Refactor the invoice module and fix the SQL injection flaw") now keep `naab-software-engineering` as primary with `naab-security` supporting, matching `docs/SKILL-ROUTING.md` overlap rule 2. Audit/review/hardening deliverables and guardrail statements ("never disable CSRF protection") stay security-primary. This also fixes held-out case `HO-EN-06`.
+- **Hidden-character policy:** the canonical validator now rejects Unicode directional isolate controls (`U+2066`–`U+2069`) and line/paragraph separators (`U+2028`, `U+2029`), matching the documented hidden-character policy and the security scanner. The security scanner rejects the same separator characters. Frontmatter parsing now splits only on LF/CRLF/CR, so Unicode line/paragraph separators and C0 separators cannot hide by becoming silent line breaks.
+- **Junction handling:** the security scanner and reference checker detect Windows NTFS junctions/reparse points on all Python versions (not only 3.12+), matching the canonical validator.
+- **Reference checker:** frontmatter stripping accepts UTF-8 BOM and `--- # comment` delimiters, matching the validator.
+- **Release verification:** `tools/build_release.py` now verifies the fixed `0644` ZIP entry permissions in addition to checksums, bytes, timestamps, and entry ordering.
+
+### Fixed (encoding, credential-redirect, and YAML-decode review, 2026-12-27)
+
+- **Console encoding:** all three CLIs (`tools/naab-skills.py`, `tools/naab-eval.py`, `tools/build_release.py`) now reconfigure stdout/stderr to UTF-8 (`errors="backslashreplace"`) at startup. On Windows the default cp1252 console previously crashed with `UnicodeEncodeError` when printing non-ASCII output such as Persian routing JSON or non-ASCII paths.
+- **Redirect credential leak:** `_NoAuthRedirectHandler` now strips `x-api-key` (Anthropic) and `x-goog-api-key` (Gemini) in addition to `Authorization` on cross-host/scheme-downgrade/port-change redirects; urllib copies those headers onto redirected requests, so adapter keys previously leaked to the redirect target.
+- **Frontmatter fidelity:** folded block scalars (`>`) with leading blank lines now decode with the leading line break a YAML parser produces (previously one newline was dropped). Plain (unquoted) frontmatter scalars that YAML would resolve to null/boolean/number (`123`, `yes`, `null`, `~`, `1.5`, `0x1F`, `.inf`, ...) are now rejected with a "quote it" error instead of being silently read as strings by the validator but as typed values by agent platforms.
+- **Eval-run provenance:** `naab_eval.loader.current_git_commit` now mirrors `build_release.current_commit` — a parent repository's HEAD is reported as `unknown` for nested checkouts and dirty trees are marked `-dirty` — and both git helpers decode subprocess output as UTF-8 with replacement instead of the locale encoding. Router-language mentions in `README.md` and the quick starts now include Persian and Turkish.
+
+### Fixed (second deep-review round, 2026-12-27)
+
+- **Router double-counting:** ASCII intent phrases repeated across language packs (for example `readme` or `xss`) now score once per Skill instead of once per pack; routing suites, the held-out set, and the 85-case offline evaluation still pass with the accepted baseline verdict `unchanged`.
+- **`doctor` drift detection:** `naab-skills.py doctor` now byte-compares present install/export copies against the canonical source, reports `DRIFT`, and exits 1 when a copy differs (previously it only checked folder presence). Missing optional folders still do not fail.
+- **Version validation in the eval engine:** `naab_eval.read_version` rejects non-SemVer `VERSION` content, and `naab-eval.py` reports a broken `VERSION` file as a clean CLI error instead of a traceback.
+- **Console encoding in test scripts:** every `tests/` entry script now reconfigures stdout/stderr to UTF-8 at startup, matching the CLIs, so contributors on Windows code pages can run the checks locally with non-ASCII paths.
+- **Anchor checking:** `tests/validation/check_links.py` now uses GitHub-style heading slugs (inline Markdown stripped, duplicate headings suffixed `-1`/`-2`, non-ASCII letters kept) and ignores headings inside fenced code blocks.
+
+### Fixed (third deep-review round, 2026-12-27)
+
+- **Release CLI flag combination:** `tools/build_release.py --check-only --output <dir>` now exits 2 with a clear error instead of silently ignoring `--output`; `--output` defaults to `dist/release` only when not given.
+
+### Added (OpenCode verification and de-branding, 2026-12-27)
+
+- **OpenCode workspace verification:** the full check suite was run from an OpenCode desktop workspace session (Windows, Python 3.14.7 via the `py` launcher; the `opencode` CLI binary is not on PATH there) and passed end to end. Recorded as partial evidence (session-catalog discovery and workspace CLI checks; explicit Skill loading and implicit activation not exercised) in `tests/compatibility/runtime-results.md`, with matching summary lines in `README.md`, `docs/PLATFORM-COMPATIBILITY.md`, `docs/EVALUATION.md`, `docs/QUALITY-ASSURANCE.md`, both quick starts, and `tests/compatibility/runtime-checklist.md`.
+- **De-branding:** removed the local `.freebuff/` tool-state folder from the workspace and replaced author-agent brand mentions ("Freebuff coding agent (Buffy)" and similar) with neutral "authoring agent" wording in the behavioral/security/QA records, `README.md`, and the historical changelog lines. The `freebuff` platform registry entry, compatibility matrix row, and Freebuff Desktop runtime-evidence record are unchanged because they describe a supported platform and factual test evidence.
+
+### Fixed (final review round, 2026-12-27)
+
+- **Reference suggestion morphology:** `suggest_references` now also matches stemmed prompt/cue tokens (plurals and `-ing`/`-ed` forms such as pipelines/reporting, scripting, planning, threat modeling), so natural phrasings suggest the intended reference instead of none. Nine references that previously never triggered on their own title phrasing now do; three additional in-skill cues were added (`reliability`/`security testing`, `analysis`/`methods`, `reporting`/`decision`). Routing suites, the held-out set, and the 85-case offline evaluation still pass with the accepted baseline verdict `unchanged`.
+
 ### Pending / Not Tested
 
-- No runtime platform tests were performed (no agent CLIs installed on the validation machine). All platforms remain Not Tested.
-- 63 of 90 behavioral scenarios were not executed; automatic activation was not tested.
+- Only Freebuff Desktop (discovery, `SKILL.md` loading, reference path) and OpenCode (session-catalog discovery, workspace CLI checks) have partial runtime checks. Implicit activation, manual upload, and all other platforms remain Not Tested.
+- All 90 behavioral scenarios have been evaluated by the same authoring agent (self-evaluation); independent evaluation, automatic activation, and live-source verification for research scenarios remain Not Tested.
 - License decision resolved in the licensing update under Unreleased (split Apache-2.0 / CC BY 4.0).
 
 ## [0.1.0] - 2026-12-20
@@ -103,6 +169,8 @@ Initial development release. Not yet platform-tested.
 
 - No runtime testing on any agent platform has been performed. All compatibility claims are documentation-based.
 - Activation and behavioral checks use structured test data and static checks; real model evaluation is still manual.
-- License was not selected at the time of 0.1.0; resolved in the licensing update under Unreleased.
+- License was not selected at the time of 0.1.0; resolved in the licensing update in 0.2.0.
 
+[Unreleased]: https://github.com/NaaBTech/naab-skills/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/NaaBTech/naab-skills/releases/tag/v0.2.0
 [0.1.0]: https://github.com/NaaBTech/naab-skills/releases/tag/v0.1.0

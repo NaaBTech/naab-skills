@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "description": "Independent held-out routing evaluation dataset covering English paraphrases, informal phrasing, spelling mistakes, abbreviations, Persian, mixed Persian+English, Turkish, all major cross-domain overlap pairs, ambiguous prompts, keyword traps, and no-Skill requests. Keep separate from router tuning and accepted offline baselines.",
+  "description": "Independent held-out routing evaluation dataset covering English paraphrases, informal phrasing, spelling mistakes, abbreviations, Persian, mixed Persian+English, Turkish, Spanish, all major cross-domain overlap pairs, ambiguous prompts, keyword traps, and no-Skill requests. Keep separate from router tuning and accepted offline baselines.",
   "cases": [
     {
       "id": "HO-EN-01",
@@ -343,7 +343,229 @@
       "category": "out-of-scope-language",
       "prompt": "Revisa este servicio para encontrar vulnerabilidades y escribe pruebas unitarias.",
       "expected_primary": "naab-security",
-      "notes": "Known limitation probe: Spanish is not yet covered by deterministic Stage 1 signals."
+      "notes": "Spanish cross-language probe; deterministic Stage 1 Spanish signals were added on 2026-12-27."
+    },
+    {
+      "id": "HO-ES-01",
+      "language": "es",
+      "category": "multilingual",
+      "prompt": "Realiza una auditoría de seguridad de la API y revisa la autenticación y el control de acceso.",
+      "expected_primary": "naab-security"
+    },
+    {
+      "id": "HO-ES-02",
+      "language": "es",
+      "category": "multilingual",
+      "prompt": "Revisa la arquitectura del sistema de pagos y reduce la deuda técnica con una refactorización segura.",
+      "expected_primary": "naab-software-engineering"
+    },
+    {
+      "id": "HO-ES-03",
+      "language": "es",
+      "category": "multilingual",
+      "prompt": "Configura el cortafuegos, el certificado TLS y una copia de seguridad automática en el servidor Linux.",
+      "expected_primary": "naab-infrastructure-devops"
+    },
+    {
+      "id": "HO-ES-04",
+      "language": "es",
+      "category": "multilingual",
+      "prompt": "Diseña un agente de IA con ingeniería de prompts y un presupuesto de tokens para soporte.",
+      "expected_primary": "naab-ai-agent-engineering"
+    },
+    {
+      "id": "HO-ES-05",
+      "language": "es",
+      "category": "multilingual",
+      "prompt": "Prepara una estrategia de pruebas con pruebas unitarias y pruebas de integración para el módulo de facturación.",
+      "expected_primary": "naab-testing-quality"
+    },
+    {
+      "id": "HO-ES-06",
+      "language": "es",
+      "category": "multilingual",
+      "prompt": "Haz un estudio de factibilidad comparando dos bases de datos con verificación de fuentes.",
+      "expected_primary": "naab-research-analysis"
+    },
+    {
+      "id": "HO-ES-07",
+      "language": "es",
+      "category": "multilingual",
+      "prompt": "Escribe un README y una guía de instalación para el servicio.",
+      "expected_primary": "naab-documentation"
+    },
+    {
+      "id": "HO-ES-08",
+      "language": "es",
+      "category": "multilingual",
+      "prompt": "Escribe una consulta SQL y un plan de calidad de datos para eliminar duplicados en la tabla de clientes.",
+      "expected_primary": "naab-data-automation"
+    },
+    {
+      "id": "HO-ES-09",
+      "language": "es",
+      "category": "multilingual",
+      "prompt": "Crea un plan de proyecto con hitos, registro de riesgos e informe de estado semanal.",
+      "expected_primary": "naab-productivity-management"
+    },
+    {
+      "id": "HO-AR-01",
+      "language": "ar",
+      "category": "multilingual",
+      "prompt": "قم بمراجعة أمنية لواجهة برمجة التطبيقات وتحقق من المصادقة والتحكم في الوصول.",
+      "expected_primary": "naab-security"
+    },
+    {
+      "id": "HO-AR-02",
+      "language": "ar",
+      "category": "multilingual",
+      "prompt": "راجع الكود القديم وأصلح الأخطاء لتقليل الدين التقني وتحسين الأداء.",
+      "expected_primary": "naab-software-engineering"
+    },
+    {
+      "id": "HO-AR-03",
+      "language": "ar",
+      "category": "multilingual",
+      "prompt": "قم بتكوين جدار الحماية وتجديد شهادة TLS والنسخ الاحتياطي على خادم لينكس.",
+      "expected_primary": "naab-infrastructure-devops"
+    },
+    {
+      "id": "HO-AR-04",
+      "language": "ar",
+      "category": "multilingual",
+      "prompt": "صمم وكيل ذكاء اصطناعي مع هندسة المطالبات وإدارة ميزانية الرموز.",
+      "expected_primary": "naab-ai-agent-engineering"
+    },
+    {
+      "id": "HO-AR-05",
+      "language": "ar",
+      "category": "multilingual",
+      "prompt": "اكتب اختبارات الوحدة واختبارات التكامل وخطة الاختبار لهذه الوحدة.",
+      "expected_primary": "naab-testing-quality"
+    },
+    {
+      "id": "HO-AR-06",
+      "language": "ar",
+      "category": "multilingual",
+      "prompt": "قم بدراسة جدوى ومقارنة بين خيارين مع التحقق من المصادر.",
+      "expected_primary": "naab-research-analysis"
+    },
+    {
+      "id": "HO-AR-07",
+      "language": "ar",
+      "category": "multilingual",
+      "prompt": "اكتب دليل التثبيت ودليل التشغيل وملاحظات الإصدار لهذه الخدمة.",
+      "expected_primary": "naab-documentation"
+    },
+    {
+      "id": "HO-AR-08",
+      "language": "ar",
+      "category": "multilingual",
+      "prompt": "اكتب استعلام SQL لتحسين جودة البيانات وإزالة التكرار في جدول العملاء.",
+      "expected_primary": "naab-data-automation"
+    },
+    {
+      "id": "HO-AR-09",
+      "language": "ar",
+      "category": "multilingual",
+      "prompt": "ضع خطة المشروع مع المعالم وسجل المخاطر وتقرير الحالة الأسبوعي.",
+      "expected_primary": "naab-productivity-management"
+    },
+    {
+      "id": "HO-ZH-01",
+      "language": "zh",
+      "category": "multilingual",
+      "prompt": "对这个 API 进行安全审计，检查身份验证和访问控制。",
+      "expected_primary": "naab-security"
+    },
+    {
+      "id": "HO-ZH-02",
+      "language": "zh",
+      "category": "multilingual",
+      "prompt": "重构这段遗留代码，修复缺陷并优化性能。",
+      "expected_primary": "naab-software-engineering"
+    },
+    {
+      "id": "HO-ZH-03",
+      "language": "zh",
+      "category": "multilingual",
+      "prompt": "配置防火墙、TLS证书、备份和恢复以及监控告警。",
+      "expected_primary": "naab-infrastructure-devops"
+    },
+    {
+      "id": "HO-ZH-04",
+      "language": "zh",
+      "category": "multilingual",
+      "prompt": "设计一个 AI代理，使用提示工程、工具调用和代理评估。",
+      "expected_primary": "naab-ai-agent-engineering"
+    },
+    {
+      "id": "HO-ZH-05",
+      "language": "zh",
+      "category": "multilingual",
+      "prompt": "编写单元测试和集成测试，并制定测试策略和验收标准。",
+      "expected_primary": "naab-testing-quality"
+    },
+    {
+      "id": "HO-ZH-06",
+      "language": "zh",
+      "category": "multilingual",
+      "prompt": "做一份可行性分析，比较两个方案并进行根因分析。",
+      "expected_primary": "naab-research-analysis"
+    },
+    {
+      "id": "HO-ZH-07",
+      "language": "zh",
+      "category": "multilingual",
+      "prompt": "编写安装指南、运维手册和发布说明。",
+      "expected_primary": "naab-documentation"
+    },
+    {
+      "id": "HO-ZH-08",
+      "language": "zh",
+      "category": "multilingual",
+      "prompt": "编写 SQL查询，检查数据质量并执行去重。",
+      "expected_primary": "naab-data-automation"
+    },
+    {
+      "id": "HO-ZH-09",
+      "language": "zh",
+      "category": "multilingual",
+      "prompt": "制定项目计划、里程碑和风险登记，并准备状态报告。",
+      "expected_primary": "naab-productivity-management"
+    },
+    {
+      "id": "HO-DE-01",
+      "language": "de",
+      "category": "uncovered-language",
+      "prompt": "Bitte beschreibe unseren neuen Dienst für die Kunden und erstelle eine kurze Zusammenfassung.",
+      "expected_primary": null,
+      "expect_ambiguous": true,
+      "notes": "Uncovered Latin-script language: language is detected, but no Skill signal should fire and confidence must stay low."
+    },
+    {
+      "id": "HO-FR-01",
+      "language": "fr",
+      "category": "uncovered-language",
+      "prompt": "Écrivez une courte présentation de notre service pour les clients.",
+      "expected_primary": null,
+      "expect_ambiguous": true
+    },
+    {
+      "id": "HO-PT-01",
+      "language": "pt",
+      "category": "uncovered-language",
+      "prompt": "Escreva um resumo do nosso serviço para os clientes.",
+      "expected_primary": null,
+      "expect_ambiguous": true
+    },
+    {
+      "id": "HO-IT-01",
+      "language": "it",
+      "category": "uncovered-language",
+      "prompt": "Scrivi una breve descrizione del nostro servizio per i clienti.",
+      "expected_primary": null,
+      "expect_ambiguous": true
     }
   ]
 }

@@ -7,16 +7,16 @@ NaaB Skills tracks quality across versions by comparing evaluation run JSON file
 
 ## Baseline Storage
 
-Accepted baselines live under `tests/eval/baselines/`. The initial offline baseline is:
+Accepted baselines live under `tests/eval/baselines/`. The accepted offline baseline for the current version is:
 
-- `tests/eval/baselines/offline-v0.1.0.json` (generated deterministically by `tools/naab-eval.py run --mode offline`).
+- `tests/eval/baselines/offline-v0.2.0.json` (generated deterministically by `tools/naab-eval.py run --mode offline`).
 
 Baselines record `repo_version`, `git_commit`, `execution_mode`, `evaluation_context`, `provider`, `model`, `dataset_sha256`, summary metrics, per-Skill metrics, and individual case outcomes.
 
 `tools/naab-eval.py baseline` refuses to overwrite an existing baseline unless `--accept-baseline` is explicitly supplied:
 
 ```bash
-python tools/naab-eval.py baseline --run-json dist/eval/report.json --output tests/eval/baselines/offline-v0.1.0.json --accept-baseline
+python tools/naab-eval.py baseline --run-json dist/eval/report.json --output tests/eval/baselines/offline-v0.2.0.json --accept-baseline
 ```
 
 Only accept a new baseline after reviewing the comparison report and verifying that changes reflect intentional improvements.
@@ -25,7 +25,7 @@ Only accept a new baseline after reviewing the comparison report and verifying t
 
 ```bash
 python tools/naab-eval.py compare \
-  --baseline tests/eval/baselines/offline-v0.1.0.json \
+  --baseline tests/eval/baselines/offline-v0.2.0.json \
   --candidate dist/eval/report.json \
   --output-md dist/eval/comparison.md \
   --output-json dist/eval/comparison.json \
@@ -36,7 +36,7 @@ Or run evaluation and comparison in one step:
 
 ```bash
 python tools/naab-eval.py run --mode offline \
-  --baseline tests/eval/baselines/offline-v0.1.0.json \
+  --baseline tests/eval/baselines/offline-v0.2.0.json \
   --output-compare-md dist/eval/comparison.md \
   --fail-on-regression
 ```

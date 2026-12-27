@@ -654,8 +654,23 @@ _TURKISH_CHARS_RE = re.compile(r"[ğşıİĞŞ]")
 _TURKISH_WORDS_RE = re.compile(
     r"\b(?:bir|ve|için|ile|nasıl|nedir|bunu|bana|yap|yaz|incele|karşılaştır|oluştur|düzenle|güncelle|kontrol)\b"
 )
-_PERSIAN_CHARS_RE = re.compile(r"[\u0600-\u06ff\u200c]")
+_ARABIC_SCRIPT_RE = re.compile(r"[\u0600-\u06ff\u0750-\u077f]")
+_PERSIAN_SPECIFIC_RE = re.compile(r"[پچژگکی]")
+_CJK_RE = re.compile(r"[\u3400-\u4dbf\u4e00-\u9fff]")
+_PERSIAN_WORDS_RE = re.compile(r"(?:^|\s)(?:را|برای|که|این|آن|از|به|با|در|کن|کنید|بده|است|هست|و|یک)(?:\s|$)")
+_ARABIC_WORDS_RE = re.compile(
+    r"(?:^|\s)(?:في|فی|من|على|علی|إلى|الى|عن|مع|هذا|هذه|التي|الذي|يجب|قم|أو|او|في|على)(?:\s|$)"
+)
 _LATIN_WORD_RE = re.compile(r"[a-zA-Z]{2,}")
+# Common function words for lightweight detection of uncovered Latin-script languages.
+# Two distinct hits are required, so stray loanwords do not trigger detection.
+_LATIN_LANGUAGE_HINTS: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("es", ("para", "con", "una", "este", "esta", "los", "las", "del", "que", "por", "revisa", "escribe", "servicio", "vulnerabilidades", "pruebas")),
+    ("pt", ("para", "com", "uma", "os", "as", "do", "da", "que", "por", "escreva", "revisar", "serviço", "servico", "dados")),
+    ("fr", ("pour", "avec", "une", "les", "des", "dans", "est", "écrivez", "ecrivez", "revue", "service", "vérifiez", "verifiez", "données")),
+    ("de", ("für", "fur", "mit", "eine", "der", "die", "das", "und", "ist", "bitte", "schreibe", "prüfe", "prufe", "dienst")),
+    ("it", ("per", "con", "una", "gli", "le", "del", "che", "scrivi", "revisione", "servizio", "dati")),
+)
 
 # Generalized multilingual intent signals (Persian + Turkish) aligned with canonical Skills.
 # Deliberately uses short domain concepts and action verbs, never full test sentences.
@@ -835,6 +850,282 @@ MULTILINGUAL_SIGNALS: dict[str, dict[str, dict[str, tuple[str, ...]]]] = {
     },
 }
 
+# Additional multilingual intent signals (Spanish, Arabic, Chinese) aligned with
+# canonical Skills. Kept as short domain concepts, never full test sentences.
+EXTRA_MULTILINGUAL_SIGNALS: dict[str, dict[str, dict[str, tuple[str, ...]]]] = {
+    "naab-security": {
+        "es": {
+            "strong": (
+                "revisión de seguridad", "revision de seguridad", "auditoría de seguridad",
+                "auditoria de seguridad", "evaluación de seguridad", "evaluacion de seguridad",
+                "vulnerabilidad", "vulnerabilidades", "encontrar vulnerabilidades",
+                "revisar vulnerabilidades", "inyección sql", "inyeccion sql", "xss", "csrf",
+                "owasp", "modelo de amenazas", "endurecimiento", "mínimo privilegio",
+                "minimo privilegio", "control de acceso", "autenticación", "autenticacion",
+                "fuga de datos", "pruebas de penetración", "pruebas de penetracion", "cifrado de datos",
+            ),
+            "moderate": ("seguridad", "cifrado", "contraseña", "contrasena", "secreto", "privacidad", "incidente", "registro de auditoría"),
+        },
+        "ar": {
+            "strong": (
+                "مراجعة أمنية", "مراجعة امنية", "تدقيق أمني", "تدقيق امني", "تقييم أمني",
+                "تقييم امني", "نموذج التهديد", "نمذجة التهديد", "ثغرة", "ثغرات", "حقن sql",
+                "حقن المطالبات", "أقل امتياز", "اقل امتياز", "التحكم في الوصول", "المصادقة",
+                "تسريب البيانات", "اختبار الاختراق", "إدارة الأسرار", "سلسلة التوريد",
+            ),
+            "moderate": ("الأمن", "الأمان", "التشفير", "الخصوصية", "كلمة المرور", "الحادث", "البيانات الشخصية"),
+        },
+        "zh": {
+            "strong": (
+                "安全审计", "安全评估", "安全审查", "威胁建模", "漏洞", "sql注入", "提示注入",
+                "最小权限", "访问控制", "身份验证", "数据泄露", "渗透测试", "安全加固", "密钥管理",
+            ),
+            "moderate": ("安全", "加密", "密码", "隐私", "密钥", "事件", "合规"),
+        },
+    },
+    "naab-software-engineering": {
+        "es": {
+            "strong": (
+                "revisión de código", "revision de codigo", "revisión de codigo", "revisar código",
+                "refactorizar", "refactorización", "refactorizacion", "arquitectura de software",
+                "diseño del sistema", "diseno del sistema", "diseño de software", "depuración",
+                "depuracion", "deuda técnica", "deuda tecnica", "patrón de diseño", "patron de diseno",
+                "corregir error", "implementar", "solicitud de extracción", "contrato de api",
+            ),
+            "moderate": ("código", "codigo", "arquitectura", "rendimiento", "función", "funcion", "módulo", "modulo", "refactor", "mantenibilidad"),
+        },
+        "ar": {
+            "strong": (
+                "مراجعة الكود", "مراجعة الكود البرمجي", "إعادة الهيكلة", "اعادة الهيكلة",
+                "هندسة البرمجيات", "تصميم النظام", "تصميم البرمجيات", "تصحيح الأخطاء",
+                "الدين التقني", "نمط التصميم", "أنماط التصميم", "طلب السحب", "واجهة برمجة التطبيقات",
+                "عقد api", "تحسين الأداء", "إصلاح الخلل",
+            ),
+            "moderate": ("الكود", "البرمجة", "الأداء", "الدالة", "الوحدة", "الخطأ", "المعمارية", "المعماريه"),
+        },
+        "zh": {
+            "strong": (
+                "代码审查", "重构", "软件架构", "系统设计", "调试", "技术债务", "设计模式",
+                "实现功能", "接口契约", "性能优化", "修复缺陷", "代码评审",
+            ),
+            "moderate": ("代码", "架构", "性能", "函数", "模块", "缺陷", "可维护性"),
+        },
+    },
+    "naab-infrastructure-devops": {
+        "es": {
+            "strong": (
+                "servidor linux", "servidor windows", "cortafuegos", "firewall", "certificado tls",
+                "certificado ssl", "renovación de certificado", "renovacion de certificado", "proxy inverso",
+                "contenedor", "contenedores", "kubernetes", "infraestructura como código",
+                "infraestructura como codigo", "despliegue", "canalización ci/cd", "canalizacion ci/cd",
+                "copia de seguridad", "copias de seguridad", "recuperación ante desastres", "monitoreo",
+                "alertas", "alta disponibilidad", "equilibrador de carga",
+            ),
+            "moderate": ("servidor", "servidores", "nube", "red", "clúster", "cluster", "certificado", "docker", "terraform", "dns"),
+        },
+        "ar": {
+            "strong": (
+                "خادم لينكس", "خادم لينوكس", "خادم ويندوز", "جدار الحماية", "شهادة tls",
+                "شهادة ssl", "تجديد الشهادة", "الوكيل العكسي", "الحاويات", "كوبرنيتس",
+                "البنية التحتية كرمز", "خط أنابيب النشر", "النسخ الاحتياطي", "التعافي من الكوارث",
+                "المراقبة والتنبيه", "التوفر العالي", "موازن التحميل", "إعداد الخادم",
+            ),
+            "moderate": ("الخادم", "السحابة", "الشبكة", "الحاوية", "الشهادة", "docker", "النشر", "البنية التحتية"),
+        },
+        "zh": {
+            "strong": (
+                "linux服务器", "windows服务器", "防火墙", "tls证书", "ssl证书", "证书续期",
+                "反向代理", "容器部署", "kubernetes", "基础设施即代码", "部署流水线", "备份和恢复",
+                "灾难恢复", "监控告警", "高可用", "负载均衡",
+            ),
+            "moderate": ("服务器", "云", "网络", "集群", "证书", "docker", "terraform", "dns"),
+        },
+    },
+    "naab-ai-agent-engineering": {
+        "es": {
+            "strong": (
+                "agente de ia", "agentes de ia", "agente de inteligencia artificial", "multiagente",
+                "múltiples agentes", "ingeniería de prompts", "ingenieria de prompts", "prompt del sistema",
+                "ventana de contexto", "presupuesto de tokens", "evaluación de agentes", "evaluacion de agentes",
+                "llamada a herramientas", "servidor mcp", "memoria del agente", "orquestación", "orquestacion",
+                "flujo de trabajo del agente",
+            ),
+            "moderate": ("agente", "agentes", "modelo", "herramienta", "herramientas", "contexto", "token", "razonamiento"),
+        },
+        "ar": {
+            "strong": (
+                "وكيل الذكاء الاصطناعي", "وكيل ذكاء اصطناعي", "وكلاء الذكاء الاصطناعي", "متعدد الوكلاء",
+                "هندسة المطالبات", "هندسة الأوامر", "موجه النظام", "نافذة السياق", "ميزانية الرموز",
+                "تقييم الوكيل", "تقييم الوكلاء", "استدعاء الأدوات", "خادم mcp", "ذاكرة الوكيل",
+                "التنسيق", "موثوقية الوكيل", "إطار عمل الوكيل",
+            ),
+            "moderate": ("الوكيل", "الوكلاء", "النموذج", "الأداة", "الأدوات", "السياق", "الرمز", "الرموز"),
+        },
+        "zh": {
+            "strong": (
+                "ai代理", "智能体", "多代理", "多智能体", "提示工程", "系统提示", "上下文工程",
+                "上下文窗口", "令牌预算", "代理评估", "智能体评估", "工具调用", "mcp服务器",
+                "代理记忆", "多智能体编排", "代理架构",
+            ),
+            "moderate": ("代理", "智能体", "模型", "工具", "上下文", "令牌", "记忆"),
+        },
+    },
+    "naab-testing-quality": {
+        "es": {
+            "strong": (
+                "prueba unitaria", "pruebas unitarias", "prueba de integración", "pruebas de integración",
+                "prueba de extremo a extremo", "pruebas de extremo a extremo", "prueba de carga",
+                "pruebas de carga", "prueba de rendimiento", "pruebas de rendimiento", "prueba de regresión",
+                "pruebas de regresión", "estrategia de pruebas", "plan de pruebas", "plan de prueba",
+                "cobertura de pruebas", "automatización de pruebas", "automatizacion de pruebas",
+                "preparación para el lanzamiento", "criteria de aceptación", "criterios de aceptación",
+                "triage de defectos",
+            ),
+            "moderate": ("prueba", "cobertura", "calidad", "defecto", "defectos", "regresión", "regresion", "aceptación", "automatizar"),
+        },
+        "ar": {
+            "strong": (
+                "اختبار الوحدة", "اختبارات الوحدة", "اختبار التكامل", "اختبارات التكامل",
+                "اختبار شامل", "اختبارات شاملة", "اختبار الحمل", "اختبار الأداء", "اختبار الأداء",
+                "اختبار الانحدار", "اختبارات الانحدار", "استراتيجية الاختبار", "خطة الاختبار",
+                "تغطية الاختبار", "أتمتة الاختبار", "اتمتة الاختبار", "جاهزية الإصدار", "معايير القبول",
+                "فرز العيوب",
+            ),
+            "moderate": ("اختبار", "اختبارات", "التغطية", "الجودة", "العيب", "العيوب", "الانحدار", "التحقق"),
+        },
+        "zh": {
+            "strong": (
+                "单元测试", "集成测试", "端到端测试", "负载测试", "性能测试", "回归测试",
+                "测试策略", "测试计划", "测试覆盖率", "测试自动化", "发布准备", "验收标准", "缺陷分级",
+                "契约测试", "冒烟测试",
+            ),
+            "moderate": ("测试", "覆盖率", "质量", "缺陷", "回归", "验证", "自动化测试"),
+        },
+    },
+    "naab-research-analysis": {
+        "es": {
+            "strong": (
+                "verificación de fuentes", "verificacion de fuentes", "verificación de hechos",
+                "verificacion de hechos", "estudio de factibilidad", "análisis de factibilidad",
+                "analisis de factibilidad", "análisis de causa raíz", "analisis de causa raiz",
+                "evaluación de tecnología", "evaluacion de tecnologia", "evaluación de proveedores",
+                "evaluacion de proveedores", "comparación de tecnología", "comparacion de tecnologia",
+                "informe analítico", "informe analitico", "evidencia conflictiva", "fuentes conflictivas",
+                "comparar opciones", "análisis de compensaciones",
+            ),
+            "moderate": ("comparar", "comparación", "comparacion", "evaluar", "fuentes", "evidencia", "análisis", "analisis", "factibilidad"),
+        },
+        "ar": {
+            "strong": (
+                "التحقق من المصادر", "التحقق من الحقائق", "تدقيق الحقائق", "دراسة الجدوى",
+                "تحليل الجدوى", "تحليل السبب الجذري", "تقييم التكنولوجيا", "تقييم البائعين",
+                "تقييم الموردين", "مقارنة الخيارات", "مقارنة التقنيات", "تقرير تحليلي",
+                "الأدلة المتضاربة", "المصادر المتضاربة", "بحث موثق",
+            ),
+            "moderate": ("تحليل", "مقارنة", "تقييم", "المصادر", "الأدلة", "الادلة", "التحقق", "الجدوى"),
+        },
+        "zh": {
+            "strong": (
+                "来源验证", "事实核查", "可行性分析", "可行性研究", "根因分析", "根本原因分析",
+                "技术评估", "供应商评估", "方案比较", "技术比较", "分析报告", "矛盾证据",
+                "证据质量", "权衡分析",
+            ),
+            "moderate": ("比较", "评估", "来源", "证据", "分析", "可行性", "权衡"),
+        },
+    },
+    "naab-documentation": {
+        "es": {
+            "strong": (
+                "guía de instalación", "guia de instalacion", "guía de configuración", "guia de configuracion",
+                "guía de solución de problemas", "guia de solucion de problemas", "libro de operaciones",
+                "manual de operaciones", "notas de la versión", "notas de version", "notas de lanzamiento",
+                "registro de cambios", "referencia de api", "referencia api",
+                "registro de decisión de arquitectura", "registro de decision de arquitectura",
+                "revisión de documentación", "revision de documentacion", "documentación técnica",
+                "documentacion tecnica", "escribir un readme", "escribir documentación",
+            ),
+            "moderate": ("documentación", "documentacion", "documentar", "guía", "guia", "manual", "referencia", "wiki", "readme"),
+        },
+        "ar": {
+            "strong": (
+                "دليل التثبيت", "دليل التكوين", "دليل الإعداد", "دليل حل المشكلات",
+                "دليل استكشاف الأخطاء", "دليل التشغيل", "ملاحظات الإصدار", "ملاحظات الاصدار",
+                "سجل التغييرات", "مرجع api", "مرجع واجهة برمجة التطبيقات", "سجل قرارات الهندسة",
+                "مراجعة الوثائق", "توثيق تقني", "كتابة ملف readme", "كتابة دليل",
+            ),
+            "moderate": ("التوثيق", "الوثائق", "دليل", "المرجع", "دليل المستخدم", "الموسوعة", "readme"),
+        },
+        "zh": {
+            "strong": (
+                "安装指南", "配置指南", "故障排除指南", "运维手册", "操作手册", "发布说明",
+                "变更日志", "api参考", "架构决策记录", "文档审查", "技术文档", "编写readme", "编写文档",
+            ),
+            "moderate": ("文档", "指南", "手册", "参考", "维基", "readme", "说明"),
+        },
+    },
+    "naab-data-automation": {
+        "es": {
+            "strong": (
+                "consulta sql", "calidad de datos", "tubería de datos", "tuberia de datos",
+                "canalización de datos", "canalizacion de datos", "transformación de datos",
+                "transformacion de datos", "validación de datos", "validacion de datos",
+                "gobierno de datos", "linaje de datos", "evolución del esquema", "evolucion del esquema",
+                "captura de cambios", "automatización de informes", "automatizacion de informes",
+                "informe automatizado", "archivos csv", "eliminar duplicados", "duplicados",
+                "flujo de trabajo automatizado",
+            ),
+            "moderate": ("sql", "datos", "consulta", "informe", "automatizar", "automatización", "tabla", "esquema", "tubería"),
+        },
+        "ar": {
+            "strong": (
+                "استعلام sql", "جودة البيانات", "خط أنابيب البيانات", "تحويل البيانات",
+                "التحقق من البيانات", "حوكمة البيانات", "سلسلة البيانات", "تطور المخطط",
+                "التقاط التغييرات", "أتمتة التقارير", "اتمتة التقارير", "تقرير تلقائي",
+                "ملفات csv", "إزالة التكرار", "ازالة التكرار", "خطوط البيانات", "تنظيف البيانات",
+            ),
+            "moderate": ("البيانات", "الاستعلام", "التقرير", "التقارير", "الجدول", "الأتمتة", "السكربت", "النص البرمجي"),
+        },
+        "zh": {
+            "strong": (
+                "sql查询", "数据质量", "数据管道", "数据转换", "数据验证", "数据治理",
+                "数据血缘", "模式演进", "变更数据捕获", "报表自动化", "自动报表", "csv文件",
+                "去重", "数据清洗", "etl任务",
+            ),
+            "moderate": ("数据", "查询", "报表", "表", "自动化", "脚本", "管道", "清洗"),
+        },
+    },
+    "naab-productivity-management": {
+        "es": {
+            "strong": (
+                "plan de proyecto", "planificación de proyectos", "planificacion de proyectos",
+                "planificación del proyecto", "desglose de tareas", "estructura de desglose",
+                "hoja de ruta", "hitos", "registro de riesgos", "seguimiento de dependencias",
+                "informe de estado", "informe de progreso", "actas de reunión", "actas de reunion",
+                "elementos de acción", "elementos de accion", "ruta crítica", "ruta critica",
+                "priorización", "priorizacion", "plan de entrega", "agenda de reunión",
+            ),
+            "moderate": ("planificación", "planificacion", "riesgo", "riesgos", "dependencias", "tareas", "calendario", "entrega", "reunión", "reunion"),
+        },
+        "ar": {
+            "strong": (
+                "خطة المشروع", "تخطيط المشروع", "تخطيط المشاريع", "تقسيم المهام", "تجزئة المهام",
+                "خارطة الطريق", "المعالم", "سجل المخاطر", "إدارة المخاطر", "تتبع التبعيات",
+                "تقرير الحالة", "تقرير التقدم", "محضر الاجتماع", "محاضر الاجتماعات", "عناصر العمل",
+                "المسار الحرج", "تحديد الأولويات", "خطة التسليم", "جدول زمني",
+            ),
+            "moderate": ("التخطيط", "المخاطر", "التبعيات", "المهام", "الجدول الزمني", "التسليم", "الاجتماع", "الأولويات"),
+        },
+        "zh": {
+            "strong": (
+                "项目计划", "项目规划", "任务分解", "工作分解", "路线图", "里程碑",
+                "风险登记", "风险管理", "依赖跟踪", "状态报告", "进度报告", "会议纪要",
+                "行动项", "关键路径", "优先级排序", "交付计划",
+            ),
+            "moderate": ("规划", "风险", "依赖", "任务", "时间表", "交付", "会议", "优先级"),
+        },
+    },
+}
+
 # Reference hints per Skill so the router can suggest focused references when relevant.
 REFERENCE_HINTS: dict[str, dict[str, tuple[str, ...]]] = {
     "naab-security": {
@@ -868,12 +1159,12 @@ REFERENCE_HINTS: dict[str, dict[str, tuple[str, ...]]] = {
     "naab-testing-quality": {
         "references/test-strategy-and-levels.md": ("strategy", "test plan", "risk-based", "levels", "pyramid", "test data", "masking", "synthetic", "quality gate", "contract test", "accessibility", "wcag", "property-based"),
         "references/automation-and-performance.md": ("automat", "flaky", "ci", "load test", "stress", "soak", "performance", "e2e", "end-to-end", "accessibility", "fuzz", "property-based"),
-        "references/security-and-reliability-testing.md": ("security test", "fuzz", "auth", "injection", "resilience", "failover", "idempotenc", "chaos", "recovery", "csrf", "mass assignment"),
+        "references/security-and-reliability-testing.md": ("security test", "security testing", "reliability", "fuzz", "auth", "injection", "resilience", "failover", "idempotenc", "chaos", "recovery", "csrf", "mass assignment"),
         "references/defects-and-release-readiness.md": ("defect", "triage", "coverage", "mutation", "release readiness", "go/no-go", "verdict", "bug report"),
     },
     "naab-research-analysis": {
         "references/source-verification.md": ("fact check", "fact-check", "source", "verify", "claim", "conflict", "reproducib", "traceability", "evidence quality"),
-        "references/analysis-methods.md": ("compare", "comparison", "feasibility", "root cause", "vendor", "criteria", "weight", "systematic", "sensitivity", "benchmark", "postgresql"),
+        "references/analysis-methods.md": ("compare", "comparison", "feasibility", "root cause", "vendor", "criteria", "weight", "systematic", "sensitivity", "benchmark", "postgresql", "analysis", "methods"),
         "references/reporting-templates.md": ("report", "template", "synthesis", "executive", "deliverable", "memo"),
     },
     "naab-documentation": {
@@ -891,7 +1182,7 @@ REFERENCE_HINTS: dict[str, dict[str, tuple[str, ...]]] = {
     "naab-productivity-management": {
         "references/planning-and-decomposition.md": ("break down", "wbs", "roadmap", "milestone", "estimate", "critical path", "capacity", "plan"),
         "references/risk-and-dependencies.md": ("risk", "dependency", "dependencies", "blocker", "escalat", "register"),
-        "references/reporting-and-decisions.md": ("status report", "progress report", "decision log", "action item", "meeting notes", "stakeholder"),
+        "references/reporting-and-decisions.md": ("status report", "progress report", "decision log", "decision", "reporting", "action item", "meeting notes", "stakeholder"),
         "references/delivery-and-meetings.md": ("meeting", "agenda", "facilitat", "delivery", "workflow", "coordination", "retrospective"),
     },
 }
@@ -966,21 +1257,35 @@ def _strip_negated_clauses(low: str) -> str:
 
 
 def _detect_language(raw_prompt: str, normalized: str) -> str:
-    """Lightweight script/character language detector ('en', 'fa', 'tr', 'mixed', 'unknown')."""
+    """Lightweight script/character language detector.
+
+    Returns 'en', 'fa', 'ar', 'tr', 'zh', a Latin-script code for uncovered
+    languages ('es', 'pt', 'fr', 'de', 'it'), 'mixed', or 'unknown'.
+    This is a heuristic for routing and confidence, not a calibrated detector.
+    """
     if not normalized:
         return "unknown"
-    has_fa = bool(_PERSIAN_CHARS_RE.search(raw_prompt))
-    has_tr = bool(_TURKISH_CHARS_RE.search(raw_prompt)) or len(_TURKISH_WORDS_RE.findall(normalized)) >= 2
     latin_words = _LATIN_WORD_RE.findall(normalized)
-    if has_fa and len(latin_words) >= 2:
-        return "mixed"
-    if has_fa:
-        return "fa"
-    if has_tr and len(latin_words) >= 3:
-        return "tr"
+    if _CJK_RE.search(raw_prompt):
+        return "mixed" if len(latin_words) >= 2 else "zh"
+    if _ARABIC_SCRIPT_RE.search(raw_prompt):
+        raw_lower = raw_prompt.lower()
+        persian_score = len(_PERSIAN_WORDS_RE.findall(raw_lower)) + len(_PERSIAN_WORDS_RE.findall(normalized))
+        if _PERSIAN_SPECIFIC_RE.search(raw_prompt):
+            persian_score += 2
+        arabic_score = len(_ARABIC_WORDS_RE.findall(raw_lower))
+        is_persian = persian_score >= arabic_score
+        if len(latin_words) >= 2:
+            return "mixed"
+        return "fa" if is_persian else "ar"
+    has_tr = bool(_TURKISH_CHARS_RE.search(raw_prompt)) or len(_TURKISH_WORDS_RE.findall(normalized)) >= 2
     if has_tr:
         return "tr"
     if latin_words:
+        word_set = set(latin_words)
+        for code, hints in _LATIN_LANGUAGE_HINTS:
+            if sum(1 for word in hints if word in word_set) >= 2:
+                return code
         return "en"
     return "unknown"
 
@@ -1007,17 +1312,30 @@ def _phrase_match(text: str, phrase: str) -> bool:
     return bool(_phrase_regex(phrase).search(text))
 
 
-def _unicode_phrase_match(text: str, phrase: str) -> bool:
-    """Match non-ASCII phrases without relying on ASCII regex word boundaries."""
+def _unicode_phrase_match(text: str, phrase: str, arabic_clitics: bool = False) -> bool:
+    """Match non-ASCII phrases without relying on ASCII regex word boundaries.
+
+    When ``arabic_clitics`` is true (Arabic signal pack), allow one attached
+    conjunction/preposition prefix (و ف ب ك ل) before the phrase, because
+    Arabic text attaches these clitics to the following word.
+    """
     norm_phrase = phrase.replace("\u200c", " ")
+    # Apply the same Arabic-to-Persian letter unification as _normalize_text so
+    # phrases written with Arabic Yeh/Kaf/Tah Marbuta match normalized text.
+    norm_phrase = norm_phrase.translate(str.maketrans({"ي": "ی", "ك": "ک", "ة": "ه", "ى": "ی"}))
     if norm_phrase.isascii():
         return _phrase_match(text, norm_phrase)
+    if _CJK_RE.search(norm_phrase):
+        # Chinese phrases have no spaces; match the exact substring.
+        return norm_phrase in text
     # Match when bounded by whitespace, punctuation, or string edge (prevents tiny mid-word hits).
-    rx = _PHRASE_CACHE.get("\x00u:" + norm_phrase)
+    cache_key = ("\x00u1:" if arabic_clitics else "\x00u:") + norm_phrase
+    rx = _PHRASE_CACHE.get(cache_key)
     if rx is None:
         escaped = re.escape(norm_phrase)
-        rx = re.compile(rf"(?:^|[\s،,.;:!?()\[\]\"'«»/-]){escaped}(?:$|[\s،,.;:!?()\[\]\"'«»/-]|ها|های|ی|تر|ترین|lar|ler|ı|i|u|ü)")
-        _PHRASE_CACHE["\x00u:" + norm_phrase] = rx
+        clitic = "(?:[وفبكل])?" if arabic_clitics else ""
+        rx = re.compile(rf"(?:^|[\s،,.;:!?()\[\]\"'«»/-]){clitic}{escaped}(?:$|[\s،,.;:!?()\[\]\"'«»/-]|ها|های|ی|تر|ترین|lar|ler|ı|i|u|ü)")
+        _PHRASE_CACHE[cache_key] = rx
     return bool(rx.search(text))
 
 
@@ -1046,15 +1364,52 @@ def _cue_match(text: str, cue: str) -> bool:
     return _phrase_match(text, cue)
 
 
+def _stem_token(word: str) -> str:
+    """Tiny suffix stemmer for cue matching (plurals, -ing/-ed forms).
+
+    Applied identically to cue tokens and prompt tokens, so consistent
+    over-stemming (for example "status" -> "statu" on both sides) still
+    matches, while different lemmas stay apart: "planning" -> "plan",
+    "pipelines" -> "pipeline", "dependencies" -> "dependency".
+    """
+    if len(word) <= 3 or not word.isalpha():
+        return word
+    if word.endswith("ies") and len(word) > 4:
+        return word[:-3] + "y"
+    for suffix in ("ing", "ed"):
+        if word.endswith(suffix) and len(word) > len(suffix) + 2:
+            base = word[: -len(suffix)]
+            if len(base) >= 2 and base[-1] == base[-2] and base[-1] not in "aeiou":
+                base = base[:-1]
+            return base
+    if word.endswith(("sses", "xes", "zes", "ches", "shes")):
+        return word[:-2]
+    if word.endswith("s") and not word.endswith(("ss", "us", "is")):
+        return word[:-1]
+    return word
+
+
+def _stemmed_cue_match(stemmed_text: str, cue: str) -> bool:
+    """Match a cue against stemmed prompt tokens (morphological fallback)."""
+    tokens = re.findall(r"[a-z0-9]+", cue.lower())
+    if not tokens:
+        return False
+    stemmed_cue = " ".join(_stem_token(token) for token in tokens)
+    return _phrase_match(stemmed_text, stemmed_cue)
+
+
 def suggest_references(skill_name: str, prompt: str, skill_doc: SkillDoc | None = None) -> list[str]:
     """Select the smallest set of relevant references for a Skill and prompt."""
     low = _normalize_text(prompt)
+    stemmed_low = " ".join(_stem_token(token) for token in re.findall(r"[a-z0-9]+", low))
     hints = REFERENCE_HINTS.get(skill_name, {})
     scored: list[tuple[int, str]] = []
     for ref_path, cues in hints.items():
         if skill_doc is not None and ref_path not in skill_doc.references:
             continue
-        hits = sum(1 for cue in cues if _cue_match(low, cue))
+        hits = sum(
+            1 for cue in cues if _cue_match(low, cue) or _stemmed_cue_match(stemmed_low, cue)
+        )
         if hits > 0:
             scored.append((hits, ref_path))
     if not scored:
@@ -1102,6 +1457,52 @@ def _apply_disambiguation(low: str, scores: dict[str, float], reasons: dict[str,
             scores["naab-security"] = max(scores["naab-security"] + 3.0, top_other + 0.5)
             reasons.setdefault("naab-security", []).append("rule:security-deliverable-primary")
             notes.append("deliverable:security-primary")
+
+    # Code-change deliverable that names a concrete security flaw: fixing or
+    # refactoring the code is software-engineering work, with security kept as
+    # supporting (see SKILL-ROUTING.md overlap rule 2). Security stays primary
+    # for audit/review/hardening requests and for guardrail statements such as
+    # "never disable CSRF protection".
+    security_flaw_cue = re.search(
+        r"\b(sql injection|xss|csrf|ssrf|idor|broken authentication|"
+        r"security (?:flaw|bug|issue|vulnerability)|vulnerabilit(?:y|ies))\b",
+        low,
+    )
+    code_change_verb = re.search(
+        r"\b(refactor|refactoring|fix|patch|repair|rewrite|migrate|update|modify|implement)\b",
+        low,
+    )
+    security_guardrail = re.search(
+        r"\b(?:never|do not|don't|dont|must not)\s+(?:disable|weaken|bypass|remove|turn off|skip)\b",
+        low,
+    )
+    security_deliverable_words = re.search(
+        r"\b(?:security (?:review|audit|assessment|hardening)|threat[- ]model(?:ing)?|"
+        r"harden|hardening|penetration test|security scan)\b",
+        low,
+    )
+    if (
+        security_flaw_cue
+        and code_change_verb
+        and not security_guardrail
+        and not security_deliverable
+        and not security_deliverable_words
+        and "naab-software-engineering" in scores
+    ):
+        security_score = scores.get("naab-security", 0.0)
+        other_top = max(
+            (v for k, v in scores.items() if k not in ("naab-security", "naab-software-engineering")),
+            default=0.0,
+        )
+        target = max(security_score, other_top, SUPPORTING_THRESHOLD) + 0.5
+        if scores.get("naab-software-engineering", 0.0) < target:
+            scores["naab-software-engineering"] = target
+            reasons.setdefault("naab-software-engineering", []).append(
+                "rule:code-change-with-security-flaw"
+            )
+        if "naab-security" in scores and scores["naab-security"] < SUPPORTING_THRESHOLD:
+            scores["naab-security"] = SUPPORTING_THRESHOLD
+        notes.append("deliverable:code-change-primary")
 
     # Deliverable-first rule: deployment/operations task keeps infra primary even with incidental security notes.
     infra_deliverable = re.search(
@@ -1222,7 +1623,7 @@ def _compute_confidence(
     if top_score < primary_threshold:
         if top_score == 0.0:
             # Unrecognized non-English text is uncertain, not confident no-Skill.
-            return 0.25 if detected_language in ("fa", "tr", "mixed", "unknown") else 0.55
+            return 0.25 if detected_language != "en" else 0.55
         return round(0.35 + 0.20 * (top_score / primary_threshold), 2)
     margin = max(0.0, top_score - second_score)
     strength = min(1.0, top_score / 9.0)
@@ -1230,7 +1631,7 @@ def _compute_confidence(
     conf = 0.45 + 0.30 * strength + 0.25 * sep
     if ambiguous:
         conf = min(conf, 0.52)
-    if detected_language in ("fa", "tr", "mixed"):
+    if detected_language != "en":
         conf = min(conf, 0.82)
     return round(max(0.0, min(1.0, conf)), 2)
 
@@ -1274,19 +1675,38 @@ def route_prompt(
             scores[skill_name] += 1.0
             reasons[skill_name].append(f"moderate:{phrase}")
 
-        # 2. Generalized multilingual signals (Persian / Turkish).
-        lang_map = MULTILINGUAL_SIGNALS.get(skill_name, {})
+        # 2. Generalized multilingual signals (Persian, Turkish, Spanish, Arabic, Chinese).
+        # ASCII phrases repeated across language packs (for example "readme"
+        # or "xss" in several packs) count once per skill: the English pack
+        # is seeded first, then each multilingual phrase is registered as
+        # seen. Non-ASCII phrases are never deduped (script variants differ).
+        seen_ascii = {
+            p for p in (*signals.get("strong", ()), *signals.get("moderate", ())) if p.isascii()
+        }
         ml_mod_count = 0
-        for lang_code, bucket in lang_map.items():
-            for phrase in bucket.get("strong", ()):
-                if _unicode_phrase_match(low, phrase):
-                    scores[skill_name] += 3.0
-                    reasons[skill_name].append(f"{lang_code}:strong:{phrase}")
-            for phrase in bucket.get("moderate", ()):
-                if ml_mod_count < 3 and _unicode_phrase_match(low, phrase):
-                    scores[skill_name] += 1.0
-                    ml_mod_count += 1
-                    reasons[skill_name].append(f"{lang_code}:moderate:{phrase}")
+        for lang_map in (
+            MULTILINGUAL_SIGNALS.get(skill_name, {}),
+            EXTRA_MULTILINGUAL_SIGNALS.get(skill_name, {}),
+        ):
+            for lang_code, bucket in lang_map.items():
+                arabic_clitics = lang_code == "ar"
+                for phrase in bucket.get("strong", ()):
+                    if phrase.isascii():
+                        if phrase in seen_ascii:
+                            continue
+                        seen_ascii.add(phrase)
+                    if _unicode_phrase_match(low, phrase, arabic_clitics=arabic_clitics):
+                        scores[skill_name] += 3.0
+                        reasons[skill_name].append(f"{lang_code}:strong:{phrase}")
+                for phrase in bucket.get("moderate", ()):
+                    if phrase.isascii():
+                        if phrase in seen_ascii:
+                            continue
+                        seen_ascii.add(phrase)
+                    if ml_mod_count < 3 and _unicode_phrase_match(low, phrase, arabic_clitics=arabic_clitics):
+                        scores[skill_name] += 1.0
+                        ml_mod_count += 1
+                        reasons[skill_name].append(f"{lang_code}:moderate:{phrase}")
 
     conflict_notes = _apply_disambiguation(low, scores, reasons)
     # Disambiguation rules name skills directly; never invent skills outside

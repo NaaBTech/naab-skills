@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import re
 import sys
 from pathlib import Path
@@ -40,16 +41,49 @@ def has_exact_case_file(base: Path, rel_posix: str) -> bool:
 
 
 def _slug(heading: str) -> str:
-    slug = re.sub(r"[^a-z0-9 \-]", "", heading.strip().lower())
-    return re.sub(r"\s+", "-", slug)
+    """GitHub-style heading slug: lowercase, strip inline Markdown, keep
+    letters (including non-ASCII), digits, spaces, hyphens, underscores."""
+    text = heading.strip().lower()
+    text = re.sub(r"!\[([^\]]*)\]\([^)]*\)", r"\1", text)
+    text = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", text)
+    text = re.sub(r"<[^>]+>", "", text)
+    text = text.replace("`", "").replace("*", "").replace("~", "")
+    text = "".join(ch for ch in text if ch.isalnum() or ch in " -_")
+    return re.sub(r"\s", "-", text)
 
 
 def _anchors(path: Path) -> set[str]:
     try:
-        text = path.read_text(encoding="utf-8")
+        lines = path.read_text(encoding="utf-8").splitlines()
     except (OSError, UnicodeDecodeError):
         return set()
-    return {_slug(m.group(1)) for m in re.finditer(r"^#{1,6}\s+(.+?)\s*#*\s*$", text, re.MULTILINE)}
+    anchors: set[str] = set()
+    counts: dict[str, int] = {}
+    fence_char = ""
+    fence_len = 0
+    for line in lines:
+        fence_match = re.match(r"^ {0,3}(`{3,}|~{3,})", line)
+        if fence_char:
+            if (
+                fence_match
+                and fence_match.group(1)[0] == fence_char
+                and len(fence_match.group(1)) >= fence_len
+                and not line[fence_match.end():].strip()
+            ):
+                fence_char = ""
+            continue
+        if fence_match:
+            fence_char = fence_match.group(1)[0]
+            fence_len = len(fence_match.group(1))
+            continue
+        m = re.match(r"^#{1,6}\s+(.+?)\s*#*\s*$", line)
+        if not m:
+            continue
+        base = _slug(m.group(1))
+        seen = counts.get(base, 0)
+        counts[base] = seen + 1
+        anchors.add(base if seen == 0 else f"{base}-{seen}")
+    return anchors
 
 
 def _clean_target(raw: str) -> str:
@@ -120,4 +154,7 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    for _stream in (sys.stdout, sys.stderr):
+        with contextlib.suppress(AttributeError, OSError, ValueError):
+            _stream.reconfigure(encoding="utf-8", errors="backslashreplace")
     sys.exit(main())

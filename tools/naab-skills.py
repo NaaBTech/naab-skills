@@ -10,6 +10,8 @@ Commands:
   validate                     Validate every canonical skill.
   export --platform <name>     Copy canonical skills to a platform directory,
                                or build ZIP packages for claude-ai.
+  install                      Copy canonical skills to ~/.agents/skills/ for all projects.
+  doctor                       Check canonical skills and installed/exported copies.
   package --skill <name>       Build a ZIP package for one skill.
 
 Uses only the Python standard library. Works on Windows, Linux and macOS.
@@ -43,6 +45,19 @@ SEMVER_RE = re.compile(
 
 class ValidationError(Exception):
     pass
+
+
+def _ensure_utf8_stdio() -> None:
+    """Make console output UTF-8 regardless of the locale code page.
+
+    On Windows the default console encoding (e.g. cp1252) cannot print
+    non-ASCII prompts, paths, or JSON reasons and would raise
+    UnicodeEncodeError. ``backslashreplace`` guarantees printing never
+    crashes even for stray surrogates in paths.
+    """
+    for stream in (sys.stdout, sys.stderr):
+        with contextlib.suppress(AttributeError, OSError, ValueError):
+            stream.reconfigure(encoding="utf-8", errors="backslashreplace")
 
 
 def read_version(version_file: Path = VERSION_FILE) -> str:
@@ -90,8 +105,8 @@ MAX_SKILL_MD_BYTES = 65536
 RESERVED_NAME_WORDS = {"claude", "anthropic"}
 WINDOWS_RESERVED = {"con", "prn", "aux", "nul"} | {f"com{i}" for i in range(1, 10)} | {f"lpt{i}" for i in range(1, 10)}
 HIDDEN_CHARS_RE = re.compile(
-    "[\u00ad\u034f\u061c\u180e\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff"
-    "\U000e0000-\U000e007f]"
+    "[\u00ad\u034f\u061c\u180e\u200b-\u200f\u2028\u2029\u202a-\u202e\u2060-\u2064"
+    "\u2066-\u2069\ufeff\U000e0000-\U000e007f]"
 )
 # C0/C1 control characters. Tab, LF and CR are handled by the caller:
 # allowed in body/reference text, tab rejected in the description.
@@ -391,6 +406,18 @@ _FRONTMATTER_DELIM_RE = re.compile(r"^---(?:[ \t]+#.*|[ \t]*)$")
 _BLOCK_SCALAR_RE = re.compile(
     r"([>|])(?:([+-])([1-9])?|([1-9])([+-])?)?(?: +#.*)?"
 )
+# Plain scalars a YAML parser would resolve to a non-string (null, boolean,
+# integer, or float). Quoting the value keeps it a string on every platform.
+_YAML_NONSTRING_RE = re.compile(
+    r"(?:~|null|Null|NULL"
+    r"|true|True|TRUE|false|False|FALSE"
+    r"|yes|Yes|YES|no|No|NO|on|On|ON|off|Off|OFF"
+    r"|[-+]?0b[0-1_]+|[-+]?0o[0-7_]+|[-+]?0x[0-9a-fA-F_]+"
+    r"|[-+]?0[0-7_]+"
+    r"|[-+]?(?:0|[1-9][0-9_]*)(?:\.[0-9_]*)?(?:[eE][-+]?[0-9]+)?"
+    r"|[-+]?\.[0-9]+(?:[eE][-+]?[0-9]+)?"
+    r"|[-+]?\.(?:inf|Inf|INF)|\.(?:nan|NaN|NAN))\Z"
+)
 
 
 def _decode_block_scalar(style: str, chomping: str, lines: list[str]) -> str:
@@ -416,7 +443,9 @@ def _decode_block_scalar(style: str, chomping: str, lines: list[str]) -> str:
         parts: list[str] = []
         for idx, line in enumerate(core):
             if idx == 0:
-                parts.append(line)
+                # A leading blank line contributes its line break; dropping
+                # it would decode one newline fewer than a YAML parser.
+                parts.append("\n" if not line.strip() else line)
                 continue
             prev = core[idx - 1]
             # Fold a single newline between plain lines to a space. Each
@@ -445,7 +474,8 @@ def parse_frontmatter(text: str) -> tuple[dict[str, str], str]:
     (``>``, ``>-``, ``>+``, ``|``, ``|-``, ``|+``, optional indentation
     indicator and comment). Rejects values a real YAML parser would
     reject or read differently (plain scalars containing ``: `` or
-    `` #``, leading indicators, tabs around the colon or in block-scalar
+    `` #``, plain scalars that resolve to null/boolean/number, leading
+    indicators, tabs around the colon or in block-scalar
     indentation, unclosed quotes, unknown escapes) so validation matches
     what agent platforms actually load. Delimiters must start at column 0,
     so an indented ``---`` inside a block scalar is content, not the end
@@ -454,7 +484,12 @@ def parse_frontmatter(text: str) -> tuple[dict[str, str], str]:
     """
     if text.startswith("\ufeff"):
         text = text[1:]
-    lines = text.splitlines()
+    # Split only on real line endings (LF/CRLF/CR). str.splitlines() would
+    # also split on U+2028/U+2029 and C0 separators, silently hiding those
+    # characters from the hidden/control-character checks.
+    lines = text.replace("\r\n", "\n").replace("\r", "\n").split("\n")
+    if lines and lines[-1] == "":
+        lines.pop()
     if not lines or not _FRONTMATTER_DELIM_RE.match(lines[0]):
         raise ValidationError("file must start with YAML frontmatter ('---')")
     try:
@@ -544,6 +579,11 @@ def parse_frontmatter(text: str) -> tuple[dict[str, str], str]:
             if " #" in value:
                 raise ValidationError(
                     f"plain scalar for '{key}' contains ' #' (YAML comment); quote it or use a block scalar"
+                )
+            if _YAML_NONSTRING_RE.match(value):
+                raise ValidationError(
+                    f"plain scalar for '{key}' ({value!r}) would be read as a "
+                    "non-string YAML value (null/boolean/number); quote it to keep it a string"
                 )
             data[key] = value
         i += 1
@@ -1414,6 +1454,91 @@ def cmd_export(args: argparse.Namespace) -> int:
     return export_copy(infos, target, args.force)
 
 
+def cmd_install(args: argparse.Namespace) -> int:
+    infos, errors = validate_all()
+    if errors:
+        print("error: canonical skills failed validation; fix problems before installing.")
+        for err in errors:
+            print(f"  - {err}")
+        return 1
+    if args.target:
+        target = Path(args.target).expanduser()
+        if not target.is_absolute():
+            target = (Path.cwd() / target).resolve()
+    else:
+        target = Path.home() / ".agents" / "skills"
+    return export_copy(infos, target, args.force)
+
+
+def cmd_doctor(args: argparse.Namespace) -> int:
+    """Report canonical skill health and the state of local install/export copies."""
+    infos, errors = validate_all()
+    if errors:
+        print(f"Canonical skills: FAIL ({len(errors)} problem(s))")
+        for err in errors:
+            print(f"  - {err}")
+    else:
+        ref_count = sum(len(i["references"]) for i in infos)
+        print(f"Canonical skills: OK ({len(infos)} skills, {ref_count} references)")
+    expected = {i["name"] for i in infos}
+    canonical_dirs = {i["name"]: i["dir"] for i in infos}
+    drift_found = False
+    targets: list[tuple[str, Path]] = []
+    if args.target:
+        target = Path(args.target).expanduser()
+        if not target.is_absolute():
+            target = (Path.cwd() / target).resolve()
+        targets.append(("install target", target))
+    else:
+        targets.append(("user install", Path.home() / ".agents" / "skills"))
+        for platform, spec in PLATFORMS.items():
+            if spec["mode"] == "copy":
+                targets.append((f"{platform} export", REPO_ROOT / spec["target"]))
+    for label, path in targets:
+        if not path.is_dir():
+            print(f"MISSING    {label}: {path} (optional; run install or export to create it)")
+            continue
+        try:
+            present = {
+                p.name for p in path.iterdir() if p.is_dir() and not p.name.startswith(".")
+            }
+        except OSError as exc:
+            print(f"ERROR      {label}: {path}: {exc}")
+            continue
+        missing = sorted(expected - present)
+        extra = sorted(present - expected)
+        # Presence alone is not health: a copied skill whose bytes differ
+        # from the canonical source is drift and must be refreshed.
+        drifted: list[str] = []
+        for name in sorted(expected & present):
+            src = canonical_dirs[name]
+            if not src.is_dir():
+                continue
+            try:
+                identical = _trees_identical(src, path / name)
+            except OSError:
+                identical = False
+            if not identical:
+                drifted.append(name)
+        if drifted:
+            drift_found = True
+        if missing:
+            line = f"INCOMPLETE {label}: {path} missing: {', '.join(missing)}"
+            if drifted:
+                line += f"; differs from canonical: {', '.join(drifted)}"
+            print(line)
+        elif drifted:
+            print(
+                f"DRIFT      {label}: {path} differs from canonical: {', '.join(drifted)}"
+                " (run install/export with --force to refresh)"
+            )
+        elif extra:
+            print(f"PARTIAL    {label}: {path} ({len(expected)} skills; other folders: {', '.join(extra)})")
+        else:
+            print(f"OK         {label}: {path} ({len(expected)} skills)")
+    return 1 if (errors or drift_found) else 0
+
+
 def cmd_package(args: argparse.Namespace) -> int:
     infos, errors = validate_all()
     if errors:
@@ -1454,6 +1579,15 @@ def build_parser() -> argparse.ArgumentParser:
     p_export.add_argument("--force", action="store_true", help="overwrite existing differing files")
     p_export.set_defaults(func=cmd_export)
 
+    p_install = sub.add_parser("install", help="copy canonical skills to ~/.agents/skills/ for all projects")
+    p_install.add_argument("--target", help="override the destination directory (default: ~/.agents/skills)")
+    p_install.add_argument("--force", action="store_true", help="overwrite existing differing skills")
+    p_install.set_defaults(func=cmd_install)
+
+    p_doctor = sub.add_parser("doctor", help="check canonical skills and local install/export copies")
+    p_doctor.add_argument("--target", help="check a custom install directory instead of ~/.agents/skills")
+    p_doctor.set_defaults(func=cmd_doctor)
+
     p_pkg = sub.add_parser("package", help="build a ZIP package for one skill")
     p_pkg.add_argument("--skill", required=True, help="skill directory name, e.g. naab-security")
     p_pkg.add_argument("--output", help="output directory (default: dist/)")
@@ -1463,6 +1597,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    _ensure_utf8_stdio()
     args = build_parser().parse_args(argv)
     try:
         return args.func(args)

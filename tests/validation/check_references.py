@@ -10,7 +10,9 @@ of the parent SKILL.md (so the main file stays independently usable).
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
+import os
 import re
 import sys
 from pathlib import Path
@@ -31,11 +33,32 @@ def shingles(text: str, size: int = 5) -> set[tuple[str, ...]]:
     return {tuple(words[i : i + size]) for i in range(max(0, len(words) - size + 1))}
 
 
+DELIM_RE = re.compile(r"^---(?:[ \t]+#.*|[ \t]*)$")
+
+
+def is_link_or_junction(path: Path) -> bool:
+    if path.is_symlink():
+        return True
+    is_junction = getattr(path, "is_junction", None)
+    if is_junction and is_junction():
+        return True
+    if os.name == "nt":
+        try:
+            attrs = os.lstat(path).st_file_attributes  # type: ignore[attr-defined]
+            if attrs & 0x400:  # FILE_ATTRIBUTE_REPARSE_POINT
+                return True
+        except (OSError, AttributeError):
+            pass
+    return False
+
+
 def strip_frontmatter(text: str) -> str:
+    if text.startswith("\ufeff"):
+        text = text[1:]
     lines = text.splitlines()
-    if lines and lines[0].strip() == "---":
+    if lines and DELIM_RE.match(lines[0]):
         for i in range(1, len(lines)):
-            if lines[i].strip() == "---":
+            if DELIM_RE.match(lines[i]):
                 return "\n".join(lines[i + 1 :])
     return text
 
@@ -74,7 +97,7 @@ def main() -> int:
     for skill_dir in sorted(
         p
         for p in SKILLS_ROOT.iterdir()
-        if p.is_dir() and not p.name.startswith(".") and not p.is_symlink()
+        if p.is_dir() and not p.name.startswith(".") and not is_link_or_junction(p)
     ):
         skill_md = skill_dir / "SKILL.md"
         if not skill_md.is_file():
@@ -131,7 +154,11 @@ def main() -> int:
             )
 
         ref_dir = skill_dir / "references"
-        files = sorted(ref_dir.glob("*.md")) if ref_dir.is_dir() and not ref_dir.is_symlink() else []
+        files = (
+            sorted(f for f in ref_dir.glob("*.md") if not is_link_or_junction(f))
+            if ref_dir.is_dir() and not is_link_or_junction(ref_dir)
+            else []
+        )
         rel_names = {f"references/{f.name}" for f in files}
         for missing in sorted(set(linked) - rel_names):
             problems.append(f"{skill_dir.name}: linked reference does not exist: {missing}")
@@ -206,4 +233,7 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    for _stream in (sys.stdout, sys.stderr):
+        with contextlib.suppress(AttributeError, OSError, ValueError):
+            _stream.reconfigure(encoding="utf-8", errors="backslashreplace")
     sys.exit(main())

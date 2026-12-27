@@ -14,6 +14,7 @@ Does NOT publish or deploy anything. Produces:
 from __future__ import annotations
 
 import argparse
+import contextlib
 import hashlib
 import importlib.util
 import json
@@ -28,6 +29,17 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 TOOL_PATH = REPO_ROOT / "tools" / "naab-skills.py"
 ZIP_FIXED_DATE = (2026, 1, 1, 0, 0, 0)
+
+
+def _ensure_utf8_stdio() -> None:
+    """Make console output UTF-8 regardless of the locale code page.
+
+    Release paths may contain non-ASCII characters; on Windows the default
+    cp1252 console would raise UnicodeEncodeError when printing them.
+    """
+    for stream in (sys.stdout, sys.stderr):
+        with contextlib.suppress(AttributeError, OSError, ValueError):
+            stream.reconfigure(encoding="utf-8", errors="backslashreplace")
 
 
 def load_tool():
@@ -50,6 +62,8 @@ def _git_output(*args: str) -> str | None:
             cwd=REPO_ROOT,
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=5,
             check=False,
         )
@@ -118,7 +132,11 @@ def _verify_zip(zip_path: Path, expected_entries: dict[str, Path]) -> list[str]:
             if zf.read(arc) != src.read_bytes():
                 problems.append(f"{zip_path.name}: byte mismatch for {arc}")
         for info in zf.infolist():
-            if info.date_time != ZIP_FIXED_DATE or info.create_system != 3:
+            if (
+                info.date_time != ZIP_FIXED_DATE
+                or info.create_system != 3
+                or info.external_attr != (0o100644 << 16)
+            ):
                 problems.append(f"{zip_path.name}: non-deterministic entry metadata for {info.filename}")
     return problems
 
@@ -385,17 +403,22 @@ def _write_text_atomic(dest: Path, text: str) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
+    _ensure_utf8_stdio()
     parser = argparse.ArgumentParser(description="Build and verify NaaB Skills release packages and checksums.")
-    parser.add_argument("--output", default=str(REPO_ROOT / "dist" / "release"))
+    parser.add_argument("--output", help="output directory (default: dist/release)")
     parser.add_argument("--check-only", action="store_true", help="build in a temp directory, verify, and clean up")
     args = parser.parse_args(argv)
+    if args.check_only and args.output is not None:
+        print("error: --output cannot be combined with --check-only (the output is ignored in check mode)", file=sys.stderr)
+        return 2
 
     try:
         if args.check_only:
             with tempfile.TemporaryDirectory(prefix="naab-release-check-") as tmp:
                 manifest, problems = build_release(Path(tmp))
         else:
-            manifest, problems = build_release(Path(args.output).expanduser().resolve())
+            output = Path(args.output).expanduser().resolve() if args.output else REPO_ROOT / "dist" / "release"
+            manifest, problems = build_release(output)
     except OSError as exc:
         print(f"FAIL: release build failed: {exc}")
         return 1

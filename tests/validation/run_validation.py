@@ -9,6 +9,7 @@ beyond a single skill (skill inventory, reference counts, section coverage).
 
 from __future__ import annotations
 
+import contextlib
 import importlib.util
 import re
 import sys
@@ -93,4 +94,7 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    for _stream in (sys.stdout, sys.stderr):
+        with contextlib.suppress(AttributeError, OSError, ValueError):
+            _stream.reconfigure(encoding="utf-8", errors="backslashreplace")
     sys.exit(main())

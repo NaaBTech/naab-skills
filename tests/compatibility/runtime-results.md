@@ -3,15 +3,23 @@
 
 # Runtime Compatibility Test Record
 
-Date: 2026-12-20. Phase 2 validation.
+Date: 2026-12-20 (Phase 2). Follow-up runtime checks: 2026-12-27.
 
 ## Result Summary
 
-**No agent platform runtime tests were performed. No platform is marked Tested.**
+**Only Freebuff Desktop and OpenCode have partial runtime evidence (2026-12-27). No other platform has been runtime tested, and no platform is marked fully Tested.**
 
-Reason: the validation machine had no agent runtimes installed (see environment inventory). Static export and packaging checks passed, but those do not prove discovery, activation, or reference loading in any product.
+- 2026-12-27 Freebuff Desktop checks passed for: project discovery of all 9 Skills, loading `naab-security` `SKILL.md` by name, and resolving reference files from the reported Skill base directory. Implicit activation (prompt without a Skill name) and manual upload were not tested.
+- 2026-12-27 OpenCode checks (desktop workspace session) passed for: session-catalog discovery of all 9 Skills and the full workspace CLI check suite. Explicit Skill loading by name and implicit activation were not exercised there; see the OpenCode follow-up below.
+- Phase 2 (2026-12-20) could not run any platform: the validation machine had no agent CLIs installed. Static export and packaging checks passed, but those do not prove discovery, activation, or reference loading in any product.
+
+## How to Run the Missing Checks
+
+Use the fill-in steps and result template in [runtime-checklist.md](runtime-checklist.md). Record new evidence in this file and update the platform table.
 
 ## Environment Inventory (Actual)
+
+### Phase 2 (2026-12-20)
 
 | Item | Result |
 |---|---|
@@ -30,6 +38,45 @@ Reason: the validation machine had no agent runtimes installed (see environment 
 | Other local model runtime (Ollama) | Not installed |
 | Home config folders found | `~/.agents`, `~/.config/opencode`, `~/.continue`, `~/.cursor`, `~/.gemini` (presence does not prove a runnable CLI or project-skill discovery) |
 
+### Follow-up (2026-12-27)
+
+| Item | Result |
+|---|---|
+| OS / shell | Windows, Git Bash |
+| Python | 3.14.7 |
+| Agent runtime | Freebuff Desktop (current session in the project workspace) |
+| Other agent CLIs | Not tested in this round (no CLI runtime executed) |
+
+## 2026-12-27 Follow-Up: Freebuff Desktop Runtime Checks
+
+Method: work in a Freebuff Desktop session opened on the project workspace, inspect the session Skill catalog, load one Skill through the Skill reader, and read a reference file at the path reported by the Skill reader.
+
+| Check | Evidence observed | Result |
+|---|---|---|
+| Project Skill discovery | The session's available-skills catalog listed all nine `naab-*` Skills (`.agents/skills/<name>/SKILL.md`) with their canonical frontmatter descriptions. | Passed |
+| Skill loading (`SKILL.md`) | Loading `naab-security` by name returned the canonical `SKILL.md` text and reported base directory `.agents/skills/naab-security/`. | Passed |
+| Reference path resolution | Reference files exist at `.agents/skills/naab-security/references/*.md` relative to the reported base directory and are readable as normal project files. | Passed (path resolution only; automatic on-demand reference loading was not separately measured) |
+| Implicit activation | No prompt was sent without naming a Skill; automatic trigger behavior was not measured. | Not Tested |
+| Manual upload (single `SKILL.md`) | Not performed. | Not Tested |
+| Web surface | Not tested. | Not Tested |
+
+Limits of this evidence: discovery and loading were exercised through the session's Skill mechanism; they do not prove that an unrelated natural-language prompt will auto-trigger the intended Skill, nor that reference files are loaded automatically inside the model loop. Only one Skill (`naab-security`) was loaded in this round.
+
+## 2026-12-27 Follow-Up: OpenCode Workspace Checks
+
+Method: run the project's own CLI check suite from an OpenCode desktop session opened on the project workspace (Windows, PowerShell; Python 3.14.7 via the `py` launcher because bare `python` resolves to the Microsoft Store stub on this machine; the `opencode` CLI binary is not on PATH in this environment). This round exercised the repository tooling and direct file access, not the Skill loader mechanism.
+
+| Check | Evidence observed | Result |
+|---|---|---|
+| Project Skill discovery | The session's available-skills catalog listed all nine `naab-*` Skills (`.agents/skills/<name>/SKILL.md`) with their canonical frontmatter descriptions. | Passed |
+| CLI check suite | All documented checks passed from the workspace shell: compile, Skill validation, validation/version/REUSE/tool/reference/link scripts, activation and behavior structure checks, security scan, compatibility export checks, the eval-engine test suite, routing suite, offline baseline comparison (verdict `unchanged`), and release `--check-only`. | Passed |
+| Skill loading (`SKILL.md`) | Files were read directly for the review; loading through the session Skill mechanism by name was not separately exercised. | Not Tested |
+| Reference path resolution | Reference files were read directly at `.agents/skills/<skill>/references/*.md` during the review. | Passed (path resolution only) |
+| Implicit activation | No unnamed prompt was sent to measure automatic triggering. | Not Tested |
+| Manual upload | Not applicable; no upload was performed. | Not Tested |
+
+Limits of this evidence: the CLI suite proves repository tooling, routing logic, and file integrity on this machine; it does not prove in-session Skill loading or automatic activation. Discovery is the only Skill-mechanism check exercised in this round.
+
 ## Platform Test Record
 
 | Platform | Product version | OS | Discovery | Activation | Reference loading | Upload / import | Status |
@@ -43,11 +90,11 @@ Reason: the validation machine had no agent runtimes installed (see environment 
 | GitHub Copilot | Not tested | — | Copilot runtime not installed; `gh` 2.106.0 is available | Blocked | Blocked | — | Not Tested |
 | Cursor | Not tested | — | Blocked: CLI not installed | Blocked | Blocked | — | Not Tested |
 | Windsurf / Devin | Not tested | — | App not available in this session | Blocked | Blocked | — | Not Tested |
-| OpenCode | Not tested | — | Blocked: CLI not installed | Blocked | Blocked | — | Not Tested |
+| OpenCode | Desktop session (CLI not on PATH), 2026-12-27 | Windows | Passed: session catalog listed all 9 Skills | Not Tested: activation not exercised | Path resolution only (files read directly); automatic loading not measured | Not performed | Partially verified |
 | Cline | Not tested | — | Blocked: not installed; export to `.cline/skills/` verified statically | Blocked | Blocked | — | Not Tested |
 | Roo Code | Not tested | — | Blocked: not installed | Blocked | Blocked | — | Not Tested |
 | Continue | Not tested | — | Blocked: CLI not installed; export to `.continue/skills/` verified statically | Blocked | Blocked | — | Not Tested |
-| Freebuff Desktop | This session (version not shown) | Windows | Static only: `.agents/skills/` contains 9 valid Skills | Not Tested: the session skill list was captured before the Skills existed and did not include them | Not Tested | Not performed | Partially Passed (location only) |
+| Freebuff Desktop | Current session (version not shown), 2026-12-27 | Windows | Passed: all 9 Skills listed from `.agents/skills/` | Not Tested: only explicit loading by name was exercised | Path resolution passed for `naab-security` references; automatic loading not measured | Not performed | Partially verified |
 | Freebuff manual upload | — | — | — | — | — | Not performed | Not Tested |
 
 ## What Was Verified (Static, Not Runtime)
@@ -60,9 +107,11 @@ Reason: the validation machine had no agent runtimes installed (see environment 
 
 Static checks prove file layout and export integrity only. They do not prove that a product discovers, activates, or loads the Skills.
 
-## Freebuff Desktop Note
+## Freebuff Desktop Notes
 
-This session runs in Freebuff Desktop on the project workspace. The `.agents/skills/` directory was created during the session. The available-skill list for this session was built before those files existed, so it does not show the NaaB Skills. A fresh session was not available for testing, and manual upload was not performed. The user can check this later by starting a new conversation in this workspace and looking for the Skills or invoking `/naab-security`.
+- Phase 2 (2026-12-20): the session's available-skill list was built before `.agents/skills/` existed, so it did not show the NaaB Skills.
+- Follow-up (2026-12-27): the session's available-skills catalog listed all nine `naab-*` Skills. Loading `naab-security` by name returned the canonical `SKILL.md` and reported base directory `.agents/skills/naab-security/`; reference files resolved from that directory.
+- Still untested: implicit activation from an unnamed prompt, `/naab-security` command behavior, and single-file upload.
 
 ## How to Run Runtime Tests
 
@@ -78,7 +127,8 @@ For each installed platform:
 
 ## Known Limitations
 
-- No platform is runtime verified.
+- No platform is fully runtime verified. Freebuff Desktop evidence covers discovery, explicit `SKILL.md` loading, and reference path resolution only. OpenCode evidence covers session-catalog discovery and workspace CLI checks only.
+- Automatic implicit activation was not tested on any platform.
 - Reference loading behavior may differ by platform (some load files via tools, some may not expose files after single-file upload).
 - Claude.ai upload description-length guidance differs between the Help Center (200 characters) and the Agent Skills specification (1,024). Not tested on the platform.
 - Codex CLI behavior in versions before 0.176.0 shows descriptions in the initial skill list; not tested.

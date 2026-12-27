@@ -61,22 +61,24 @@ REDACTION_PATTERNS = (
     (re.compile(r"\bAKIA[0-9A-Z]{16}\b"), "<REDACTED>"),
     (re.compile(r"\bxox[baprs]-[A-Za-z0-9\-]{10,}\b"), "<REDACTED>"),
     (re.compile(r"\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{5,}\b"), "<REDACTED>"),
-    # Password assignments, including quoted and multi-word unquoted values:
-    # password="correct horse battery staple" / password: correct horse staple
+    # Password/secret assignments, including quoted and multi-word unquoted
+    # values: password="correct horse battery staple" / secret is swordfish
     (
         re.compile(
-            r"((?:password|passwd)\s*(?:[:=]|\bis\b)\s*)"
+            r"((?:password|passwd|secret|token|api[_-]?key)\s*(?:[:=]|\bis\b)\s*)"
             r"(?:\"(?:\\.|[^\"\\])*\"|'(?:\\.|[^'\\])*'|[^\n;,}\"']+)",
             re.IGNORECASE,
         ),
         r"\1<REDACTED>",
     ),
     # Generic key=value / key: value assignments (session_cookie=..., token: ...).
+    # No length floor: even a one-character value after a credential key is
+    # redacted (over-redaction in reports is safe; under-redaction is not).
     (
         re.compile(
             r"((?:"
             + _SECRET_KEYS
-            + r")\s*[:=]\s*[\"']?)[^\s\"',};]{4,}",
+            + r")\s*[:=]\s*[\"']?)[^\s\"',};]+",
             re.IGNORECASE,
         ),
         r"\1<REDACTED>",

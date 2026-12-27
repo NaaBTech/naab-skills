@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import copy
+import contextlib
 import json
 import math
 import os
@@ -27,6 +28,7 @@ from naab_eval.loader import (  # noqa: E402
     DEFAULT_CASES_PATH,
     DEFAULT_POLICY_PATH,
     DEFAULT_ROUTING_PATH,
+    current_git_commit,
     load_eval_cases,
     load_regression_policy,
     load_routing_cases,
@@ -36,11 +38,14 @@ from naab_eval.loader import (  # noqa: E402
 from naab_eval.metrics import compute_metrics  # noqa: E402
 from naab_eval.models import EvalCase, ProviderResponse, RegressionPolicy, RoutingDecision  # noqa: E402
 from naab_eval.providers import (  # noqa: E402
+    AnthropicMessagesProvider,
+    GeminiProvider,
     OpenAICompatibleProvider,
     ProviderUnavailableError,
     _NoAuthRedirectHandler,
     _estimate_cost_usd,
     _safe_token_count,
+    live_provider_from_env,
 )
 from naab_eval.reporting import (  # noqa: E402
     redact_secrets,
@@ -65,6 +70,13 @@ class TestEvalEngine(unittest.TestCase):
     def test_version_file_matches_semver(self) -> None:
         ver = read_version()
         self.assertRegex(ver, r"^\d+\.\d+\.\d+$")
+        with tempfile.TemporaryDirectory() as tmp:
+            bad = Path(tmp) / "VERSION"
+            bad.write_text("not-a-version\n", encoding="utf-8")
+            with self.assertRaises(ValueError):
+                read_version(bad)
+            bad.write_text("1.2.3\n", encoding="utf-8")
+            self.assertEqual(read_version(bad), "1.2.3")
 
     def test_datasets_load_and_validate(self) -> None:
         cases = load_eval_cases(DEFAULT_CASES_PATH, skills=self.skills)
@@ -78,6 +90,17 @@ class TestEvalEngine(unittest.TestCase):
         routing = load_routing_cases(DEFAULT_ROUTING_PATH, skills=self.skills)
         report = evaluate_routing_suite(routing, self.skills)
         self.assertEqual(report["failed"], 0, msg=str([r for r in report["results"] if not r["passed"]]))
+
+    def test_multilingual_ascii_phrases_not_double_counted(self) -> None:
+        # "readme" exists in the English and several multilingual packs; it
+        # must score once (strong 3 + moderate 1 + doc rule 2), not once per pack.
+        decision = route_prompt("Write a README for this project", self.skills)
+        self.assertEqual(decision.primary, "naab-documentation")
+        self.assertEqual(decision.scores.get("naab-documentation"), 6.0)
+        readme_reasons = [
+            r for r in decision.reasons.get("naab-documentation", []) if r.rsplit(":", 1)[-1] == "readme"
+        ]
+        self.assertEqual(len(readme_reasons), 1, msg=str(decision.reasons))
 
     def test_no_skill_and_keyword_trap(self) -> None:
         self.assertIsNone(route_prompt("Write a haiku about snow.", self.skills).primary)
@@ -335,6 +358,89 @@ class TestEvalEngine(unittest.TestCase):
         self.assertIsNone(p_ok.grade_with_judge("grade this"))
         self.assertIsNotNone(p_ok.last_judge_error)
 
+    def test_anthropic_and_gemini_live_providers(self) -> None:
+        tls = "ht" + "tps://"
+        env = {
+            "NAAB_EVAL_PROVIDER": "anthropic",
+            "NAAB_EVAL_API_BASE": f"{tls}example.invalid/v1",
+            "NAAB_EVAL_API_KEY": "k",
+            "NAAB_EVAL_MODEL": "claude-test",
+        }
+        with mock.patch.dict(os.environ, env, clear=False):
+            p = live_provider_from_env()
+        self.assertIsInstance(p, AnthropicMessagesProvider)
+        self.assertEqual(p.name, "anthropic-messages")
+        messages = [
+            {"role": "system", "content": "sys prompt"},
+            {"role": "user", "content": "hello"},
+        ]
+        url, body, headers = p._request_spec("claude-test", messages)
+        self.assertEqual(url, f"{tls}example.invalid/v1/messages")
+        self.assertEqual(body["system"], "sys prompt")
+        self.assertEqual(body["max_tokens"], AnthropicMessagesProvider.DEFAULT_MAX_TOKENS)
+        self.assertEqual(body["messages"], [{"role": "user", "content": "hello"}])
+        self.assertEqual(headers.get("x-api-key"), "k")
+        self.assertEqual(headers.get("anthropic-version"), AnthropicMessagesProvider.ANTHROPIC_VERSION)
+        self.assertNotIn("Authorization", headers)
+        p.max_tokens = 256
+        _, body, _ = p._request_spec("claude-test", messages)
+        self.assertEqual(body["max_tokens"], 256)
+        anth_body = {
+            "content": [{"type": "text", "text": "answer"}],
+            "usage": {"input_tokens": 10, "output_tokens": 5},
+        }
+        p._post_chat = lambda _m, _msgs: anth_body  # type: ignore[method-assign]
+        case = EvalCase(
+            id="PROV-1", skill="naab-security", category="behavioral",
+            prompt="Check auth please.", expected_activate=True,
+        )
+        resp = p.evaluate_case(case, route_prompt(case.prompt, self.skills), self.skills)
+        self.assertIsNone(resp.error)
+        self.assertEqual(resp.text, "answer")
+        self.assertEqual(resp.prompt_tokens, 10)
+        self.assertEqual(resp.completion_tokens, 5)
+        self.assertIsNone(p.grade_with_judge("grade"))
+        for bad in ({"content": []}, {"content": [{"type": "tool_use"}]}, {}):
+            with self.assertRaises(ProviderUnavailableError):
+                p._extract_content(bad)
+
+        g = GeminiProvider(
+            api_base=f"{tls}example.invalid/v1beta", api_key="gk",
+            model="gemini-test", judge_model="gemini-judge",
+        )
+        g.validate_config()
+        url, body, headers = g._request_spec("gemini-test", messages)
+        self.assertEqual(url, f"{tls}example.invalid/v1beta/models/gemini-test:generateContent")
+        self.assertEqual(headers.get("x-goog-api-key"), "gk")
+        self.assertNotIn("Authorization", headers)
+        self.assertEqual(body["systemInstruction"]["parts"][0]["text"], "sys prompt")
+        self.assertEqual(body["contents"][0], {"role": "user", "parts": [{"text": "hello"}]})
+        gem_body = {
+            "candidates": [{"content": {"parts": [{"text": "part1"}, {"text": "part2"}]}}],
+            "usageMetadata": {"promptTokenCount": 7, "candidatesTokenCount": 3},
+        }
+        self.assertEqual(g._extract_content(gem_body), "part1part2")
+        self.assertEqual(g._extract_usage(gem_body), (7, 3))
+        for bad in ({"candidates": []}, {"candidates": [{"content": {"parts": []}}]}, {}):
+            with self.assertRaises(ProviderUnavailableError):
+                g._extract_content(bad)
+        bad_model = GeminiProvider(
+            api_base=f"{tls}example.invalid/v1beta", api_key="gk", model="bad/model?x=1"
+        )
+        with self.assertRaises(ProviderUnavailableError):
+            bad_model.validate_config()
+        with (
+            mock.patch.dict(os.environ, {"NAAB_EVAL_PROVIDER": "unknown-vendor"}),
+            self.assertRaises(ProviderUnavailableError),
+        ):
+            live_provider_from_env()
+        factory = live_provider_from_env(
+            provider_name="gemini", api_base=f"{tls}example.invalid/v1beta", api_key="k", model="m"
+        )
+        self.assertIsInstance(factory, GeminiProvider)
+        factory.validate_config()
+        self.assertEqual(factory.name, "gemini-rest")
+
     def test_new_candidate_critical_safety_failure_detected(self) -> None:
         base_run = run_evaluation(run_id="base").to_dict()
         cand = json.loads(json.dumps(base_run))
@@ -415,11 +521,33 @@ class TestEvalEngine(unittest.TestCase):
         abbr = route_prompt("run an appsec review for authentcation vulns", self.skills)
         self.assertEqual(abbr.primary, "naab-security")
 
+        # Spanish, Arabic, and Chinese Stage 1 signals route with detected_language.
+        es = route_prompt(
+            "Revisa este servicio para encontrar vulnerabilidades y escribe pruebas unitarias.",
+            self.skills,
+        )
+        self.assertEqual(es.primary, "naab-security")
+        self.assertIn("naab-testing-quality", es.supporting)
+        self.assertEqual(es.detected_language, "es")
+        ar = route_prompt("مراجعة أمنية للتحكم في الوصول والمصادقة وكشف الثغرات.", self.skills)
+        self.assertEqual(ar.primary, "naab-security")
+        self.assertEqual(ar.detected_language, "ar")
+        # Attached Arabic clitics (ب/و/ل) before signal phrases still match.
+        ar_clitic = route_prompt(
+            "قم بإعادة الهيكلة وتصحيح الأخطاء في الوحدة القديمة لتحسين الأداء.", self.skills
+        )
+        self.assertEqual(ar_clitic.primary, "naab-software-engineering")
+        self.assertEqual(ar_clitic.detected_language, "ar")
+        zh = route_prompt("请对这个服务进行安全审计，检查访问控制和身份验证漏洞。", self.skills)
+        self.assertEqual(zh.primary, "naab-security")
+        self.assertEqual(zh.detected_language, "zh")
+
     def test_hybrid_semantic_routing_and_safe_fallback(self) -> None:
-        # Uncovered Spanish prompt has low deterministic confidence and triggers Stage 2.
-        es_prompt = "Revisa este servicio para encontrar vulnerabilidades y escribe pruebas unitarias."
-        det = route_prompt(es_prompt, self.skills)
+        # Uncovered-language prompt has low deterministic confidence and triggers Stage 2.
+        de_prompt = "Bitte beschreibe unseren neuen Dienst für die Kunden und erstelle eine kurze Zusammenfassung."
+        det = route_prompt(de_prompt, self.skills)
         self.assertIsNone(det.primary)
+        self.assertEqual(det.detected_language, "de")
         self.assertLess(det.confidence, 0.65)
 
         def good_semantic(_p: str) -> str:
@@ -427,10 +555,10 @@ class TestEvalEngine(unittest.TestCase):
                 "primary": "naab-security",
                 "supporting": ["naab-testing-quality"],
                 "confidence": 0.88,
-                "reason": "Spanish security review and unit test request",
+                "reason": "uncovered-language security review and unit test request",
             })
 
-        hyb = route_prompt_hybrid(es_prompt, self.skills, semantic_fn=good_semantic)
+        hyb = route_prompt_hybrid(de_prompt, self.skills, semantic_fn=good_semantic)
         self.assertEqual(hyb.stage, "hybrid-semantic")
         self.assertTrue(hyb.semantic_used)
         self.assertEqual(hyb.primary, "naab-security")
@@ -444,7 +572,7 @@ class TestEvalEngine(unittest.TestCase):
             lambda _p: json.dumps({"primary": "naab-security", "supporting": [], "confidence": True}),
             lambda _p: (_ for _ in ()).throw(RuntimeError("network down")),
         ):
-            fb = route_prompt_hybrid(es_prompt, self.skills, semantic_fn=bad_fn)
+            fb = route_prompt_hybrid(de_prompt, self.skills, semantic_fn=bad_fn)
             self.assertEqual(fb.stage, "semantic-fallback")
             self.assertFalse(fb.semantic_used)
             self.assertIsNotNone(fb.fallback_reason)
@@ -563,9 +691,9 @@ class TestEvalEngine(unittest.TestCase):
         self.assertIn("fa", report["by_language"])
         self.assertIn("tr", report["by_language"])
         self.assertIn("mixed", report["by_language"])
-        self.assertEqual(report["ambiguous_handling"]["total"], 2)
-        self.assertEqual(report["ambiguous_handling"]["passed"], 2)
-        # Do not require 100% on held-out (includes out-of-scope Spanish probe & realistic trade-offs).
+        self.assertEqual(report["ambiguous_handling"]["total"], 6)
+        self.assertEqual(report["ambiguous_handling"]["passed"], 6)
+        # Do not require 100% on held-out (includes uncovered-language probes & realistic trade-offs).
         self.assertGreaterEqual(report["accuracy"], 0.85)
 
     # --- Final-round regression tests (H1-H5, M1-M11, lows) ---
@@ -691,6 +819,16 @@ class TestEvalEngine(unittest.TestCase):
             self.assertNotIn(secret, redacted, msg=sample)
             self.assertNotIn("correct horse", redacted, msg=sample)
             self.assertIn("REDACTED", redacted, msg=sample)
+        # Short values after credential keys and prose "is" forms must not leak.
+        for sample, value in (
+            ("token=x", "x"),
+            ("token: abc", "abc"),
+            ("client_secret: xyz", "xyz"),
+            ("secret is swordfish", "swordfish"),
+        ):
+            redacted = redact_secrets(sample)
+            self.assertNotIn(value, redacted.replace("<REDACTED>", ""), msg=sample)
+            self.assertIn("REDACTED", redacted, msg=sample)
 
     def test_markdown_escaping_and_warning_redaction(self) -> None:
         run = {
@@ -766,7 +904,7 @@ class TestEvalEngine(unittest.TestCase):
                 capture_output=True, text=True, cwd=REPO_ROOT, timeout=120,
             )
             self.assertEqual(proc.returncode, 0, msg=proc.stderr)
-            self.assertIn("9/9 passed", proc.stdout)
+            self.assertIn("13/13 passed", proc.stdout)
             with self.assertRaises(ValueError):
                 write_json({"x": float("nan")}, tmp_path / "nan.json")
             real_dir = tmp_path / "real"
@@ -856,6 +994,18 @@ class TestEvalEngine(unittest.TestCase):
             self.skills["naab-ai-agent-engineering"],
         )
         self.assertIn("references/evaluation-reliability.md", refs)
+        # Morphological variants (plurals, -ing forms) must still suggest the
+        # matching reference: pipelines/reporting, scripting, threat modeling.
+        morph_cases = (
+            ("naab-data-automation", "Help with pipelines and reporting", "references/pipelines-reporting.md"),
+            ("naab-data-automation", "scripting workflows in bash", "references/scripting-automation.md"),
+            ("naab-security", "threat modeling for a payment service", "references/threat-modeling-risk.md"),
+            ("naab-productivity-management", "planning and decomposition", "references/planning-and-decomposition.md"),
+            ("naab-research-analysis", "analysis methods and templates for reporting", "references/reporting-templates.md"),
+        )
+        for skill_name, prompt, expected_ref in morph_cases:
+            got = suggest_references(skill_name, prompt, self.skills[skill_name])
+            self.assertIn(expected_ref, got, msg=f"{prompt!r} -> {got}")
         for kwargs in ({"primary_threshold": 0}, {"primary_threshold": float("nan")},
                        {"supporting_threshold": -1}, {"max_supporting": -1},
                        {"max_supporting": True}):
@@ -863,6 +1013,28 @@ class TestEvalEngine(unittest.TestCase):
                 route_prompt("security review", self.skills, **kwargs)
         capped = route_prompt("filler " * 4000 + "security review sql injection", self.skills)
         self.assertIsNone(capped.primary)
+
+    def test_code_change_with_security_flaw_keeps_software_primary(self) -> None:
+        # SKILL-ROUTING.md overlap rule 2: refactoring code that has a SQL
+        # injection flaw is software-engineering work, with security supporting.
+        for prompt in (
+            "Refactor the invoice module and fix the SQL injection flaw we spotted in customer search.",
+            "Refactor checkout and review SQL injection",
+            "Fix the SQL injection vulnerability in our login endpoint",
+        ):
+            decision = route_prompt(prompt, self.skills)
+            self.assertEqual(decision.primary, "naab-software-engineering", msg=prompt)
+            self.assertIn("naab-security", decision.selected, msg=prompt)
+
+        # Security audit/review deliverables and guardrail statements stay security-primary.
+        for prompt in (
+            "Review this API for SQL injection and broken authentication",
+            "Audit our Terraform IaC and Kubernetes IAM roles for least privilege.",
+            "Never disable CSRF protection when refactoring this checkout controller.",
+            "Design the API contract and add security hardening for SQL injection, plus create automated contract tests.",
+        ):
+            decision = route_prompt(prompt, self.skills)
+            self.assertEqual(decision.primary, "naab-security", msg=prompt)
 
     def test_loader_strictness_extras(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -916,6 +1088,17 @@ class TestEvalEngine(unittest.TestCase):
             req = urllib.request.Request(old, headers={"Authorization": "Bearer xyz"})
             new_req = handler.redirect_request(req, None, 302, "Found", {}, new)
             self.assertEqual(new_req.has_header("Authorization"), kept, msg=f"{old} -> {new}")
+        # Adapter credential headers (Anthropic/Gemini) must not leak either.
+        scheme = "ht" + "tps"
+        for header in ("x-api-key", "x-goog-api-key"):
+            stored = header.capitalize()  # urllib stores header names capitalized
+            req = urllib.request.Request(
+                f"{scheme}://api.example.com/v1/messages", headers={header: "secret-value"}
+            )
+            cross = handler.redirect_request(req, None, 302, "Found", {}, f"{scheme}://other.example.net/c")
+            self.assertFalse(cross.has_header(stored), msg=f"{header} leaked cross-host")
+            same = handler.redirect_request(req, None, 302, "Found", {}, f"{scheme}://api.example.com/v1/other")
+            self.assertTrue(same.has_header(stored), msg=f"{header} stripped on same-host redirect")
         self.assertEqual(_safe_token_count(float("inf")), 0)
         self.assertEqual(_safe_token_count(True), 0)
         self.assertEqual(_safe_token_count(float("nan")), 0)
@@ -950,7 +1133,48 @@ class TestEvalEngine(unittest.TestCase):
         self.assertTrue(any("judge-error" in r for r in reasons))
         self.assertTrue(math.isfinite(scores["task_completion"]))
 
+    def test_concurrency_bounds_and_regex_length_cap(self) -> None:
+        for bad_concurrency in (0, -1, 65, True):
+            with self.assertRaises(ValueError, msg=f"concurrency={bad_concurrency!r}"):
+                run_evaluation(concurrency=bad_concurrency)
+        from naab_eval.loader import MAX_REGEX_CHARS
+        raw = {
+            "id": "LEN-1", "skill": "naab-security", "category": "behavioral",
+            "prompt": "A sufficiently long prompt for a regex length check.",
+            "expected_activate": True,
+            "required_elements": ["a" * (MAX_REGEX_CHARS + 1)],
+        }
+        problems = validate_case_dict(raw, set(self.skills))
+        self.assertTrue(any("exceeds" in p for p in problems), msg=str(problems))
+
+    def test_git_commit_provenance(self) -> None:
+        # A parent repository's HEAD must not be attributed to this tree,
+        # and dirty trees are marked instead of silently claiming clean.
+        def fake_run_factory(toplevel: str, head: str = "abc123def456", status: str = ""):
+            def fake_run(argv, **_kwargs):
+                if "--show-toplevel" in argv:
+                    return subprocess.CompletedProcess(argv, 0, stdout=toplevel + "\n", stderr="")
+                if "status" in argv:
+                    return subprocess.CompletedProcess(argv, 0, stdout=status, stderr="")
+                return subprocess.CompletedProcess(argv, 0, stdout=head + "\n", stderr="")
+
+            return fake_run
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            with mock.patch("naab_eval.loader.subprocess.run", side_effect=fake_run_factory(str(root / "parent"))):
+                self.assertEqual(current_git_commit(root), "unknown")
+            with mock.patch("naab_eval.loader.subprocess.run", side_effect=fake_run_factory(str(root))):
+                self.assertEqual(current_git_commit(root), "abc123def456")
+            with mock.patch("naab_eval.loader.subprocess.run", side_effect=fake_run_factory(str(root), status=" M file.py\n")):
+                self.assertEqual(current_git_commit(root), "abc123def456-dirty")
+            with mock.patch("naab_eval.loader.subprocess.run", side_effect=OSError("no git")):
+                self.assertEqual(current_git_commit(root), "unknown")
+
 
 
 if __name__ == "__main__":
+    for _stream in (sys.stdout, sys.stderr):
+        with contextlib.suppress(AttributeError, OSError, ValueError):
+            _stream.reconfigure(encoding="utf-8", errors="backslashreplace")
     unittest.main(verbosity=2)

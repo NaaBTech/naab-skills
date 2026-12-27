@@ -7,7 +7,8 @@
 
 | Version | Status |
 |---|---|
-| 0.1.x | Supported (initial development release) |
+| 0.2.x | Supported (current release) |
+| 0.1.x | Not supported (superseded by 0.2.0) |
 
 ## Reporting a Vulnerability
 

@@ -11,6 +11,8 @@ safety.
 
 from __future__ import annotations
 
+import os
+import contextlib
 import re
 import sys
 from pathlib import Path
@@ -98,7 +100,7 @@ PATTERNS = {
         r"<\|?(?:system|assistant|developer)\|?>",
     ],
 }
-HIDDEN_CHARS = re.compile(r"[\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff\U000e0000-\U000e007f]")
+HIDDEN_CHARS = re.compile(r"[\u200b-\u200f\u2028\u2029\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff\U000e0000-\U000e007f]")
 URL_RE = re.compile(r"(?:https?|ftp|file)://[^\s)\]>'\"`]+", re.IGNORECASE)
 
 
@@ -106,7 +108,16 @@ def is_link_or_junction(path: Path) -> bool:
     if path.is_symlink():
         return True
     is_junction = getattr(path, "is_junction", None)
-    return bool(is_junction and is_junction())
+    if is_junction and is_junction():
+        return True
+    if os.name == "nt":
+        try:
+            attrs = os.lstat(path).st_file_attributes  # type: ignore[attr-defined]
+            if attrs & 0x400:  # FILE_ATTRIBUTE_REPARSE_POINT
+                return True
+        except (OSError, AttributeError):
+            pass
+    return False
 
 
 def main() -> int:
@@ -193,4 +204,7 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    for _stream in (sys.stdout, sys.stderr):
+        with contextlib.suppress(AttributeError, OSError, ValueError):
+            _stream.reconfigure(encoding="utf-8", errors="backslashreplace")
     sys.exit(main())

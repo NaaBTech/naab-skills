@@ -3,7 +3,7 @@
 
 # Quality Assurance
 
-A Skill is complete only when structure, activation data, behavior, security, and compatibility are checked. This document describes the process and the results of the Phase 2 validation (2026-12-20, results refreshed 2026-12-23).
+A Skill is complete only when structure, activation data, behavior, security, and compatibility are checked. This document describes the process and the results of the Phase 2 validation (2026-12-20), the 2026-12-23 refresh, and the 2026-12-27 follow-up.
 
 ## 1. Structural Validation (Automated)
 
@@ -29,7 +29,7 @@ Files: `tests/activation/cases.json`, `tests/activation/check_activation.py`
 
 - Each Skill has positive and negative prompts (45 positive and 27 negative in total).
 - The checker confirms coverage and performs a lexical sanity check between prompts and descriptions. **This is not a model activation test.**
-- Real activation in a platform runtime has not been performed (no agent runtime installed). Procedure is in `tests/behavior/scenarios.md` and `tests/compatibility/runtime-results.md`.
+- On 2026-12-27, Freebuff Desktop listed all nine project Skills from `.agents/skills/` and loaded `naab-security` `SKILL.md` by name. An OpenCode desktop workspace session the same day also listed all nine Skills in its session catalog and ran the full CLI check suite successfully; explicit loading there was not separately exercised. Implicit activation from an unnamed prompt has not been performed on any platform. Procedure is in `tests/behavior/scenarios.md` and `tests/compatibility/runtime-results.md`.
 
 ## 5. Behavioral Evaluation
 
@@ -38,15 +38,15 @@ Files: `tests/behavior/scenarios/*.md` (90 scenarios: 45 positive, 27 negative/o
 Phase 2 results:
 
 - Scenario suite structure: passed (9 files, 90 scenarios, required fields present).
-- Real model evaluation (Freebuff agent, same session as author; condensed outputs preserved): 27 of 90 scenarios evaluated (one positive, one negative, one complex per Skill). 26 Pass; 1 Partial (`DAT-C2`) found a gap in `naab-data-automation`, which was fixed and re-checked as Pass.
-- Remaining 63 scenarios: **Not Tested**.
+- Real model evaluation (authoring agent, same session as author; condensed outputs preserved): Round 1 (2026-12-20) evaluated 27 scenarios (one positive, one negative, one complex per Skill): 26 Pass; 1 Partial (`DAT-C2`) found a gap in `naab-data-automation`, which was fixed and re-checked as Pass.
+- Round 2 (2026-12-27) evaluated the remaining 63 scenarios by the same authoring agent: 63 Pass, no new gap. All 90 scenarios now have recorded results; the output is self-evaluated, not independent.
 - Automatic activation and independent review: **Not Tested**.
 
 ## 6. Security Testing
 
 Tools: `python tests/security/run_security_checks.py`; report: `tests/security/manual-audit.md`.
 
-Automated scan (118 files: Skills, `tools/`, `docs/`, `tests/`, `.github/`, and root docs):
+Automated scan (123 files: Skills, `tools/`, `docs/`, `tests/`, `.github/`, and root docs):
 
 - Credential and private-key patterns (including `api_key`, `client_secret`, `auth_token`, long bearer tokens in authorization headers, and common provider key shapes).
 - Dangerous command patterns (including `rm -rf /` flag/wildcard variants).
@@ -65,11 +65,11 @@ Tools: `python tests/compatibility/check_compatibility.py`; matrix: `docs/PLATFO
 - All 13 registry platforms (plus ChatGPT as an import-only platform) have documented rows with allowed status labels.
 - Cline and Continue corrected to `Adapter Required`; they do not read `.agents/skills/`.
 - Static export checks: 90 export/package outputs matched the canonical source byte for byte; second export of identical content did not fail; every packaged ZIP has the Skill folder as root and contains all canonical files with matching bytes.
-- Runtime tests: **Not Tested** for every platform. No platform is labelled Tested.
+- Runtime checks: **Freebuff Desktop partially verified** on 2026-12-27 (discovery of all 9 Skills, explicit `SKILL.md` loading, reference path resolution); **OpenCode partially verified** the same day (session-catalog discovery and workspace CLI checks; explicit loading not exercised). Implicit activation, upload, and all other platforms: **Not Tested**. No platform is labelled fully Tested.
 
 ## 8. Current QA Results
 
-Commands run on 2026-12-23 (refresh of the 2026-12-20 Phase 2 run) with the recorded results:
+Commands run on 2026-12-27 (follow-up to the 2026-12-20 Phase 2 run and the 2026-12-23 refresh) with the recorded results:
 
 | Check | Command | Result |
 |---|---|---|
@@ -77,31 +77,52 @@ Commands run on 2026-12-23 (refresh of the 2026-12-20 Phase 2 run) with the reco
 | Validation inventory | `python tests/validation/run_validation.py` | Passed |
 | Tool regression & safety | `python tests/validation/check_tool.py` | Passed |
 | Reference integrity | `python tests/validation/check_references.py` | Passed: 39 references, 0 duplicates |
-| Doc link check | `python tests/validation/check_links.py` | Passed: 42 local links, no URLs in Skills |
+| Doc link check | `python tests/validation/check_links.py` | Passed: 72 local links, no URLs in Skills |
 | Activation data | `python tests/activation/check_activation.py` | Passed: 45 positive, 27 negative prompts (data check only) |
 | Behavioral structure | `python tests/behavior/check_behavior_cases.py` | Passed: 90 scenarios |
-| Behavioral model evaluation | Manual; see `tests/behavior/behavioral-results.md` | Partially Passed: 27 of 90 evaluated; 1 gap fixed |
-| Security scan | `python tests/security/run_security_checks.py` | Passed: 118 files |
-| Manual security audit | `tests/security/manual-audit.md` | Completed; licensing resolved (split Apache-2.0 / CC BY 4.0); runtime testing remains Not Tested |
+| Behavioral model evaluation | Manual; see `tests/behavior/behavioral-results.md` | Self-evaluated: 27 of 90 in Round 1 (1 gap fixed); remaining 63 in Round 2; all 90 Pass with independent review Not Tested |
+| Security scan | `python tests/security/run_security_checks.py` | Passed: 123 files |
+| Manual security audit | `tests/security/manual-audit.md` | Completed; licensing resolved (split Apache-2.0 / CC BY 4.0); Freebuff Desktop partial runtime checks recorded; other runtime testing remains Not Tested |
 | Compatibility and export | `python tests/compatibility/check_compatibility.py` | Passed (static): 14 platforms documented, 90 export/package checks |
-| Evaluation engine tests | `python tests/eval/test_eval_engine.py` | Passed: 35 tests |
+| Evaluation engine tests | `python tests/eval/test_eval_engine.py` | Passed: 40 tests (including Anthropic/Gemini adapter shape tests) |
 | Routing suite | `python tools/naab-eval.py route` | Passed: 21/21 routing cases |
-| Offline evaluation | `python tools/naab-eval.py run --mode offline --baseline tests/eval/baselines/offline-v0.1.0.json --fail-on-regression` | Passed: 54/54 cases, benchmark unchanged vs baseline |
+| Held-out routing | `python tools/naab-eval.py route --routing tests/eval/routing_heldout.json` | Passed: 78/78 cases (Spanish, Arabic, Chinese positives; uncovered-language probes) |
+| Install and `doctor` commands | `python tests/validation/check_tool.py` | Passed: `install` copies Skills to a target and refuses canonical-root overlap; `doctor` checks canonical health and install targets |
+| Offline evaluation | `python tools/naab-eval.py run --mode offline --baseline tests/eval/baselines/offline-v0.2.0.json --fail-on-regression` | Passed: 85/85 cases, benchmark unchanged vs baseline |
 | Release packaging | `python tools/build_release.py --check-only` | Passed: 13 release artifacts built and verified with SHA256SUMS.txt |
-| REUSE compliance | `python tests/validation/check_reuse.py` | Passed: 116 files carry SPDX headers or REUSE.toml coverage; license texts in `LICENSES/` sanity-checked. Official `reuse lint` not re-run (`reuse` CLI not installed) |
-| Runtime platform tests | `tests/compatibility/runtime-results.md` | Not Tested (no agent runtime installed) |
+| REUSE compliance (zero-dependency) | `python tests/validation/check_reuse.py` | Passed: 121 files carry SPDX headers or REUSE.toml coverage; license texts in `LICENSES/` sanity-checked |
+| Official REUSE lint | `reuse lint` (REUSE 6.3.0, installed in a temporary environment; CI `reuse` job added) | Passed on a clean copy without local-only files (119/119 files compliant with REUSE 3.3, including files added in follow-up 2); `check_reuse.py` regex strings carry REUSE-Ignore markers |
+| Runtime platform tests | `tests/compatibility/runtime-results.md` | Partial: Freebuff Desktop (discovery, `SKILL.md` load, reference path) and OpenCode (catalog discovery, workspace CLI checks) verified 2026-12-27; implicit activation, upload, and other platforms Not Tested |
 
-REUSE compliance note: the zero-dependency `tests/validation/check_reuse.py` verifies SPDX headers or `REUSE.toml` coverage and license-text sanity on the current tree (116 files). The official `reuse lint` (REUSE 6.3.0, run in a temporary Python environment during Phase 2) verifies file-level metadata against REUSE Specification 3.3; it was not re-run at the 2026-12-23 refresh because the `reuse` CLI is not installed. Neither check verifies legal ownership or the origin of content; those points need owner review.
+REUSE compliance note: the zero-dependency `tests/validation/check_reuse.py` verifies SPDX headers or `REUSE.toml` coverage and license-text sanity on the current tree (121 files). Official `reuse lint` (REUSE 6.3.0) verifies file-level metadata against REUSE Specification 3.3; it passed in a temporary environment on 2026-12-27 and now runs in the `reuse` job of `.github/workflows/validate.yml` (with `reuse[charset-normalizer]==6.3.0`). Neither check verifies legal ownership or the origin of content; those points need owner review.
 
 ## 9. Evaluation Engine, Routing, Benchmarking, and Release Checks
 
 Added after the Phase 2 baseline:
 
-- **Evaluation engine (`tools/naab_eval/`, `tools/naab-eval.py`):** offline deterministic evaluation (54 cases across 9 Skills in `tests/eval/cases.json`) and optional live-model adapter (see [EVALUATION.md](EVALUATION.md)).
-- **Routing policy & benchmark (`docs/SKILL-ROUTING.md`, `tests/eval/routing_cases.json`):** 21 routing cases covering primary/supporting selection, keyword traps, security preservation, and no-Skill requests. A 47-case held-out set (`tests/eval/routing_heldout.json`) is exercised by `tests/eval/test_eval_engine.py` (report/threshold check, not a generalization proof once tuned against).
-- **Benchmarking & regression (`tests/eval/baselines/offline-v0.1.0.json`, `tests/eval/regression_policy.json`):** version-to-version comparisons with configurable thresholds (see [BENCHMARKING.md](BENCHMARKING.md)).
+- **Evaluation engine (`tools/naab_eval/`, `tools/naab-eval.py`):** offline deterministic evaluation (85 cases across 9 Skills in `tests/eval/cases.json`) and optional live-model adapter (see [EVALUATION.md](EVALUATION.md)).
+- **Routing policy & benchmark (`docs/SKILL-ROUTING.md`, `tests/eval/routing_cases.json`):** 21 routing cases covering primary/supporting selection, keyword traps, security preservation, and no-Skill requests. A 78-case held-out set (`tests/eval/routing_heldout.json`) is exercised by `tests/eval/test_eval_engine.py` (report/threshold check, not a generalization proof once tuned against).
+- **Benchmarking & regression (`tests/eval/baselines/offline-v0.2.0.json`, `tests/eval/regression_policy.json`):** version-to-version comparisons with configurable thresholds (see [BENCHMARKING.md](BENCHMARKING.md)).
 - **Single-source version & REUSE checks:** `tests/validation/check_version.py` and `tests/validation/check_reuse.py` (zero-dependency complement to official `reuse lint`).
 - **Release packaging & CI/CD:** `tools/build_release.py` builds verified ZIP bundles + `manifest.json` + `SHA256SUMS.txt`. Workflows: `.github/workflows/validate.yml`, `.github/workflows/live-eval.yml` (manual only), and `.github/workflows/release.yml` (artifact build only; see [EXPORT-AND-RELEASE.md](EXPORT-AND-RELEASE.md)).
+
+## 9a. Follow-Up Improvements (2026-12-27)
+
+- **Router languages:** Spanish, Arabic, and Chinese Stage 1 signals for all nine Skills; Arabic/Persian script separation; Latin-script detection for `es`, `pt`, `fr`, `de`, `it`; non-English confidence handling; held-out suite 47/47.
+- **Live providers:** Anthropic Messages and Gemini REST adapters with `NAAB_EVAL_PROVIDER` / `--provider`, mock-backed request/response tests, and a `provider` input in `live-eval.yml`.
+- **Install command:** `naab-skills.py install` copies Skills to `~/.agents/skills/` with preflight/staging/rollback and is regression-tested.
+- **CI:** Python 3.14 added to the validation matrix; official `reuse lint` job; SHA-pinned CodeQL workflow for Python.
+- **Runtime and behavior evidence:** Freebuff Desktop partial runtime checks recorded; all remaining 63 behavioral scenarios evaluated (self-evaluated; see the limits in `tests/behavior/behavioral-results.md`).
+- **Documentation:** README, routing, evaluation, export/release, compatibility, QA, changelog, and held-out dataset metadata updated.
+
+## 9b. Follow-Up Improvements (Second Round, 2026-12-27)
+
+- **Onboarding and limits:** `docs/QUICKSTART.md`, `docs/QUICKSTART.fa.md`, and a "Known Limitations" section in `README.md`. `docs/PLATFORM-COMPATIBILITY.md` links to quick start and the runtime checklist.
+- **Runtime checklist:** `tests/compatibility/runtime-checklist.md` gives required and optional checks, a result template, and platform groups for closing the Not Tested gaps.
+- **Independent review template:** `tests/behavior/independent-review-template.md` gives the procedure, rubric, score sheet, and summary fields for a reviewer other than the author model.
+- **`doctor` command and Python 3.9 guard:** `naab-skills.py doctor` checks canonical health and local install/export folders; `check_tool.py` parses all shipped Python files with `feature_version=(3, 9)`.
+- **Dataset and held-out expansion:** evaluation cases 54 to 85 (multilingual positives and uncovered-language negatives); accepted offline baseline regenerated (85/85, verdict `unchanged`). Held-out routing 47 to 78 (Spanish/Arabic/Chinese positives and uncovered Latin-script probes; 78/78). Arabic phrase matching allows one attached clitic (`و ف ب ك ل`).
+- **Live smoke run and release verification:** `live-eval.yml` optional `category` input; `docs/EVALUATION.md` smoke-run example; `docs/EXPORT-AND-RELEASE.md` checksum verification steps with the external-signing gap stated.
 
 ## 10. Definition of Done for a Release
 
@@ -112,4 +133,4 @@ Added after the Phase 2 baseline:
 5. License decision recorded as approved or explicitly left pending with owner sign-off.
 6. CHANGELOG, CATALOG, and compatibility docs updated.
 
-Current status: items 1, 2, 4 are done for the validation scope; item 3 is not done (no runtime available); item 5 is done (split license approved by the owner: Apache-2.0 for software and executable tooling, CC BY 4.0 for Skills and documentation); item 6 is updated with Phase 2 findings and the licensing change. The project is not runtime-verified.
+Current status: items 1, 2, 4 are done for the validation scope; item 3 is partially done (Freebuff Desktop discovery, `SKILL.md` loading, and reference path were verified on 2026-12-27, and OpenCode catalog discovery plus workspace CLI checks were verified the same day; implicit activation and all other platforms remain Not Tested); item 5 is done (split license approved by the owner: Apache-2.0 for software and executable tooling, CC BY 4.0 for Skills and documentation); item 6 is updated through the 2026-12-27 follow-up. The project is not fully runtime-verified.

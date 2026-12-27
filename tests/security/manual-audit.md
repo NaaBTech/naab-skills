@@ -3,7 +3,7 @@
 
 # Manual Security Audit
 
-Date: 2026-12-20. Auditor: Freebuff coding agent in the same session that wrote the project (self-review; see limitations).
+Date: 2026-12-20. Auditor: the authoring coding agent, in the same session that wrote the project (self-review; see limitations).
 
 Re-audit note (2026-12-23): scope, file counts, external-URL count, and the tool inventory below were refreshed against the current tree. The original findings, severities, and statuses are retained unchanged as the dated record; this note does not claim a fresh line-by-line re-read of every file.
 
@@ -21,7 +21,7 @@ Re-audit note (2026-12-23): scope, file counts, external-URL count, and the tool
 
 1. Read the tool source line by line and check all file operations, path handling, and subprocess/network use.
 2. Read every Skill and reference for instruction safety, conflicting guidance, secrets, dangerous commands, and external links. Spot-read every reference file; automated checks covered all 39 files.
-3. Ran `tests/security/run_security_checks.py` (118 files at the 2026-12-23 refresh: Skills, `tools/`, `docs/`, `tests/`, `.github/`, root docs, `LICENSES/`) and `tests/validation/check_links.py`.
+3. Ran `tests/security/run_security_checks.py` (118 files at the 2026-12-23 refresh; 119 files after adding the CodeQL workflow; 123 files after adding quick-start docs, the runtime checklist, and the independent-review template: Skills, `tools/`, `docs/`, `tests/`, `.github/`, root docs, `LICENSES/`) and `tests/validation/check_links.py`. The `doctor` command only reads local folders and prints status text; it adds no network, write, or delete behavior beyond `validate_all` and directory listing.
 4. Listed all 23 unique external URLs in root docs, `docs/*.md`, and `CHANGELOG.md` (count refreshed 2026-12-23). They point to official specifications, vendor documentation, official repositories (including the NaaBTech organization community files), `semver.org`, the project's release URL, or the CC BY 4.0 license link in `LICENSE`. No links were found in canonical Skill content.
 5. Checked that no Skill directory contains scripts, executables, or symlinks: 0 non-Markdown files, 0 symlinks.
 6. Checked the export workflow for overwrite protection, path validation, and canonical-content preservation.
@@ -39,7 +39,7 @@ Re-audit note (2026-12-23): scope, file counts, external-URL count, and the tool
 | MA-06 | Info | Export safety (resolved earlier) | Tool source contained `http://` scheme strings and triggered the URL scan. | **Fixed in v0.1.0.** Replaced with scheme prefixes (`http:`, `https:`, `mailto:`, later extended with `ftp:`, `file:`). |
 | MA-07 | Info | File placement (resolved earlier) | `ai-agent-security.md` was briefly in the wrong Skill folder during v0.1.0 creation. | **Fixed in v0.1.0.** Moved to `naab-security/references/` and validated. |
 | MA-08 | High (process) | Licensing | No license is selected. Until one is chosen, third parties have no granted right to copy, modify, or redistribute the project. | **Resolved.** Owner approved a split license: Apache-2.0 for software and executable tooling, CC BY 4.0 for Skills and documentation. Full texts are in `LICENSES/`; scope mapping is in `LICENSE`. |
-| MA-09 | Info | Compatibility claims | Compatibility is documentation-based; no runtime testing was possible on this machine (no agent CLIs installed). | **Open — documented.** `runtime-results.md` records all platforms as Not Tested / Blocked. No "Tested" claim exists. |
+| MA-09 | Info | Compatibility claims | Compatibility is documentation-based; Phase 2 could not run agent runtimes. | **Partially resolved and documented.** `runtime-results.md` records Freebuff Desktop partial runtime evidence (2026-12-27: discovery, explicit `SKILL.md` loading, reference path); other checks remain Not Tested / Blocked and no platform is claimed as fully Tested. |
 | MA-10 | Info | Time-sensitive content | Security and platform guidance references named standards and limits without pinning every version. | **Accepted with review cadence.** Docs require official-source checks when updating; platform matrix has a research date (2026-12-20). |
 | MA-11 | Low | Validator / export hardening | Validator did not reject unexpected files or directories in a Skill, symlinked skill directories, names without the `naab-` prefix, or out-of-order required sections; copy export could follow a symlinked destination; compatibility checks did not validate every matrix status label or full ZIP contents. | **Fixed.** Validator enforces strict canonical layout, prefix, section order, and rejects symlinks and unexpected entries; copy export refuses symlinked destinations; compatibility checks validate all statuses and every ZIP entry. |
 

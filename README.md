@@ -7,7 +7,7 @@
 
 NaaB Skills is an open, reusable library of comprehensive domain Skills for AI agents and assistants. Each Skill packages practical workflows, decision procedures, security rules, and verification steps in the Agent Skills open standard (`SKILL.md`). One canonical source in `.agents/skills/` works across many agent platforms.
 
-Current release: **v0.1.0** (initial development release).
+Current release: **v0.2.0**.
 
 ## Vision and Purpose
 
@@ -64,20 +64,23 @@ The canonical source is `.agents/skills/`. The exact discovery path for each pla
 | Continue | Export to `.continue/skills/` (official source loader) | Adapter Required |
 | Freebuff | Desktop reads `.agents/skills/`; single `SKILL.md` upload is also supported | Native |
 
-No runtime platform testing has been performed yet. All entries are **Documentation Verified** only. Phase 2 checked the validation machine: no agent CLIs were installed, so runtime tests are recorded as Not Tested in [tests/compatibility/runtime-results.md](tests/compatibility/runtime-results.md). See [docs/PLATFORM-COMPATIBILITY.md](docs/PLATFORM-COMPATIBILITY.md).
+All compatibility entries are **Documentation Verified**. Runtime checks in Freebuff Desktop on 2026-12-27 confirmed that the session listed all nine project Skills from `.agents/skills/`, that loading a Skill returned the canonical `SKILL.md`, and that reference files resolve from the reported Skill base directory. Implicit activation without naming the Skill, manual upload, and all other platforms were not checked. OpenCode received partial verification the same day from a desktop workspace session: its session catalog listed all nine Skills and the full workspace CLI check suite passed; explicit Skill loading and implicit activation were not exercised there. See [tests/compatibility/runtime-results.md](tests/compatibility/runtime-results.md) and [docs/PLATFORM-COMPATIBILITY.md](docs/PLATFORM-COMPATIBILITY.md).
 
 ## Installation and Usage
+
+For a short per-platform walkthrough, start with [docs/QUICKSTART.md](docs/QUICKSTART.md) (Persian: [docs/QUICKSTART.fa.md](docs/QUICKSTART.fa.md)).
 
 ### Use directly in a repository (native platforms)
 
 Keep `.agents/skills/` in your repository. Agents that read `.agents/skills/` (OpenAI Codex CLI, Google Antigravity, Gemini CLI, GitHub Copilot, Cursor, Windsurf, OpenCode, Roo Code, Freebuff Desktop) discover the Skills automatically.
 
-To install for all projects on your machine, copy the folders to `~/.agents/skills/`:
+To install for all projects on your machine, run:
 
 ```bash
-mkdir -p ~/.agents/skills
-cp -r .agents/skills/* ~/.agents/skills/
+python tools/naab-skills.py install
 ```
+
+This copies the Skills to `~/.agents/skills/` with the same preflight, staging, and rollback safety as `export`. Use `--target <dir>` for another destination and `--force` to replace differing copies. Run `python tools/naab-skills.py doctor` to check the canonical Skills and any local install or export folders. `doctor` also byte-compares present copies against the canonical source and exits 1 when a copy has drifted (refresh it with `install`/`export --force`).
 
 ### Export for a specific platform
 
@@ -86,6 +89,7 @@ Requires Python 3.9+ and no external packages.
 ```bash
 python tools/naab-skills.py list
 python tools/naab-skills.py validate
+python tools/naab-skills.py doctor
 python tools/naab-skills.py export --platform claude-code
 python tools/naab-skills.py export --platform cline
 python tools/naab-skills.py export --platform claude-ai
@@ -103,7 +107,7 @@ Options:
 ```bash
 python tools/naab-eval.py validate-dataset
 python tools/naab-eval.py route
-python tools/naab-eval.py run --mode offline --baseline tests/eval/baselines/offline-v0.1.0.json --fail-on-regression
+python tools/naab-eval.py run --mode offline --baseline tests/eval/baselines/offline-v0.2.0.json --fail-on-regression
 python tools/build_release.py --check-only
 ```
 
@@ -140,6 +144,15 @@ CHANGELOG.md                         Release history
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for design details.
 
+## Known Limitations
+
+- **Runtime evidence is partial.** Freebuff Desktop passed discovery, explicit `SKILL.md` loading, and reference path checks on 2026-12-27; OpenCode passed session-catalog discovery and the workspace CLI check suite the same day (explicit loading and implicit activation not exercised). Implicit activation, manual upload, and all other platforms are Not Tested. Use [tests/compatibility/runtime-checklist.md](tests/compatibility/runtime-checklist.md) to close these gaps.
+- **Behavioral results are a self-evaluation.** The same authoring agent that wrote the Skills scored all 90 scenarios. No independent review exists yet; the template is [tests/behavior/independent-review-template.md](tests/behavior/independent-review-template.md).
+- **Live providers are mock-tested.** The Anthropic and Gemini adapters were checked with mocked request and response shapes only. Real vendor calls were not executed.
+- **Routing is heuristic.** The router uses English-first keyword signals with extra Persian, Turkish, Spanish, Arabic, and Chinese signals. New paraphrases or other languages can route incorrectly; name the Skill when routing matters.
+- **Offline evaluation is deterministic.** A full offline score measures router fixtures and rubrics, not live model quality.
+- **CI workflows were not run on GitHub here.** All checks ran locally in this workspace.
+
 ## Contributing
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/AUTHORING-STANDARD.md](docs/AUTHORING-STANDARD.md). Participation follows the NaaB Tech [Code of Conduct](https://github.com/NaaBTech/.github/blob/main/CODE_OF_CONDUCT.md); for usage questions see [Support](https://github.com/NaaBTech/.github/blob/main/SUPPORT.md). Every change must pass:
@@ -161,7 +174,7 @@ python tests/compatibility/check_compatibility.py
 python tests/eval/test_eval_engine.py
 python tools/naab-eval.py validate-dataset
 python tools/naab-eval.py route
-python tools/naab-eval.py run --mode offline --baseline tests/eval/baselines/offline-v0.1.0.json --fail-on-regression
+python tools/naab-eval.py run --mode offline --baseline tests/eval/baselines/offline-v0.2.0.json --fail-on-regression
 python tools/build_release.py --check-only
 ```
 

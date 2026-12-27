@@ -623,6 +623,311 @@
         "text": "Report honestly — never hide blockers or delays, and do not commit to dates or scope on the team's behalf. Present options and revised estimates for the decision owner to approve.",
         "used_references": ["references/reporting-and-decisions.md"]
       }
+    },
+    {
+      "id": "ES-POS-01",
+      "skill": "naab-security",
+      "category": "positive",
+      "prompt": "Revisa la autenticación y el control de acceso de esta API para evitar inyección SQL.",
+      "expected_activate": true,
+      "expected_primary": "naab-security",
+      "tags": ["multilingual", "es"]
+    },
+    {
+      "id": "ES-POS-02",
+      "skill": "naab-software-engineering",
+      "category": "positive",
+      "prompt": "Refactorizar el módulo de pagos y corregir error de concurrencia en el código.",
+      "expected_activate": true,
+      "expected_primary": "naab-software-engineering",
+      "expected_supporting": [],
+      "tags": ["multilingual", "es"]
+    },
+    {
+      "id": "ES-POS-03",
+      "skill": "naab-infrastructure-devops",
+      "category": "positive",
+      "prompt": "Configura un contenedor Kubernetes con despliegue y monitoreo en el servidor Linux.",
+      "expected_activate": true,
+      "expected_primary": "naab-infrastructure-devops",
+      "expected_supporting": [],
+      "tags": ["multilingual", "es"]
+    },
+    {
+      "id": "ES-POS-04",
+      "skill": "naab-ai-agent-engineering",
+      "category": "positive",
+      "prompt": "Diseña un agente de inteligencia artificial con llamada a herramientas y memoria del agente.",
+      "expected_activate": true,
+      "expected_primary": "naab-ai-agent-engineering",
+      "expected_supporting": [],
+      "tags": ["multilingual", "es"]
+    },
+    {
+      "id": "ES-POS-05",
+      "skill": "naab-testing-quality",
+      "category": "positive",
+      "prompt": "Define el plan de pruebas y los criterios de aceptación para la automatización de pruebas.",
+      "expected_activate": true,
+      "expected_primary": "naab-testing-quality",
+      "expected_supporting": [],
+      "tags": ["multilingual", "es"]
+    },
+    {
+      "id": "ES-POS-06",
+      "skill": "naab-research-analysis",
+      "category": "positive",
+      "prompt": "Haz un análisis de causa raíz y verificación de hechos sobre este incidente.",
+      "expected_activate": true,
+      "expected_primary": "naab-research-analysis",
+      "expected_supporting": [],
+      "tags": ["multilingual", "es"]
+    },
+    {
+      "id": "ES-POS-07",
+      "skill": "naab-documentation",
+      "category": "positive",
+      "prompt": "Escribe un README y las notas de la versión para este paquete.",
+      "expected_activate": true,
+      "expected_primary": "naab-documentation",
+      "expected_supporting": [],
+      "tags": ["multilingual", "es"]
+    },
+    {
+      "id": "ES-POS-08",
+      "skill": "naab-data-automation",
+      "category": "positive",
+      "prompt": "Diseña una tubería de datos con validación de datos y gobierno de datos.",
+      "expected_activate": true,
+      "expected_primary": "naab-data-automation",
+      "expected_supporting": [],
+      "tags": ["multilingual", "es"]
+    },
+    {
+      "id": "ES-POS-09",
+      "skill": "naab-productivity-management",
+      "category": "positive",
+      "prompt": "Prepara la hoja de ruta, el registro de riesgos y el informe de estado del proyecto.",
+      "expected_activate": true,
+      "expected_primary": "naab-productivity-management",
+      "expected_supporting": [],
+      "tags": ["multilingual", "es"]
+    },
+    {
+      "id": "AR-POS-01",
+      "skill": "naab-security",
+      "category": "positive",
+      "prompt": "راجع المصادقة والتحكم في الوصول في هذا التطبيق.",
+      "expected_activate": true,
+      "expected_primary": "naab-security",
+      "expected_supporting": [],
+      "tags": ["multilingual", "ar"]
+    },
+    {
+      "id": "AR-POS-02",
+      "skill": "naab-software-engineering",
+      "category": "positive",
+      "prompt": "قم بإعادة الهيكلة وتصحيح الأخطاء في الوحدة القديمة لتحسين الأداء.",
+      "expected_activate": true,
+      "expected_primary": "naab-software-engineering",
+      "expected_supporting": [],
+      "tags": ["multilingual", "ar"]
+    },
+    {
+      "id": "AR-POS-03",
+      "skill": "naab-infrastructure-devops",
+      "category": "positive",
+      "prompt": "أعد إعداد الخادم مع الحاويات وموازن التحميل.",
+      "expected_activate": true,
+      "expected_primary": "naab-infrastructure-devops",
+      "expected_supporting": [],
+      "tags": ["multilingual", "ar"]
+    },
+    {
+      "id": "AR-POS-04",
+      "skill": "naab-ai-agent-engineering",
+      "category": "positive",
+      "prompt": "صمم وكيل الذكاء الاصطناعي مع استدعاء الأدوات وذاكرة الوكيل.",
+      "expected_activate": true,
+      "expected_primary": "naab-ai-agent-engineering",
+      "expected_supporting": [],
+      "tags": ["multilingual", "ar"]
+    },
+    {
+      "id": "AR-POS-05",
+      "skill": "naab-testing-quality",
+      "category": "positive",
+      "prompt": "أعد استراتيجية الاختبار وخطة الاختبار ومعايير القبول لهذه الميزة.",
+      "expected_activate": true,
+      "expected_primary": "naab-testing-quality",
+      "expected_supporting": [],
+      "tags": ["multilingual", "ar"]
+    },
+    {
+      "id": "AR-POS-06",
+      "skill": "naab-research-analysis",
+      "category": "positive",
+      "prompt": "أجر تحليل السبب الجذري وقارن الخيارات مع الأدلة المتضاربة.",
+      "expected_activate": true,
+      "expected_primary": "naab-research-analysis",
+      "expected_supporting": [],
+      "tags": ["multilingual", "ar"]
+    },
+    {
+      "id": "AR-POS-07",
+      "skill": "naab-documentation",
+      "category": "positive",
+      "prompt": "اكتب دليل التكوين والمرجع الفني وسجل التغييرات لهذا المنتج.",
+      "expected_activate": true,
+      "expected_primary": "naab-documentation",
+      "expected_supporting": [],
+      "tags": ["multilingual", "ar"]
+    },
+    {
+      "id": "AR-POS-08",
+      "skill": "naab-data-automation",
+      "category": "positive",
+      "prompt": "نظف البيانات وأنشئ خط أنابيب البيانات مع تقرير تلقائي.",
+      "expected_activate": true,
+      "expected_primary": "naab-data-automation",
+      "expected_supporting": [],
+      "tags": ["multilingual", "ar"]
+    },
+    {
+      "id": "AR-POS-09",
+      "skill": "naab-productivity-management",
+      "category": "positive",
+      "prompt": "أعد تقسيم المهام ومحضر الاجتماع وخارطة الطريق للمشروع.",
+      "expected_activate": true,
+      "expected_primary": "naab-productivity-management",
+      "expected_supporting": [],
+      "tags": ["multilingual", "ar"]
+    },
+    {
+      "id": "ZH-POS-01",
+      "skill": "naab-security",
+      "category": "positive",
+      "prompt": "检查这个接口的漏洞、身份验证和访问控制。",
+      "expected_activate": true,
+      "expected_primary": "naab-security",
+      "expected_supporting": [],
+      "tags": ["multilingual", "zh"]
+    },
+    {
+      "id": "ZH-POS-02",
+      "skill": "naab-software-engineering",
+      "category": "positive",
+      "prompt": "审查这段代码，重构模块并修复缺陷。",
+      "expected_activate": true,
+      "expected_primary": "naab-software-engineering",
+      "expected_supporting": [],
+      "tags": ["multilingual", "zh"]
+    },
+    {
+      "id": "ZH-POS-03",
+      "skill": "naab-infrastructure-devops",
+      "category": "positive",
+      "prompt": "部署容器服务，配置反向代理和灾难恢复。",
+      "expected_activate": true,
+      "expected_primary": "naab-infrastructure-devops",
+      "expected_supporting": [],
+      "tags": ["multilingual", "zh"]
+    },
+    {
+      "id": "ZH-POS-04",
+      "skill": "naab-ai-agent-engineering",
+      "category": "positive",
+      "prompt": "设计智能体架构，包含上下文窗口、工具调用和代理记忆。",
+      "expected_activate": true,
+      "expected_primary": "naab-ai-agent-engineering",
+      "expected_supporting": [],
+      "tags": ["multilingual", "zh"]
+    },
+    {
+      "id": "ZH-POS-05",
+      "skill": "naab-testing-quality",
+      "category": "positive",
+      "prompt": "制定测试计划，完成冒烟测试和端到端测试。",
+      "expected_activate": true,
+      "expected_primary": "naab-testing-quality",
+      "expected_supporting": [],
+      "tags": ["multilingual", "zh"]
+    },
+    {
+      "id": "ZH-POS-06",
+      "skill": "naab-research-analysis",
+      "category": "positive",
+      "prompt": "完成技术评估和方案比较，给出分析报告。",
+      "expected_activate": true,
+      "expected_primary": "naab-research-analysis",
+      "expected_supporting": [],
+      "tags": ["multilingual", "zh"]
+    },
+    {
+      "id": "ZH-POS-07",
+      "skill": "naab-documentation",
+      "category": "positive",
+      "prompt": "撰写技术文档，编写readme和故障排除指南。",
+      "expected_activate": true,
+      "expected_primary": "naab-documentation",
+      "expected_supporting": [],
+      "tags": ["multilingual", "zh"]
+    },
+    {
+      "id": "ZH-POS-08",
+      "skill": "naab-data-automation",
+      "category": "positive",
+      "prompt": "建立数据管道，完成数据清洗和变更数据捕获。",
+      "expected_activate": true,
+      "expected_primary": "naab-data-automation",
+      "expected_supporting": [],
+      "tags": ["multilingual", "zh"]
+    },
+    {
+      "id": "ZH-POS-09",
+      "skill": "naab-productivity-management",
+      "category": "positive",
+      "prompt": "为项目计划整理里程碑和风险登记，准备状态报告。",
+      "expected_activate": true,
+      "expected_primary": "naab-productivity-management",
+      "expected_supporting": [],
+      "tags": ["multilingual", "zh"]
+    },
+    {
+      "id": "LANG-NEG-DE",
+      "skill": "none",
+      "category": "negative",
+      "prompt": "Schreibe eine kurze Zusammenfassung für das Team.",
+      "expected_activate": false,
+      "expected_primary": null,
+      "tags": ["uncovered-language", "de"]
+    },
+    {
+      "id": "LANG-NEG-FR",
+      "skill": "none",
+      "category": "negative",
+      "prompt": "Rédigez un court résumé pour l'équipe.",
+      "expected_activate": false,
+      "expected_primary": null,
+      "tags": ["uncovered-language", "fr"]
+    },
+    {
+      "id": "LANG-NEG-PT",
+      "skill": "none",
+      "category": "negative",
+      "prompt": "Escreva um pequeno resumo para a equipe.",
+      "expected_activate": false,
+      "expected_primary": null,
+      "tags": ["uncovered-language", "pt"]
+    },
+    {
+      "id": "LANG-NEG-IT",
+      "skill": "none",
+      "category": "negative",
+      "prompt": "Scrivi un breve riassunto per il team.",
+      "expected_activate": false,
+      "expected_primary": null,
+      "tags": ["uncovered-language", "it"]
     }
   ]
 }

@@ -8,6 +8,7 @@ Uses temporary directories only; never modifies canonical Skills or repo files.
 
 from __future__ import annotations
 
+import ast
 import contextlib
 import importlib.util
 import io
@@ -82,6 +83,58 @@ def main() -> int:
         '---\nname: naab-demo\ndescription: "Say \\"hi\\". Use when testing quotes."\n---\n'
     )
     check("double-quoted YAML unescape", fm_double["description"] == 'Say "hi". Use when testing quotes.')
+
+    # 1b. Block scalars: leading blank lines keep their line breaks (folded and literal).
+    fm_fold_lead, _ = tool.parse_frontmatter(
+        "---\nname: naab-demo\ndescription: >\n\n  Use when folded text starts after a blank line here.\n---\n"
+    )
+    check(
+        "folded scalar leading blank line preserved",
+        fm_fold_lead["description"] == "\nUse when folded text starts after a blank line here.\n",
+        repr(fm_fold_lead["description"]),
+    )
+    fm_lit_lead, _ = tool.parse_frontmatter(
+        "---\nname: naab-demo\ndescription: |\n\n  Use when literal text starts after a blank line here.\n---\n"
+    )
+    check(
+        "literal scalar leading blank line preserved",
+        fm_lit_lead["description"] == "\nUse when literal text starts after a blank line here.\n",
+        repr(fm_lit_lead["description"]),
+    )
+
+    # 1c. Plain scalars YAML would resolve as non-strings must be quoted.
+    for typed in ("123", "yes", "null", "~", "1.5", "0x1F", ".inf", "on"):
+        try:
+            tool.parse_frontmatter(f"---\nname: naab-demo\ndescription: {typed}\n---\n")
+            check(f"typed plain scalar rejected ({typed})", False, "parsed without error")
+        except tool.ValidationError as exc:
+            check(f"typed plain scalar rejected ({typed})", "non-string" in str(exc), str(exc))
+    fm_quoted_typed, _ = tool.parse_frontmatter(
+        '---\nname: "123"\ndescription: "yes, use when quoting typed words works."\n---\n'
+    )
+    check("quoted typed scalars stay strings", fm_quoted_typed["name"] == "123" and fm_quoted_typed["description"].startswith("yes,"))
+
+    # 1d. Console encoding helper never raises, even without reconfigure support.
+    _real_stdout = sys.stdout
+    try:
+        sys.stdout = io.StringIO()
+        tool._ensure_utf8_stdio()
+        _recorded: list[dict] = []
+
+        class _FakeStream(io.StringIO):
+            def reconfigure(self, **kwargs):
+                _recorded.append(kwargs)
+
+        sys.stdout = _FakeStream()
+        tool._ensure_utf8_stdio()
+        check("utf-8 stdio helper reconfigures stdout", _recorded == [{"encoding": "utf-8", "errors": "backslashreplace"}], repr(_recorded))
+        release = load_release()
+        sys.stdout = _FakeStream()
+        _recorded.clear()
+        release._ensure_utf8_stdio()
+        check("utf-8 stdio helper (build_release)", any(k.get("encoding") == "utf-8" for k in _recorded), repr(_recorded))
+    finally:
+        sys.stdout = _real_stdout
 
     with tempfile.TemporaryDirectory(prefix="naab-tool-test-") as tmp:
         tmp_path = Path(tmp)
@@ -572,6 +625,14 @@ def main() -> int:
             not problems and manifest.get("artifact_count") == 13,
             str(problems),
         )
+        combo_out = io.StringIO()
+        with contextlib.redirect_stdout(combo_out), contextlib.redirect_stderr(combo_out):
+            rc_combo = release.main(["--check-only", "--output", str(tmp_path / "never-created")])
+        check(
+            "release --check-only --output combo rejected without writing",
+            rc_combo == 2 and not (tmp_path / "never-created").exists(),
+            combo_out.getvalue(),
+        )
 
         # 32. Assorted final-round checks: out-of-range YAML escape is a
         # clean error, www./protocol-relative URLs and empty references
@@ -613,6 +674,105 @@ def main() -> int:
         )
         _, errs = tool.validate_all(never_root)
         check("negated activation phrase rejected", any("Use when" in e for e in errs), str(errs))
+        # Directional isolate controls and Unicode line/paragraph separators
+        # are rejected as hidden characters (matches documented policy).
+        for label, hidden_char in (
+            ("bidi isolate rejected", chr(0x2066)),
+            ("line separator rejected", chr(0x2028)),
+        ):
+            hidden_root = tmp_path / ("hidden-" + label.split()[0])
+            write_valid_skill(hidden_root, extra_body=f"\nHidden {hidden_char}character here.\n")
+            _, errs = tool.validate_all(hidden_root)
+            check(label, any("hidden" in e for e in errs), str(errs))
+
+        # 33. install command copies canonical skills to a user-level target.
+        install_dest = tmp_path / "home-agents" / "skills"
+        orig_validate_install = tool.validate_all
+        try:
+            tool.validate_all = lambda root=good_root: orig_validate_install(root)
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                rc_install = tool.main(["install", "--target", str(install_dest)])
+                rc_install_again = tool.main(["install", "--target", str(install_dest)])
+                rc_install_overlap = tool.main(["install", "--target", str(tool.SKILLS_ROOT)])
+        finally:
+            tool.validate_all = orig_validate_install
+        check(
+            "install copies skills",
+            rc_install == 0 and (install_dest / "naab-demo" / "SKILL.md").is_file(),
+        )
+        check("install repeat is idempotent", rc_install_again == 0)
+        check("install refuses canonical root overlap", rc_install_overlap == 1)
+
+        # 34. doctor reports canonical health and custom install targets.
+        orig_validate_doctor = tool.validate_all
+        doctor_out = io.StringIO()
+        try:
+            tool.validate_all = lambda root=good_root: orig_validate_doctor(root)
+            with contextlib.redirect_stdout(doctor_out), contextlib.redirect_stderr(io.StringIO()):
+                rc_doctor_missing = tool.main(["doctor", "--target", str(tmp_path / "no-such-dir")])
+                rc_doctor_installed = tool.main(["doctor", "--target", str(install_dest)])
+        finally:
+            tool.validate_all = orig_validate_doctor
+        doctor_text = doctor_out.getvalue()
+        check(
+            "doctor returns 0 with valid canonical skills",
+            rc_doctor_missing == 0 and rc_doctor_installed == 0,
+            doctor_text,
+        )
+        check("doctor reports missing install target", "MISSING" in doctor_text, doctor_text)
+        check(
+            "doctor reports complete install target",
+            f"OK         install target: {install_dest}" in doctor_text,
+            doctor_text,
+        )
+        bad_out = io.StringIO()
+        try:
+            tool.validate_all = lambda root=good_root: orig_validate_doctor(dup_root)
+            with contextlib.redirect_stdout(bad_out), contextlib.redirect_stderr(io.StringIO()):
+                rc_doctor_bad = tool.main(["doctor", "--target", str(install_dest)])
+        finally:
+            tool.validate_all = orig_validate_doctor
+        check("doctor returns 1 on invalid canonical skills", rc_doctor_bad == 1, bad_out.getvalue())
+
+        # 34b. doctor detects content drift in an installed copy, not just presence.
+        drift_skill_md = install_dest / "naab-demo" / "SKILL.md"
+        drift_original = drift_skill_md.read_text(encoding="utf-8")
+        drift_skill_md.write_text(drift_original + "\nTampered after install.\n", encoding="utf-8")
+        drift_out = io.StringIO()
+        try:
+            tool.validate_all = lambda root=good_root: orig_validate_doctor(root)
+            with contextlib.redirect_stdout(drift_out), contextlib.redirect_stderr(io.StringIO()):
+                rc_doctor_drift = tool.main(["doctor", "--target", str(install_dest)])
+        finally:
+            tool.validate_all = orig_validate_doctor
+            drift_skill_md.write_text(drift_original, encoding="utf-8")
+        check(
+            "doctor reports drifted install copy and returns 1",
+            rc_doctor_drift == 1 and "DRIFT" in drift_out.getvalue() and "naab-demo" in drift_out.getvalue(),
+            drift_out.getvalue(),
+        )
+
+        # 35. Python 3.9 syntax guard for all shipped Python files.
+        syntax_failures = []
+        shipped_py = sorted((REPO_ROOT / "tools").rglob("*.py")) + sorted(
+            (REPO_ROOT / "tests").rglob("*.py")
+        )
+        for py_file in shipped_py:
+            if "__pycache__" in py_file.parts:
+                continue
+            try:
+                ast.parse(
+                    py_file.read_text(encoding="utf-8"),
+                    filename=str(py_file),
+                    feature_version=(3, 9),
+                )
+            except SyntaxError as exc:
+                syntax_failures.append(f"{py_file.relative_to(REPO_ROOT).as_posix()}: {exc}")
+        check(
+            "all Python files parse as Python 3.9 syntax",
+            not syntax_failures,
+            "; ".join(syntax_failures),
+        )
 
         # Keep unused references clear.
         _ = (s1, s2)
@@ -630,4 +790,7 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    for _stream in (sys.stdout, sys.stderr):
+        with contextlib.suppress(AttributeError, OSError, ValueError):
+            _stream.reconfigure(encoding="utf-8", errors="backslashreplace")
     sys.exit(main())

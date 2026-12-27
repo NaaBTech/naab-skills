@@ -3,7 +3,7 @@
 
 # Platform Compatibility
 
-Research date: 2026-12-20 (Phase 2 re-verification). Compatibility claims come from official vendor documentation or official source code. **No platform runtime tests have been performed**; see `tests/compatibility/runtime-results.md`. Do not read any entry as "Tested".
+Research date: 2026-12-20 (Phase 2 re-verification). Compatibility claims come from official vendor documentation or official source code. On 2026-12-27, Freebuff Desktop was partially verified in a real session (project discovery, `SKILL.md` loading, and reference path resolution), and OpenCode was partially verified from a desktop workspace session (session-catalog discovery and the workspace CLI check suite); implicit activation and upload were not tested on either, and no other platform was tested. See `tests/compatibility/runtime-results.md` and the fill-in [runtime checklist](../tests/compatibility/runtime-checklist.md). Per-platform setup steps are in [QUICKSTART.md](QUICKSTART.md) (Persian: [QUICKSTART.fa.md](QUICKSTART.fa.md)). Do not read any entry as fully "Tested".
 
 ## Canonical Source
 
@@ -20,7 +20,7 @@ All Skills live in `.agents/skills/<skill-name>/`. This is the only source edite
 | Tested | Runtime tested in a named platform version with recorded evidence. |
 | Unknown | Compatibility has not been established. |
 
-In the table below, the Status column records installation mode. All entries are documentation- or source-verified only and **not runtime tested**. The Runtime column says what was actually executed on the validation machine.
+In the table below, the Status column records installation mode. All entries are documentation- or source-verified; only Freebuff Desktop and OpenCode have partial runtime evidence, recorded in the Runtime column. The Runtime column says what was actually executed.
 
 ## Compatibility Matrix
 
@@ -35,11 +35,11 @@ In the table below, the Status column records installation mode. All entries are
 | `copilot` (GitHub Copilot app, CLI, cloud agent, IDE agent mode) | Repository `.github/skills/`, `.claude/skills/`, or `.agents/skills/`; personal `~/.copilot/skills/` or `~/.agents/skills/`. | Native | Not tested (`gh` 2.106.0 installed, but no Copilot runtime test performed) | Supported paths depend on the surface; cloud sandboxes need skills in `.copilot/skills` in dotfiles; IDE support depends on version. Source: GitHub Copilot docs, 2026-12-20. |
 | `cursor` (Cursor IDE and CLI) | Project `.agents/skills/` and `.cursor/skills/`; user `~/.agents/skills/` and `~/.cursor/skills/`; compatibility `.claude/skills/` and `.codex/skills/`. | Native | Not tested (CLI not installed) | Terminal surface reads project `.grok/skills/` and `~/.grok/skills/`; only `~/.cursor/skills/` syncs to Cloud Agents. Platform-specific fields (`paths`, `icon`, `color`) are not used. Source: Cursor docs, 2026-12-20. |
 | `windsurf` (Windsurf / Devin Cascade) | Workspace `.devin/skills/` (`.agents/skills/` and legacy `.windsurf/skills/` are also read); global `~/.config/devin/skills/` and `~/.agents/skills/`. | Native | Not tested (app not available) | Documentation now uses Devin branding and shares the harness with Devin CLI. Export target is `.devin/skills/`. Source: Windsurf/Devin docs, 2026-12-20. |
-| `opencode` (OpenCode) | Project `.agents/skills/` and `.opencode/skills/`; compatibility `.claude/skills/`; global `~/.config/opencode/skills/` and `~/.agents/skills/`. | Native | Not tested (CLI not installed) | Skill ID is path-derived and case-sensitive; `name` is a display label only; later sources override duplicate IDs. Source: OpenCode docs, 2026-12-20. |
+| `opencode` (OpenCode) | Project `.agents/skills/` and `.opencode/skills/`; compatibility `.claude/skills/`; global `~/.config/opencode/skills/` and `~/.agents/skills/`. | Native | Partially verified (2026-12-27 OpenCode desktop session: catalog listed all 9 Skills; workspace CLI checks passed; implicit activation and explicit load not exercised, CLI binary not on PATH) | Skill ID is path-derived and case-sensitive; `name` is a display label only; later sources override duplicate IDs. Source: OpenCode docs, 2026-12-20. |
 | `cline` (Cline) | Project `.cline/skills/`, `.clinerules/skills/`, or `.claude/skills/`; global `~/.cline/skills/`. Export with `--platform cline` to `.cline/skills/`. | Adapter Required | Not tested (not installed) | Official Cline docs do not list `.agents/skills/`, so native discovery is not claimed. Global skill overrides project skill of same name. Supporting files are read on demand by relative path. Source: Cline docs, 2026-12-20. |
 | `roo` (Roo Code) | Project `.roo/skills/` or `.agents/skills/`; global `~/.roo/skills/` or `~/.agents/skills/`. | Native | Not tested (not installed) | `.roo/` paths take precedence over `.agents/`; mode-specific `skills-{mode}/` folders exist and are not used. `name` must match directory or symlink name. Source: Roo Code docs, 2026-12-20. |
 | `continue` (Continue CLI and extension) | `.continue/skills/` (project and `$CONTINUE_HOME/skills/`) or `.claude/skills/`. Export with `--platform continue` to `.continue/skills/`. | Adapter Required | Not tested (CLI not installed) | Does not read `.agents/skills/`. Evidence: official Continue repository loader (`loadMarkdownSkills.ts`) and merged PRs #9353 and #9696 (January 2026). A dedicated public docs page was not published at the review date (tracked in repository issue #11758). Frontmatter `name` and `description` are required. |
-| `freebuff` (Freebuff Desktop and web) | Desktop reads project `.agents/skills/`. Settings -> Skills: Discover, Create, or Upload a single `SKILL.md`; run with `/name`. Skills sync across web and Desktop. | Native | Not tested (Desktop session started before Skills existed; upload not attempted) | Web has no project filesystem discovery. Reference loading after single-file upload not verified. Source: Freebuff docs (published 2026-12-07). |
+| `freebuff` (Freebuff Desktop and web) | Desktop reads project `.agents/skills/`. Settings -> Skills: Discover, Create, or Upload a single `SKILL.md`; run with `/name`. Skills sync across web and Desktop. | Native | Partially verified (2026-12-27 Freebuff Desktop: all 9 Skills listed from `.agents/skills/`, `SKILL.md` loaded by name, reference path resolved; implicit activation and upload not tested) | Web has no project filesystem discovery. Reference loading after single-file upload not verified. Source: Freebuff docs (published 2026-12-07). |
 
 ## Export Targets
 
@@ -48,7 +48,7 @@ In the table below, the Status column records installation mode. All entries are
 | Platform key | Mode | Output |
 |---|---|---|
 | `claude-code` | copy | `.claude/skills/` |
-| `claude-ai` | package | `dist/claude-ai/<skill>-0.1.0.zip`, one Skill per ZIP |
+| `claude-ai` | package | `dist/claude-ai/<skill>-0.2.0.zip`, one Skill per ZIP |
 | ChatGPT Desktop (no CLI export key) | manual | Use `python tools/naab-skills.py package --skill <name>` to build a ZIP, then upload in the ChatGPT Skills UI |
 | `codex` | native | No copy needed; `.agents/skills/` is read directly |
 | `antigravity` | native | No copy needed; `.agents/skills/` is read directly |
@@ -78,12 +78,15 @@ In the table below, the Status column records installation mode. All entries are
 - **Roo Code:** native discovery of `.agents/skills/` and `.roo/skills/`.
 - **Continue:** run `python tools/naab-skills.py export --platform continue`.
 - **Freebuff:** Desktop discovers `.agents/skills/` in the project. For single-file use, upload `.agents/skills/<skill>/SKILL.md` in Settings -> Skills.
+- **All projects (native platforms):** run `python tools/naab-skills.py install` to copy the Skills to `~/.agents/skills/` (use `--target` for another directory).
 
 ## Phase 2 Verification Notes
 
 - Static checks confirm all 39 references resolve and every export/package matches the canonical source byte for byte.
-- Runtime verification was not possible: no agent CLIs were installed on the validation machine. See `tests/compatibility/runtime-results.md`.
+- Phase 2 runtime verification was not possible: no agent CLIs were installed on the validation machine. See `tests/compatibility/runtime-results.md`.
+- To run the missing checks when a product or CLI is available, use the steps and result template in `tests/compatibility/runtime-checklist.md`.
 - No compatibility status was upgraded without evidence. Cline and Continue were corrected from over-broad labels to `Adapter Required`.
+- 2026-12-27 follow-up: Freebuff Desktop listed all 9 project Skills in the session catalog, loaded the canonical `naab-security` `SKILL.md` by name, and resolved its base directory and reference files. Implicit activation and upload remain Not Tested. Installation-mode status (`Native`) is unchanged.
 
 ## Official Documentation and Sources Reviewed
 
@@ -106,7 +109,7 @@ In the table below, the Status column records installation mode. All entries are
 
 ## Known Limitations
 
-- No runtime tests on any platform. Runtime results are recorded separately.
+- Only Freebuff Desktop and OpenCode have partial runtime evidence (Freebuff: discovery, `SKILL.md` loading, reference path; OpenCode: session-catalog discovery and workspace CLI checks). No platform has full runtime verification; automatic implicit activation and upload were not tested. Runtime results are recorded separately.
 - ChatGPT skill availability depends on plan, workspace admin settings, and product surface; upload scanning may require review or block a skill.
 - Reference loading through manual single-file upload was not verified. Skills are written to remain usable from `SKILL.md` alone.
 - Compatibility facts are time-sensitive. Re-check official docs before each release; last verified 2026-12-20.

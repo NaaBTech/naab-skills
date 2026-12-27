@@ -150,6 +150,8 @@ def run_evaluation(
     run_id: str | None = None,
 ) -> EvalRun:
     """Execute an evaluation run and return structured `EvalRun` results."""
+    if isinstance(concurrency, bool) or not isinstance(concurrency, int) or not (1 <= concurrency <= 64):
+        raise ValueError(f"concurrency must be an integer in [1, 64], got {concurrency!r}")
     active_provider = provider or OfflineFixtureProvider()
     skills = load_skills(skills_root)
     cases = load_eval_cases(cases_path, skills=skills, skill_filter=skill_filter, category_filter=category_filter)

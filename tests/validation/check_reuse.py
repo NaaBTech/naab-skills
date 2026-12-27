@@ -3,14 +3,16 @@
 # SPDX-License-Identifier: Apache-2.0
 """Zero-dependency SPDX/REUSE metadata checker.
 
-Complements the official `reuse lint` CLI (which is optional and not required
-to be installed in CI). Verifies that every tracked-style repository file has
-either explicit SPDX copyright/license headers or a matching `REUSE.toml` rule,
-and that every referenced SPDX license text exists in `LICENSES/`.
+Complements the official `reuse lint` CLI (which runs in the `reuse` job of
+`.github/workflows/validate.yml`). Verifies that every tracked-style repository
+file has either explicit SPDX copyright/license headers or a matching
+`REUSE.toml` rule, and that every referenced SPDX license text exists in
+`LICENSES/`.
 """
 
 from __future__ import annotations
 
+import contextlib
 import fnmatch
 import re
 import sys
@@ -108,8 +110,10 @@ def main() -> int:
             head = "\n".join(path.read_text(encoding="utf-8").splitlines()[:10])
         except UnicodeDecodeError:
             head = ""
+        # REUSE-IgnoreStart
         m_copy = re.search(r"SPDX-FileCopyrightText:\s*(.+?)\s*(?:-->)?\s*$", head, re.MULTILINE)
         m_lic = re.search(r"SPDX-License-Identifier:\s*([A-Za-z0-9.+-]+(?:\s+(?:AND|OR)\s+[A-Za-z0-9.+-]+)*)", head)
+        # REUSE-IgnoreEnd
         expected = expected_license(rel)
         if m_copy and m_lic:
             if m_copy.group(1).strip() != EXPECTED_COPYRIGHT:
@@ -159,4 +163,7 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    for _stream in (sys.stdout, sys.stderr):
+        with contextlib.suppress(AttributeError, OSError, ValueError):
+            _stream.reconfigure(encoding="utf-8", errors="backslashreplace")
     sys.exit(main())

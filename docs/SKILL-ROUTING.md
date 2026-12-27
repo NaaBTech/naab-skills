@@ -5,7 +5,7 @@
 
 This document defines the centralized, platform-independent policy for deciding which NaaB Skill (or Skills) should handle a user request.
 
-> **Platform and router limitation note:** External agent platforms control their own discovery and activation mechanisms and do **not** automatically enforce this policy. The repository's reference router (`tools/naab_eval/router.py`) uses a deterministic Stage 1 classifier (with English, Persian, mixed Persian/English, and Turkish signals plus typo normalization) and an **optional** Stage 2 semantic classifier hook. It is **not** infallible semantic understanding across arbitrary languages or phrasing.
+> **Platform and router limitation note:** External agent platforms control their own discovery and activation mechanisms and do **not** automatically enforce this policy. The repository's reference router (`tools/naab_eval/router.py`) uses a deterministic Stage 1 classifier (with English, Persian, Turkish, Spanish, Arabic, and Chinese signals plus typo normalization and lightweight Latin-script language detection) and an **optional** Stage 2 semantic classifier hook. It is **not** infallible semantic understanding across arbitrary languages or phrasing.
 
 ## 1. Selection Principles
 
@@ -89,7 +89,7 @@ Do not load every file in `references/`. After selecting a Skill:
 
 | Entry point | Behavior | Credentials required? |
 | --- | --- | --- |
-| `route_prompt()` | **Stage 1 (deterministic default).** Normalizes whitespace, Persian ZWNJ/Arabic Yeh/Kaf variants, Turkish dotted/dotless `I`, and common technical typos/abbreviations. Scores generalized English, Persian, and Turkish intent phrases plus deliverable-first cross-domain rules. Returns `confidence` (`0.0–1.0`), `detected_language`, `ambiguous`, `reasons`, and `stage="deterministic"`. | No (offline, CI default) |
+| `route_prompt()` | **Stage 1 (deterministic default).** Normalizes whitespace, Persian ZWNJ/Arabic Yeh/Kaf variants, Turkish dotted/dotless `I`, and common technical typos/abbreviations. Scores generalized English, Persian, Turkish, Spanish, Arabic, and Chinese intent phrases plus deliverable-first cross-domain rules. Returns `confidence` (`0.0–1.0`), `detected_language`, `ambiguous`, `reasons`, and `stage="deterministic"`. | No (offline, CI default) |
 | `route_prompt_hybrid()` | **Stage 2 (optional semantic stage).** Calls a user-supplied `semantic_fn` (or the env-configured OpenAI-compatible adapter via `naab-eval.py route --prompt ... --semantic`) **only** when Stage 1 is ambiguous, low-confidence (`< 0.65`), or unrecognized non-English. Validates the JSON payload strictly (known Skill IDs, max 2 supporting, numeric non-boolean `confidence >= 0.55`). | Optional only |
 
 ### Safe Fallback Guarantees
@@ -100,9 +100,10 @@ Do not load every file in `references/`. After selecting a Skill:
 
 ### Multilingual Capabilities and Limits
 
-- **Supported in Stage 1:** English, Persian (`fa`), mixed Persian/English technical prompts, and Turkish (`tr`), plus common technical misspellings and abbreviations (`k8s`, `appsec`, `infosec`, `a11y`, `perf`, `vuln`).
-- **Not covered in Stage 1:** Other languages (e.g., Spanish, Arabic, Chinese, German) match only when English technical loanwords appear. Non-Latin uncovered scripts report low confidence (`0.25`); Latin-script uncovered languages currently report `detected_language="en"` in the lightweight script detector and yield `confidence=0.55` when no domain phrase matches (still below `0.65`, so an optional Stage 2 semantic router can take over).
-- **Confidence disclaimer:** Stage 1 `confidence` is a transparent heuristic score based on match strength, margin between top two Skills, ambiguity, and language coverage — not a calibrated probability.
+- **Supported in Stage 1:** English (`en`), Persian (`fa`), Arabic (`ar`), Turkish (`tr`), Spanish (`es`), Chinese (`zh`), and mixed-script technical prompts (`mixed`), plus common technical misspellings and abbreviations (`k8s`, `appsec`, `infosec`, `a11y`, `perf`, `vuln`). Arabic and Persian share a script; the detector separates them with script-specific letters and common function words.
+- **Detected but not phrase-covered:** Latin-script prompts in Portuguese (`pt`), French (`fr`), German (`de`), and Italian (`it`) are identified from common function words. When no domain phrase matches, they report low confidence (`0.25`), which still triggers the optional Stage 2 semantic router (threshold `0.65`).
+- **Not covered in Stage 1:** Other languages (for example Japanese, Korean, Russian, Hindi) report `detected_language="unknown"` with low confidence (`0.25`) and can only route through Stage 2 semantic classification or shared English technical terms.
+- **Confidence disclaimer:** Stage 1 `confidence` is a heuristic score based on match strength, margin between the top two Skills, ambiguity, and language coverage — not a calibrated probability. Non-English matches are capped at `0.82`.
 
 ### Deliverable-First Primary Selection
 
@@ -123,4 +124,4 @@ python tools/naab-eval.py route --prompt "امکان سنجی دو معماری 
 ```
 
 - `tests/eval/routing_cases.json` tracks core regression routing checks in CI.
-- `tests/eval/routing_heldout.json` is kept independent from router tuning and covers English paraphrases, typos/abbreviations, Persian, mixed Persian+English, Turkish, ambiguous requests, keyword traps, no-Skill prompts, and one out-of-scope Spanish probe (`HO-OTHER-01`). Do not overwrite accepted offline baselines to mask held-out misses.
+- `tests/eval/routing_heldout.json` is kept independent from router tuning and covers English paraphrases, typos/abbreviations, Persian, mixed Persian+English, Turkish, ambiguous requests, keyword traps, no-Skill prompts, and cross-language probes. On 2026-12-27 it was expanded from 47 to 78 cases: nine Spanish, nine Arabic, and nine Chinese positives covering all nine Skills, plus German, French, Portuguese, and Italian no-Skill probes that check low confidence for uncovered languages. Arabic phrase matching allows one attached conjunction or preposition prefix (و ف ب ك ل). The suite now passes 78/78. Do not overwrite accepted offline baselines to mask held-out misses.

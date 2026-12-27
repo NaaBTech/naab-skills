@@ -14,6 +14,7 @@ Commands:
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import sys
 from pathlib import Path
@@ -34,12 +35,24 @@ from naab_eval.loader import (  # noqa: E402
 )
 from naab_eval.providers import (  # noqa: E402
     OfflineFixtureProvider,
-    OpenAICompatibleProvider,
     ProviderUnavailableError,
+    live_provider_from_env,
 )
 from naab_eval.reporting import render_comparison_markdown, render_eval_markdown, write_json, write_text  # noqa: E402
 from naab_eval.router import route_prompt, route_prompt_hybrid  # noqa: E402
 from naab_eval.runner import evaluate_routing_suite, run_evaluation  # noqa: E402
+
+
+def _ensure_utf8_stdio() -> None:
+    """Make console output UTF-8 regardless of the locale code page.
+
+    Routing JSON and reports may contain non-ASCII text (for example
+    Persian prompts); on Windows the default cp1252 console would raise
+    UnicodeEncodeError when printing them.
+    """
+    for stream in (sys.stdout, sys.stderr):
+        with contextlib.suppress(AttributeError, OSError, ValueError):
+            stream.reconfigure(encoding="utf-8", errors="backslashreplace")
 
 
 def _same_path(a: str | Path, b: str | Path) -> bool:
@@ -91,6 +104,7 @@ def cmd_route(args: argparse.Namespace) -> int:
             name for name, val in (
                 ("--semantic", args.semantic),
                 ("--model", args.model),
+                ("--provider", args.provider),
             ) if val
         ]
         if ignored:
@@ -105,14 +119,17 @@ def cmd_route(args: argparse.Namespace) -> int:
     if args.model and not args.semantic:
         print("error: --model requires --semantic", file=sys.stderr)
         return 2
+    if args.provider and not args.semantic:
+        print("error: --provider requires --semantic", file=sys.stderr)
+        return 2
     skills = load_skills()
     if args.prompt is not None and not args.prompt.strip():
         print("error: --prompt must not be empty", file=sys.stderr)
         return 2
     if args.prompt:
         if args.semantic:
-            provider = OpenAICompatibleProvider(model=args.model or None)
             try:
+                provider = live_provider_from_env(provider_name=args.provider, model=args.model or None)
                 provider.validate_config()
             except ProviderUnavailableError as exc:
                 print(f"note: semantic stage unavailable ({exc}); falling back to deterministic router.", file=sys.stderr)
@@ -122,7 +139,7 @@ def cmd_route(args: argparse.Namespace) -> int:
             else:
                 def _semantic_call(cls_prompt: str) -> str:
                     body = provider._post_chat(provider.model, [{"role": "user", "content": cls_prompt}])
-                    return str(body["choices"][0]["message"]["content"])
+                    return provider._extract_content(body)
 
                 decision = route_prompt_hybrid(args.prompt, skills, semantic_fn=_semantic_call)
         else:
@@ -160,6 +177,7 @@ def cmd_run(args: argparse.Namespace) -> int:
             name for name, val in (
                 ("--model", args.model),
                 ("--judge-model", args.judge_model),
+                ("--provider", args.provider),
                 ("--max-requests", args.max_requests),
                 ("--max-cost-usd", args.max_cost_usd),
             ) if val is not None
@@ -176,8 +194,8 @@ def cmd_run(args: argparse.Namespace) -> int:
     if args.fail_on_regression and not args.baseline:
         print("error: --fail-on-regression requires --baseline", file=sys.stderr)
         return 2
-    if args.concurrency < 1:
-        print("error: --concurrency must be >= 1", file=sys.stderr)
+    if args.concurrency < 1 or args.concurrency > 64:
+        print("error: --concurrency must be between 1 and 64", file=sys.stderr)
         return 2
     err = _refuse_output_over_input(
         [args.output_json, args.output_md, args.output_compare_md],
@@ -197,13 +215,14 @@ def cmd_run(args: argparse.Namespace) -> int:
         provider = OfflineFixtureProvider()
         eval_ctx = "repository-router"
     else:
-        provider = OpenAICompatibleProvider(
-            model=args.model or None,
-            judge_model=args.judge_model or None,
-            max_requests=args.max_requests,
-            max_cost_usd=args.max_cost_usd,
-        )
         try:
+            provider = live_provider_from_env(
+                provider_name=args.provider,
+                model=args.model or None,
+                judge_model=args.judge_model or None,
+                max_requests=args.max_requests,
+                max_cost_usd=args.max_cost_usd,
+            )
             provider.validate_config()
         except ProviderUnavailableError as exc:
             print(f"error: live provider unavailable: {exc}", file=sys.stderr)
@@ -331,6 +350,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_route.add_argument("--show-metrics", action="store_true", help="print per-skill, primary/supporting, and language breakdown")
     p_route.add_argument("--semantic", action="store_true", help="enable optional Stage 2 semantic classifier for --prompt (requires NAAB_EVAL_* env vars)")
     p_route.add_argument("--model", help="optional model override for --semantic")
+    p_route.add_argument("--provider", choices=("openai-compatible", "anthropic", "gemini"), help="live provider format for --semantic (defaults to NAAB_EVAL_PROVIDER or openai-compatible)")
     p_route.set_defaults(func=cmd_route)
 
     p_run = sub.add_parser("run", help="run evaluation in offline or live mode")
@@ -341,6 +361,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_run.add_argument("--category", action="append", help="filter to specific category(ies)")
     p_run.add_argument("--model", help="live model override (defaults to NAAB_EVAL_MODEL)")
     p_run.add_argument("--judge-model", help="live judge model override (defaults to NAAB_EVAL_JUDGE_MODEL)")
+    p_run.add_argument("--provider", choices=("openai-compatible", "anthropic", "gemini"), help="live provider format (defaults to NAAB_EVAL_PROVIDER or openai-compatible)")
     p_run.add_argument("--concurrency", type=int, default=1)
     p_run.add_argument("--max-requests", type=int, default=None, help="defaults to NAAB_EVAL_MAX_REQUESTS or 50")
     p_run.add_argument("--max-cost-usd", type=float, default=None, help="defaults to NAAB_EVAL_MAX_COST_USD or 0")
@@ -371,8 +392,13 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
-    args = build_parser().parse_args(argv)
+    _ensure_utf8_stdio()
     try:
+        # Parser construction reads VERSION (for --version); keep it inside
+        # the clean-error boundary so a broken VERSION file exits with a
+        # message instead of a traceback. argparse errors raise SystemExit,
+        # which is not caught here.
+        args = build_parser().parse_args(argv)
         return args.func(args)
     except (ValueError, OSError) as exc:
         # Missing/invalid files and validation failures are clean CLI

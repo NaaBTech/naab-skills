@@ -23,6 +23,8 @@ Copy-mode exports execute three phases:
 
 Unrelated sibling folders and files in `target_root` are never deleted or modified.
 
+`tools/naab-skills.py install` uses the same safe copy path with the default target `~/.agents/skills/` (override with `--target`). It refuses targets that overlap the canonical `.agents/skills/` root.
+
 > **Platform atomicity caveat:** Multi-directory export cannot be single-syscall atomic on Linux, macOS, or Windows. Per-directory `os.replace()` on the same filesystem plus backup-and-rollback minimizes partial-state risk; on Windows, antivirus or open file handles can still cause a swap failure, in which case rollback restores prior destinations.
 
 ## Packaging and Release Artifacts (`tools/build_release.py`)
@@ -49,12 +51,21 @@ Generated artifacts (all deterministic ZIPs with fixed timestamp and permissions
 
 | Workflow | Trigger | Purpose |
 | --- | --- | --- |
-| `.github/workflows/validate.yml` | `push` (`main`), `pull_request` | Compile check, Skill/version/REUSE/tool/reference/link/activation/behavior/security/compatibility checks, eval unit tests, dataset validation, routing suite, offline baseline regression check, release-packaging dry run (`ubuntu-24.04` 3.9, `ubuntu-latest` 3.10/3.11/3.12/3.13, `macos-latest` 3.13, `windows-latest` 3.9 & 3.13), plus reusable `gitleaks` and `actionlint` from `NaaBTech/.github`. |
-| `.github/workflows/live-eval.yml` | `workflow_dispatch` only | Optional live-model evaluation using repository secrets/variables (`NAAB_EVAL_API_BASE`, `NAAB_EVAL_API_KEY`). Uploads redacted report artifacts. Never blocks PRs. |
+| `.github/workflows/validate.yml` | `push` (`main`), `pull_request` | Compile check, Skill/version/REUSE/tool/reference/link/activation/behavior/security/compatibility checks, eval unit tests, dataset validation, routing suite, offline baseline regression check, release-packaging dry run (`ubuntu-24.04` 3.9, `ubuntu-latest` 3.10/3.11/3.12/3.13/3.14, `macos-latest` 3.13/3.14, `windows-latest` 3.9/3.13/3.14), a separate job that installs official `reuse[charset-normalizer]==6.3.0` and runs `reuse lint`, plus reusable `gitleaks` and `actionlint` from `NaaBTech/.github`. |
+| GitHub CodeQL (Default Setup) | `push` (`main`), `pull_request`, weekly schedule | CodeQL static analysis (`actions`, `python`) is enabled via GitHub Default Setup on the repository (no custom `.github/workflows/codeql.yml` is committed, to avoid conflicting with Default Setup). |
+| `.github/workflows/live-eval.yml` | `workflow_dispatch` only | Optional live-model evaluation using repository secrets/variables (`NAAB_EVAL_API_BASE`, `NAAB_EVAL_API_KEY`) with a `provider` choice (`openai-compatible`, `anthropic`, `gemini`) and an optional `category` filter for small smoke runs. Uploads redacted report artifacts. Never blocks PRs. |
 | `.github/workflows/release.yml` | `workflow_dispatch`, tag `v*` | Runs full offline validation + regression baseline check, builds release packages and `SHA256SUMS.txt`, verifies checksums, and uploads artifacts. Does **not** auto-publish releases. |
 | `.github/dependabot.yml` | Weekly | Updates pinned `github-actions` dependencies with 7-day cooldown. |
+
+## Verifying a Release
+
+1. Download every artifact from the same release or workflow run.
+2. Verify the manifest checksums with `sha256sum -c SHA256SUMS.txt` on Linux or macOS. On Windows, compare each file with `certutil -hashfile <file> SHA256`.
+3. Confirm that `manifest.json` lists the same files and versions as the downloaded set.
+
+`SHA256SUMS.txt` detects changed or incomplete downloads. It does not prove who built the files. External signing (for example Sigstore or SLSA provenance) is not implemented; add it before publishing releases that need publisher identity checks.
 
 ## SPDX and REUSE Verification
 
 - `tests/validation/check_reuse.py` provides a zero-dependency SPDX/REUSE metadata verifier that runs in CI on every platform.
-- Official `reuse lint` remains the authoritative optional check when installed locally.
+- Official `reuse lint` (REUSE 6.3.0) is the authoritative check and runs in the `reuse` job of `validate.yml`. Install it locally with `pip install "reuse[charset-normalizer]==6.3.0"`.
