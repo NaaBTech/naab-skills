@@ -7,10 +7,11 @@ Date: 2026-12-20 (Phase 2). Follow-up runtime checks: 2026-12-27.
 
 ## Result Summary
 
-**Only Freebuff Desktop and OpenCode have partial runtime evidence (2026-12-27). No other platform has been runtime tested, and no platform is marked fully Tested.**
+**Only Freebuff Desktop, OpenCode, and Google Antigravity have partial runtime evidence (2026-12-27). No other platform has been runtime tested, and no platform is marked fully Tested.**
 
 - 2026-12-27 Freebuff Desktop checks passed for: project discovery of all 9 Skills, loading `naab-security` `SKILL.md` by name, and resolving reference files from the reported Skill base directory. Implicit activation (prompt without a Skill name) and manual upload were not tested.
 - 2026-12-27 OpenCode checks (desktop workspace session) passed for: session-catalog discovery of all 9 Skills and the full workspace CLI check suite. Explicit Skill loading by name and implicit activation were not exercised there; see the OpenCode follow-up below.
+- 2026-12-27 Google Antigravity checks (desktop session in this workspace) passed for: automatic native discovery of all 9 Skills from `.agents/skills/` within the active customization context budget (with canonical descriptions preserved), explicit reading of `naab-security/SKILL.md` (214 lines), and on-demand reading of `naab-security/references/application-security.md` (89 lines). Implicit activation in a clean unnamed session, global install (`~/.agents/skills/` or `~/.gemini/config/skills/`), and negative prompting in a fresh session were not tested.
 - Phase 2 (2026-12-20) could not run any platform: the validation machine had no agent CLIs installed. Static export and packaging checks passed, but those do not prove discovery, activation, or reference loading in any product.
 
 ## How to Run the Missing Checks
@@ -77,6 +78,21 @@ Method: run the project's own CLI check suite from an OpenCode desktop session o
 
 Limits of this evidence: the CLI suite proves repository tooling, routing logic, and file integrity on this machine; it does not prove in-session Skill loading or automatic activation. Discovery is the only Skill-mechanism check exercised in this round.
 
+## 2026-12-27 Follow-Up: Google Antigravity Runtime Checks
+
+Method: inspect the live Antigravity session's injected `<skills>` catalog for this workspace (Windows; Python 3.13.1), read one canonical Skill and one referenced file via the session's `read_file` tool, and inspect `~/.gemini/config/skills/` (which holds 9 unrelated skills, none `naab-*`) and `python tools/naab-skills.py doctor`.
+
+| Check | Evidence observed | Result |
+|---|---|---|
+| Project Skill discovery | The session's active `<skills>` list included all nine `naab-*` Skills pointing to `d:\My Works\GitHub\NaaBTech\naab-skills\.agents\skills\<name>\SKILL.md` with canonical descriptions intact. Although unrelated global/plugin skills were excluded due to Antigravity's customization context budget, all nine workspace `naab-*` Skills remained included. | Passed |
+| Skill loading (`SKILL.md`) | `read_file` returned `.agents/skills/naab-security/SKILL.md` in full (214 lines) with no truncation. | Passed |
+| Reference loading | `read_file` returned `.agents/skills/naab-security/references/application-security.md` in full (89 lines) from the relative path referenced in `SKILL.md`. | Passed (explicit read; autonomous on-demand triggering in an unrelated task was not measured) |
+| Implicit activation | Not measured fairly inside a conversation already discussing `naab-skills`. | Not Tested |
+| Negative prompt (clean session) | Not measured in a separate fresh session. | Not Tested |
+| Global install copy | `doctor` reported `~/.agents/skills/` incomplete (missing all 9 `naab-*` Skills); `~/.gemini/config/skills/` contains 9 unrelated skills only. No global install was performed. | Not Tested |
+
+Limits of this evidence: proves native workspace discovery, context-budget survival alongside plugin skills, and clean file loading in Antigravity on Windows. Does not prove blind implicit triggering or negative-prompt restraint in a fresh task, nor Antigravity CLI behavior (`agy` binary was not exercised).
+
 ## Platform Test Record
 
 | Platform | Product version | OS | Discovery | Activation | Reference loading | Upload / import | Status |
@@ -85,7 +101,7 @@ Limits of this evidence: the CLI suite proves repository tooling, routing logic,
 | Claude.ai / Claude Desktop | Not tested | — | Import flow only | — | — | ZIP structure verified statically; upload not performed | Not Tested |
 | ChatGPT Desktop | Not tested | — | Upload flow only | — | — | Not performed; account eligibility and plan not checked | Not Tested (Blocked by account/UI access) |
 | OpenAI Codex CLI | Not tested | — | Blocked: CLI not installed | Blocked | Blocked | — | Not Tested |
-| Google Antigravity | Not tested | — | Blocked: CLI not installed | Blocked | Blocked | — | Not Tested |
+| Google Antigravity | Desktop session (CLI not exercised), 2026-12-27 | Windows | Passed: all 9 Skills discovered natively from `.agents/skills/` within active context budget | Not Tested: implicit triggering not measured in a fresh session | Explicit `read_file` loaded `naab-security/SKILL.md` (214 lines) and `application-security.md` (89 lines); autonomous loading not measured | Not performed | Partially verified |
 | Gemini CLI | Not tested | — | Blocked: CLI not installed | Blocked | Blocked | — | Not Tested |
 | GitHub Copilot | Not tested | — | Copilot runtime not installed; `gh` 2.106.0 is available | Blocked | Blocked | — | Not Tested |
 | Cursor | Not tested | — | Blocked: CLI not installed | Blocked | Blocked | — | Not Tested |
@@ -127,7 +143,7 @@ For each installed platform:
 
 ## Known Limitations
 
-- No platform is fully runtime verified. Freebuff Desktop evidence covers discovery, explicit `SKILL.md` loading, and reference path resolution only. OpenCode evidence covers session-catalog discovery and workspace CLI checks only.
+- No platform is fully runtime verified. Freebuff Desktop evidence covers discovery, explicit `SKILL.md` loading, and reference path resolution only. OpenCode evidence covers session-catalog discovery and workspace CLI checks only. Google Antigravity evidence covers native discovery (within context budget) and explicit `SKILL.md`/reference reads only.
 - Automatic implicit activation was not tested on any platform.
 - Reference loading behavior may differ by platform (some load files via tools, some may not expose files after single-file upload).
 - Claude.ai upload description-length guidance differs between the Help Center (200 characters) and the Agent Skills specification (1,024). Not tested on the platform.

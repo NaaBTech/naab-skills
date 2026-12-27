@@ -249,11 +249,34 @@ def is_link_or_junction(path: Path) -> bool:
     return False
 
 
+# macOS ships OS-level root symlinks (/var, /tmp, /etc -> /private/*).
+# tempfile.TemporaryDirectory() returns /var/folders/... on macOS, so only
+# those exact system symlinks pointing to their exact /private/* target may
+# appear as ancestors; any other symlink or junction anywhere is rejected.
+_MACOS_SYSTEM_SYMLINKS = {
+    "/var": "/private/var",
+    "/tmp": "/private/tmp",
+    "/etc": "/private/etc",
+}
+
+
+def _is_macos_system_symlink(path: Path) -> bool:
+    if sys.platform != "darwin":
+        return False
+    expected = _MACOS_SYSTEM_SYMLINKS.get(path.as_posix())
+    if expected is None:
+        return False
+    try:
+        return path.resolve().as_posix() == expected
+    except OSError:
+        return False
+
+
 def has_link_ancestor(path: Path) -> bool:
     """True if path or any existing ancestor is a symlink/junction."""
     cur = path if path.is_absolute() else Path.cwd() / path
     while True:
-        if is_link_or_junction(cur):
+        if is_link_or_junction(cur) and not _is_macos_system_symlink(cur):
             return True
         if cur == cur.parent:
             return False

@@ -8,6 +8,7 @@ import json
 import math
 import os
 import re
+import sys
 import tempfile
 from pathlib import Path
 from typing import Any
@@ -141,6 +142,25 @@ def _is_link_or_junction(path: Path) -> bool:
     return False
 
 
+_MACOS_SYSTEM_SYMLINKS = {
+    "/var": "/private/var",
+    "/tmp": "/private/tmp",
+    "/etc": "/private/etc",
+}
+
+
+def _is_macos_system_symlink(path: Path) -> bool:
+    if sys.platform != "darwin":
+        return False
+    expected = _MACOS_SYSTEM_SYMLINKS.get(path.as_posix())
+    if expected is None:
+        return False
+    try:
+        return path.resolve().as_posix() == expected
+    except OSError:
+        return False
+
+
 def _check_destination(path: Path) -> Path:
     """Refuse symlink/junction destinations, linked parents, or directory targets."""
     dest = Path(path)
@@ -152,7 +172,7 @@ def _check_destination(path: Path) -> Path:
     current = Path(parent.anchor)
     for part in parent.parts[1:]:
         current = current / part
-        if _is_link_or_junction(current):
+        if _is_link_or_junction(current) and not _is_macos_system_symlink(current):
             raise ValueError(f"refusing to write through a symlinked or junction parent directory: {current}")
     return dest
 

@@ -23,7 +23,7 @@ Copy-mode exports execute three phases:
 
 Unrelated sibling folders and files in `target_root` are never deleted or modified.
 
-`tools/naab-skills.py install` uses the same safe copy path with the default target `~/.agents/skills/` (override with `--target`). It refuses targets that overlap the canonical `.agents/skills/` root.
+`tools/naab-skills.py install` uses the same safe copy path with the default target `~/.agents/skills/` (override with `--target`). It refuses targets that overlap the canonical `.agents/skills/` root. Use `tools/naab-skills.py doctor` to check canonical health and detect missing copies, byte drift, regular-file collisions (`ERROR`), or symlink/junction targets (`DRIFT`) across local install and export directories.
 
 > **Platform atomicity caveat:** Multi-directory export cannot be single-syscall atomic on Linux, macOS, or Windows. Per-directory `os.replace()` on the same filesystem plus backup-and-rollback minimizes partial-state risk; on Windows, antivirus or open file handles can still cause a swap failure, in which case rollback restores prior destinations.
 

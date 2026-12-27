@@ -805,6 +805,16 @@ def main() -> int:
                 rc_j_doc = tool.cmd_doctor(argparse.Namespace(target=str(j_link)))
             check("doctor flags symlink/junction target as DRIFT", rc_j_doc == 1 and "DRIFT" in j_buf.getvalue(), j_buf.getvalue())
 
+        # 37. macOS OS-level /var -> /private/var ancestor allow-list stays narrow.
+        with unittest.mock.patch.object(tool.sys, "platform", "darwin"):
+            with unittest.mock.patch.object(Path, "resolve", return_value=Path("/private/var")):
+                check("macOS /var -> /private/var allowed", tool._is_macos_system_symlink(Path("/var")))
+            with unittest.mock.patch.object(Path, "resolve", return_value=Path("/attacker/var")):
+                check("macOS /var -> /attacker/var rejected", not tool._is_macos_system_symlink(Path("/var")))
+            check("macOS child symlink /var/tmp rejected", not tool._is_macos_system_symlink(Path("/var/tmp")))
+        with unittest.mock.patch.object(tool.sys, "platform", "linux"):
+            check("linux /var is not exempted", not tool._is_macos_system_symlink(Path("/var")))
+
         # Keep unused references clear.
         _ = (s1, s2)
 
