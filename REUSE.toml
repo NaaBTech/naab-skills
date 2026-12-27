@@ -26,3 +26,9 @@ path = "VERSION"
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 NaaB Tech <https://naabtech.ir> and NaaB Skills contributors"
 SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ".claude-plugin/marketplace.json"
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 NaaB Tech <https://naabtech.ir> and NaaB Skills contributors"
+SPDX-License-Identifier = "Apache-2.0"

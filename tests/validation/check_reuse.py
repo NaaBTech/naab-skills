@@ -51,7 +51,8 @@ def expected_license(rel: str) -> str:
     if rel.startswith("tests/") and rel.endswith(".py"):
         return "Apache-2.0"
     if rel in ("tests/activation/cases.json", "VERSION", "REUSE.toml",
-               ".gitignore", ".gitattributes", ".editorconfig"):
+               ".gitignore", ".gitattributes", ".editorconfig",
+               ".claude-plugin/marketplace.json"):
         return "Apache-2.0"
     if rel.startswith("tests/eval/") and rel.endswith(".json"):
         return "Apache-2.0"

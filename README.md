@@ -84,6 +84,16 @@ python tools/naab-skills.py install
 
 This copies the Skills to `~/.agents/skills/` with the same preflight, staging, and rollback safety as `export`. Use `--target <dir>` for another destination and `--force` to replace differing copies. Run `python tools/naab-skills.py doctor` to check the canonical Skills and any local install or export folders. `doctor` also byte-compares present copies against the canonical source and exits 1 when a copy has drifted (refresh it with `install`/`export --force`).
 
+### Install via `skills.sh` or Claude Code marketplace
+
+```bash
+# Automatic discovery from .agents/skills/ (verified via `npx skills add ... --list`)
+npx skills add NaaBTech/naab-skills
+
+# Claude Code plugin marketplace manifest (.claude-plugin/marketplace.json; runtime not yet tested)
+claude plugin marketplace add NaaBTech/naab-skills
+```
+
 ### Export for a specific platform
 
 Requires Python 3.9+ and no external packages.

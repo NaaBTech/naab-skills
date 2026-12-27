@@ -1,0 +1,38 @@
+{
+  "name": "naab-skills",
+  "owner": {
+    "name": "NaaB Tech",
+    "email": "info@naabtech.ir"
+  },
+  "metadata": {
+    "description": "Cross-agent library of nine domain Skills for AI agents from NaaB Tech (canonical .agents/skills/ source).",
+    "version": "0.2.0"
+  },
+  "plugins": [
+    {
+      "name": "naab-skills",
+      "description": "All nine NaaB Skills domain guides: AI agent engineering, data automation, documentation, infrastructure/DevOps, productivity/management, research/analysis, security, software engineering, and testing/quality.",
+      "version": "0.2.0",
+      "author": {
+        "name": "NaaB Tech",
+        "email": "info@naabtech.ir"
+      },
+      "homepage": "https://naabtech.ir",
+      "repository": "https://github.com/NaaBTech/naab-skills",
+      "license": "CC-BY-4.0",
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./.agents/skills/naab-ai-agent-engineering",
+        "./.agents/skills/naab-data-automation",
+        "./.agents/skills/naab-documentation",
+        "./.agents/skills/naab-infrastructure-devops",
+        "./.agents/skills/naab-productivity-management",
+        "./.agents/skills/naab-research-analysis",
+        "./.agents/skills/naab-security",
+        "./.agents/skills/naab-software-engineering",
+        "./.agents/skills/naab-testing-quality"
+      ]
+    }
+  ]
+}

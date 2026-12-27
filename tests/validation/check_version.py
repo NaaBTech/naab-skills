@@ -64,6 +64,22 @@ def main() -> int:
                 f"{baseline_path.relative_to(REPO_ROOT).as_posix()}: repo_version={data.get('repo_version')!r} != {version!r}"
             )
 
+    # Check Claude Code plugin marketplace manifest version if present.
+    marketplace_path = REPO_ROOT / ".claude-plugin" / "marketplace.json"
+    if marketplace_path.is_file():
+        mp = json.loads(marketplace_path.read_text(encoding="utf-8"))
+        mp_meta_ver = (mp.get("metadata") or {}).get("version")
+        if mp_meta_ver != version:
+            problems.append(
+                f".claude-plugin/marketplace.json: metadata.version={mp_meta_ver!r} != {version!r}"
+            )
+        for plugin in mp.get("plugins") or []:
+            if plugin.get("version") != version:
+                problems.append(
+                    f".claude-plugin/marketplace.json: plugin {plugin.get('name')!r} "
+                    f"version={plugin.get('version')!r} != {version!r}"
+                )
+
     # CATALOG per-skill status lines and workflow/docs baseline paths.
     catalog = (REPO_ROOT / "CATALOG.md").read_text(encoding="utf-8")
     for m in re.finditer(r"Status:[^\n]*?v(\d+\.\d+\.\d+)", catalog):

@@ -25,6 +25,7 @@ SCAN_ROOTS = [
     REPO_ROOT / "docs",
     REPO_ROOT / "tests",
     REPO_ROOT / ".github",
+    REPO_ROOT / ".claude-plugin",
 ]
 SELF_PATH = Path(__file__).resolve()
 ROOT_DOCS = ["README.md", "CATALOG.md", "CONTRIBUTING.md", "CHANGELOG.md", "SECURITY.md", "LICENSE",
