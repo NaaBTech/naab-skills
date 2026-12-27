@@ -69,3 +69,7 @@ Generated artifacts (all deterministic ZIPs with fixed timestamp and permissions
 
 - `tests/validation/check_reuse.py` provides a zero-dependency SPDX/REUSE metadata verifier that runs in CI on every platform.
 - Official `reuse lint` (REUSE 6.3.0) is the authoritative check and runs in the `reuse` job of `validate.yml`. Install it locally with `pip install "reuse[charset-normalizer]==6.3.0"`.
+
+## Distribution Channels
+
+For publishing and indexing instructions covering `skills.sh`, Claude Code plugin marketplace (`.claude-plugin/marketplace.json`), `clawhub.ai`, `gh skill`, and third-party directories, see [DISTRIBUTION.md](DISTRIBUTION.md).

@@ -132,6 +132,11 @@ All notable changes to NaaB Skills are recorded here. This project follows [Sema
 
 - **Reference suggestion morphology:** `suggest_references` now also matches stemmed prompt/cue tokens (plurals and `-ing`/`-ed` forms such as pipelines/reporting, scripting, planning, threat modeling), so natural phrasings suggest the intended reference instead of none. Nine references that previously never triggered on their own title phrasing now do; three additional in-skill cues were added (`reliability`/`security testing`, `analysis`/`methods`, `reporting`/`decision`). Routing suites, the held-out set, and the 85-case offline evaluation still pass with the accepted baseline verdict `unchanged`.
 
+### Added (final distribution & alignment, 2026-12-27)
+
+- **Organization alignment (`NaaBTech/.github`):** updated `LICENSE`, `REUSE.toml`, `README.md`, `SECURITY.md`, and `tests/security/run_security_checks.py` with `NaaB Tech` (`https://naabtech.ir`) ownership, official channels, and GitHub-native `Validate` badge; trimmed duplicate `macos-latest` Python `3.13` CI matrix entry while keeping `macos-latest` `3.14`.
+- **Distribution manifest and guide:** added `.claude-plugin/marketplace.json` referencing canonical `./.agents/skills/naab-*` directories (covered by `REUSE.toml`, `check_reuse.py`, `check_version.py`, and `run_security_checks.py`) and `docs/DISTRIBUTION.md` documenting verified publishing paths for `skills.sh`, Claude Code marketplace, `clawhub.ai`, `gh skill`, and third-party directories.
+
 ### Pending / Not Tested
 
 - Only Freebuff Desktop (discovery, `SKILL.md` loading, reference path) and OpenCode (session-catalog discovery, workspace CLI checks) have partial runtime checks. Implicit activation, manual upload, and all other platforms remain Not Tested.
