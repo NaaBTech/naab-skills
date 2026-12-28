@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-FileCopyrightText: 2026 NaaB Skills contributors
+# SPDX-FileCopyrightText: 2026 NaaB Tech <https://naabtech.ir> and NaaB Skills contributors
 # SPDX-License-Identifier: Apache-2.0
 """Check local Markdown links in project docs and check no external links exist in canonical Skills."""
 
@@ -103,6 +103,12 @@ def main() -> int:
         text = path.read_text(encoding="utf-8")
         raw_targets = [t for _, t in LINK_RE.findall(text)]
         raw_targets += re.findall(r"^\[[^\]]+\]:\s*(\S+)", text, re.MULTILINE)
+        raw_targets += re.findall(
+            r"<a\s[^>]*href\s*=\s*[\"']([^\"']+)[\"']", text, re.IGNORECASE
+        )
+        raw_targets += re.findall(
+            r"<([A-Za-z0-9_./-]+\.(?:md|py|json|toml|yml|yaml|txt))>", text
+        )
         for raw_target in raw_targets:
             cleaned = _clean_target(raw_target)
             target, _, anchor = cleaned.partition("#")
@@ -118,7 +124,11 @@ def main() -> int:
             checked += 1
             resolved = (path.parent / target).resolve()
             if resolved.is_dir():
-                pass  # directory links are valid on GitHub
+                if anchor:
+                    problems.append(
+                        f"{path.relative_to(REPO_ROOT).as_posix()}: "
+                        f"anchor on directory link: {target}#{anchor}"
+                    )
             elif not resolved.is_file():
                 problems.append(f"{path.relative_to(REPO_ROOT).as_posix()}: broken local link: {target}")
             elif not has_exact_case_file(path.parent, target):
@@ -129,7 +139,26 @@ def main() -> int:
                 resolved.relative_to(REPO_ROOT)
             except ValueError:
                 problems.append(f"{path.relative_to(REPO_ROOT).as_posix()}: link escapes repository: {target}")
-
+        # Backticked repo-relative paths are documentation references too:
+        # `docs/NOPE.md` must not pass just because it is not a []() link.
+        # CHANGELOG.md is exempt (it records historical paths).
+        if path.name != "CHANGELOG.md":
+            for m in re.finditer(
+                r"`((?:\.agents|\.github|\.claude-plugin|docs|tests|tools)/[\w./-]+"
+                r"\.(?:md|py|json|toml|yml|yaml|txt))`", text
+            ):
+                rel = m.group(1)
+                # "no custom `.github/workflows/codeql.yml` is committed"
+                # names an intentionally absent file.
+                line_start = text.rfind("\n", 0, m.start()) + 1
+                if re.search(r"\bno (?:custom )?$", text[line_start:m.start()]):
+                    continue
+                checked += 1
+                if not has_exact_case_file(REPO_ROOT, rel):
+                    problems.append(
+                        f"{path.relative_to(REPO_ROOT).as_posix()}: "
+                        f"backticked path does not exist: {rel}"
+                    )
     # Canonical Skills must not contain external URLs or non-portable scheme links.
     for skill_file in sorted((REPO_ROOT / ".agents" / "skills").rglob("*.md")):
         text = skill_file.read_text(encoding="utf-8")

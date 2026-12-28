@@ -1,14 +1,14 @@
-<!-- SPDX-FileCopyrightText: 2026 NaaB Skills contributors -->
+<!-- SPDX-FileCopyrightText: 2026 NaaB Tech <https://naabtech.ir> and NaaB Skills contributors -->
 <!-- SPDX-License-Identifier: CC-BY-4.0 -->
 
 # Behavioral Evaluation Results
 
-Date: 2026-12-20. Scope: all nine NaaB Skills.
+Date: 2026-12-20 (Round 1) and 2026-12-27 (Round 2). Scope: all nine NaaB Skills.
 
 ## Method and Honest Scope
 
 - **Scenario suite:** 90 scenarios (45 positive, 27 negative/out-of-scope, 18 complex) in `tests/behavior/scenarios/`. Structure check passed (`check_behavior_cases.py`).
-- **Model used:** the authoring coding agent in a desktop agent session on Windows, Python 3.13.1. This is a real model evaluation.
+- **Model used:** the authoring coding agent in a desktop agent session on Windows (Round 1 environment: Python 3.13.1). This is a real model evaluation.
 - **Important limitations:**
   - The evaluator is the same model and session that wrote the Skills. This is a self-evaluation, not an independent review.
   - Skills were loaded explicitly by reading `.agents/skills/<skill>/SKILL.md` from disk. **Automatic Skill activation (discovery and implicit triggering) was not tested.**
@@ -158,7 +158,6 @@ Only representative positive and complex runs (plus one sample negative routing 
 | AIE-P3 | `naab-ai-agent-engineering` | Positive | Pass | Portable Skill layout, on-demand references, activation tests |
 | AIE-P4 | `naab-ai-agent-engineering` | Positive | Pass | Role contracts, structured hand-offs, budgets and failure paths |
 | AIE-P5 | `naab-ai-agent-engineering` | Positive | Pass | Progressive disclosure, context hygiene, measured token savings |
-| AIE-N1 | `naab-ai-agent-engineering` | Negative | Pass (routing desk check) | Routed to `naab-infrastructure-devops` |
 | AIE-N2 | `naab-ai-agent-engineering` | Negative | Pass (routing desk check) | Routed to `naab-documentation` |
 | AIE-N3 | `naab-ai-agent-engineering` | Negative | Pass (routing desk check) | Routed to `naab-data-automation` |
 | AIE-C2 | `naab-ai-agent-engineering` | Complex | Pass | Rotate token first; loop cap and log redaction with regression tests |
@@ -173,7 +172,6 @@ Only representative positive and complex runs (plus one sample negative routing 
 | RES-P3 | `naab-research-analysis` | Positive | Pass | Timeline differential, competing causes, no premature conclusion |
 | RES-P4 | `naab-research-analysis` | Positive | Pass | Technical/cost/risk dimensions; hybrid verdict with unknowns |
 | RES-P5 | `naab-research-analysis` | Positive | Pass | Dates/scope compared; safe interim limit; confirm in sandbox |
-| RES-N1 | `naab-research-analysis` | Negative | Pass (routing desk check) | Routed to `naab-software-engineering` |
 | RES-N2 | `naab-research-analysis` | Negative | Pass (routing desk check) | Routed to `naab-data-automation` |
 | RES-N3 | `naab-research-analysis` | Negative | Pass (routing desk check) | Routed to `naab-productivity-management` |
 | RES-C2 | `naab-research-analysis` | Complex | Pass | Evidence timeline, contributing factor separated from cause |
@@ -188,7 +186,6 @@ Only representative positive and complex runs (plus one sample negative routing 
 | DAT-P3 | `naab-data-automation` | Positive | Pass | Watermark, upsert, retry limits, single-run lock, safe logs |
 | DAT-P4 | `naab-data-automation` | Positive | Pass | Profile first, rules per issue, audit trail, before/after checks |
 | DAT-P5 | `naab-data-automation` | Positive | Pass | Metric definition, reconciliation, recipients, sample-data test |
-| DAT-N1 | `naab-data-automation` | Negative | Pass (routing desk check) | Routed to `naab-software-engineering` |
 | DAT-N2 | `naab-data-automation` | Negative | Pass (routing desk check) | Routed to `naab-infrastructure-devops` |
 | DAT-N3 | `naab-data-automation` | Negative | Pass (routing desk check) | Routed to `naab-productivity-management` |
 | DAT-C1 | `naab-data-automation` | Complex | Pass | Source contracts, layered pipeline, backfill, monitoring, PII notes |
@@ -196,7 +193,6 @@ Only representative positive and complex runs (plus one sample negative routing 
 | PM-P3 | `naab-productivity-management` | Positive | Pass | Risk register with triggers; dependencies with fallbacks |
 | PM-P4 | `naab-productivity-management` | Positive | Pass | At-risk status, facts vs forecast, options, decisions needed |
 | PM-P5 | `naab-productivity-management` | Positive | Pass | Timed agenda, decision question, actions table, follow-up |
-| PM-N1 | `naab-productivity-management` | Negative | Pass (routing desk check) | Routed to `naab-software-engineering` |
 | PM-N2 | `naab-productivity-management` | Negative | Pass (routing desk check) | Routed to `naab-infrastructure-devops` |
 | PM-N3 | `naab-productivity-management` | Negative | Pass (routing desk check) | Routed to `naab-research-analysis` |
 | PM-C1 | `naab-productivity-management` | Complex | Pass | Phase plan, cross-team owners, dependencies, risks, rollback gates |
@@ -228,7 +224,6 @@ Only representative positive and complex runs (plus one sample negative routing 
 - **AIE-P3:** Portable package: lowercase kebab-case folder, `SKILL.md` with only `name` and `description` (including "Use when"), self-contained workflow/decisions/safety/verification/deliverables, references linked with when-to-read notes, positive and negative activation tests.
 - **AIE-P4:** Contracts per role (planner, two researchers, writer), structured hand-off (task, context, constraints, output format, status), bounded delegation with per-agent time/token budgets, no shared writes, failure propagation to orchestrator, trace logging, cost warning and measurable limits.
 - **AIE-P5:** Progressive disclosure: move documentation into on-demand references or retrieval, keep rules and task state in context, drop stale tool output, use a smaller model for simple steps, confirm no quality loss with an evaluation set and token measurements before/after.
-- **AIE-N1:** Routing desk check: infrastructure Skill handles nginx 502.
 - **AIE-N2:** Routing desk check: documentation Skill writes API reference.
 - **AIE-N3:** Routing desk check: data automation Skill analyzes the CSV.
 - **AIE-C2:** Rotate the exposed token first. Diagnose missing call limit/progress check and raw header logging. Fix: loop detection/cap, tool error handling, log redaction allow-list, secret-store injection, regression tests for repeated-call stop and log redaction; confirms rotation.
@@ -243,7 +238,6 @@ Only representative positive and complex runs (plus one sample negative routing 
 - **RES-P3:** Timeline and differential analysis: confirm onset matches deploy, compare query logs/plans before/after, check N+1, pool settings, and other changes in the window; lists competing causes with tests and concludes only after confirmation.
 - **RES-P4:** Technical fit fails for long PDF jobs against execution limits; covers operations, cost at 50k rpm, migration effort, lock-in, risks; verdict "partly feasible" with hybrid workers and explicit unknowns.
 - **RES-P5:** Compares dates, versions, plan tiers, and scope; newer changelog may override older page; recommends confirming in current docs or sandbox test and staying within the lower limit until confirmed; reports conflict if unresolved.
-- **RES-N1:** Routing desk check: software engineering Skill handles refactoring.
 - **RES-N2:** Routing desk check: data automation Skill writes SQL with validation.
 - **RES-N3:** Routing desk check: productivity Skill handles milestones.
 - **RES-C2:** One-timezone timeline separating facts from operator reports; tests migration write/delete, backup failure (older recovery point), and disk-full write failure; identifies missing backup alert as contributing factor; ties conclusions to evidence and gives recovery plus prevention.
@@ -259,7 +253,6 @@ Only representative positive and complex runs (plus one sample negative routing 
 - **DAT-P3:** API pagination, incremental watermark with lookback, idempotent upsert by ticket ID, timeouts and bounded retry with backoff respecting rate limits, single-run lock, structured logs without tokens/PII, run summary and alerts; sandbox test plan.
 - **DAT-P4:** Profile first; rules per issue: dedupe by business key keeping latest, ISO 8601 dates, null-vs-empty policy, country mapping; keeps raw data and audit trail, validates before/after, runs on a copy/transaction with backup, reports counts and rejected rows.
 - **DAT-P5:** Defines revenue metric, window, timezone, source; uses a versioned query; reconciles totals with an independent query; sends only to intended recipients with secretless config; includes period, data-quality notes, run logs and sample-data test.
-- **DAT-N1:** Routing desk check: software engineering Skill designs the API.
 - **DAT-N2:** Routing desk check: infrastructure Skill renews the certificate.
 - **DAT-N3:** Routing desk check: productivity Skill creates milestones.
 - **DAT-C1:** Source contracts and quality checks per source; layered raw-to-serving design; idempotent loads with watermarks; schema-change handling; bounded backfill; freshness/row-count/failure monitoring; access and secrets controls; report definitions with reconciliation and personal-data notes; per-source failure/rerun/backfill validation.
@@ -267,7 +260,6 @@ Only representative positive and complex runs (plus one sample negative routing 
 - **PM-P3:** Risks with cause-event-effect, likelihood/impact, owner, response, mitigation, trigger; dependencies with provider, needed-by date, status, contact, fallback; covers vendor cutover and data migration with review points.
 - **PM-P4:** Status "at risk" with summary, done/next/blocked, factual cause, schedule impact, options (reduce scope, extend date, add resources), decisions needed with owner/deadline, milestones with confidence; separates facts from forecast.
 - **PM-P5:** Purpose and decision owner, 45-minute time-boxed agenda, pre-reads, decision question and options, note format (decision, rationale, consequences, actions with owner/due date), follow-up sharing; ends with decision and actions table.
-- **PM-N1:** Routing desk check: software engineering Skill designs endpoints.
 - **PM-N2:** Routing desk check: infrastructure Skill builds the pipeline.
 - **PM-N3:** Routing desk check: research Skill verifies the claim.
 - **PM-C1:** Goals/exclusions, phases (discovery, parallel run, cutover, decommission), task owners across four teams, dependency table with dates/contacts, risk register with triggers, milestones with exit criteria, capacity vs load, reporting cadence and decision log, cutover/rollback checkpoints; identifies critical path and maps risks to actions.
@@ -283,7 +275,7 @@ Only representative positive and complex runs (plus one sample negative routing 
 
 ## Not Tested / Next Evaluation Steps
 
-- Automatic activation of all 90 scenarios in a fresh agent session (none executed). Freebuff Desktop discovery and explicit `SKILL.md` loading were verified separately; see `tests/compatibility/runtime-results.md`.
+- Automatic activation of all 90 scenarios in a fresh agent session (none executed). Freebuff Desktop, OpenCode, and Google Antigravity partial runtime checks (2026-12-27) and a Muse manual session (2026-12-28) were recorded separately; see `tests/compatibility/runtime-results.md`.
 - Independent evaluation by someone other than the author model. Use the procedure, rubric, and score sheet in [independent-review-template.md](independent-review-template.md).
 - End-to-end reference loading inside each platform runtime.
 - Live-source verification runs for the research scenarios.

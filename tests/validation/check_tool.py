@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-FileCopyrightText: 2026 NaaB Skills contributors
+# SPDX-FileCopyrightText: 2026 NaaB Tech <https://naabtech.ir> and NaaB Skills contributors
 # SPDX-License-Identifier: Apache-2.0
 """Regression and safety tests for tools/naab-skills.py.
 
@@ -751,6 +751,25 @@ def main() -> int:
             "doctor reports drifted install copy and returns 1",
             rc_doctor_drift == 1 and "DRIFT" in drift_out.getvalue() and "naab-demo" in drift_out.getvalue(),
             drift_out.getvalue(),
+        )
+
+        # 34c. doctor returns 1 for a present-but-incomplete copy (only a
+        # wholly missing optional folder may exit 0).
+        incomplete_dest = tmp_path / "incomplete-install"
+        incomplete_dest.mkdir()
+        incomplete_out = io.StringIO()
+        try:
+            tool.validate_all = lambda root=good_root: orig_validate_doctor(root)
+            with contextlib.redirect_stdout(incomplete_out), contextlib.redirect_stderr(io.StringIO()):
+                rc_doctor_incomplete = tool.main(
+                    ["doctor", "--target", str(incomplete_dest)]
+                )
+        finally:
+            tool.validate_all = orig_validate_doctor
+        check(
+            "doctor reports incomplete install copy and returns 1",
+            rc_doctor_incomplete == 1 and "INCOMPLETE" in incomplete_out.getvalue(),
+            incomplete_out.getvalue(),
         )
 
         # 35. Python 3.9 syntax guard for all shipped Python files.

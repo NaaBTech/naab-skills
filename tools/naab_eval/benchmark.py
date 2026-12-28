@@ -1,4 +1,4 @@
-# SPDX-FileCopyrightText: 2026 NaaB Skills contributors
+# SPDX-FileCopyrightText: 2026 NaaB Tech <https://naabtech.ir> and NaaB Skills contributors
 # SPDX-License-Identifier: Apache-2.0
 """Baseline management, version-to-version comparison, and regression policy."""
 
@@ -9,6 +9,7 @@ import math
 from pathlib import Path
 from typing import Any
 
+from .loader import strict_json_loads
 from .metrics import compute_metrics
 from .models import RegressionPolicy
 
@@ -156,7 +157,9 @@ def validate_run(data: Any, source: str = "run") -> dict[str, Any]:
 
 
 def load_run(path: Path) -> dict[str, Any]:
-    return validate_run(json.loads(path.read_text(encoding="utf-8")), str(path))
+    from .loader import read_json_text
+
+    return validate_run(strict_json_loads(read_json_text(path), str(path)), str(path))
 
 
 def save_baseline(run_data: dict[str, Any], dest: Path, accept: bool = False) -> None:
@@ -327,6 +330,14 @@ def compare_runs(
                 overall_regs.append({"metric": "passed_cases", "baseline": baseline["summary"].get("passed_cases"),
                                      "candidate": claimed_passed, "delta": None, "threshold": 0,
                                      "reason": "candidate summary inconsistent with results"})
+        if recomputed is None:
+            # Results stripped of skill/expected/scores cannot be
+            # recomputed, so the claimed summary is unverifiable; never
+            # let it manufacture an improved/unchanged verdict.
+            warn(
+                f"{label} results lack skill/expected/scores structure; "
+                "claimed summary cannot be verified"
+            )
         if recomputed is not None:
             mismatches = _summary_mismatches(run["summary"], recomputed[0])
             # passed_cases already reported above; avoid double-reporting it.

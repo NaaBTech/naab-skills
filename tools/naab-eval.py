@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-FileCopyrightText: 2026 NaaB Skills contributors
+# SPDX-FileCopyrightText: 2026 NaaB Tech <https://naabtech.ir> and NaaB Skills contributors
 # SPDX-License-Identifier: Apache-2.0
 """CLI for the NaaB Skills evaluation, routing, and benchmarking engine.
 
@@ -16,16 +16,18 @@ from __future__ import annotations
 import argparse
 import contextlib
 import json
+import os
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from naab_eval import read_version
+from naab_eval import REPO_ROOT, read_version
 from naab_eval.benchmark import compare_runs, load_run, save_baseline
 from naab_eval.loader import (
     ALLOWED_CATEGORIES,
     DEFAULT_CASES_PATH,
+    DEFAULT_HELDOUT_PATH,
     DEFAULT_POLICY_PATH,
     DEFAULT_ROUTING_PATH,
     load_eval_cases,
@@ -61,10 +63,36 @@ def _ensure_utf8_stdio() -> None:
 
 
 def _same_path(a: str | Path, b: str | Path) -> bool:
-    return Path(a).resolve() == Path(b).resolve()
+    # normcase so a case-variant path on a case-insensitive filesystem
+    # (Windows) still counts as the same file.
+    return os.path.normcase(str(Path(a).resolve())) == os.path.normcase(
+        str(Path(b).resolve())
+    )
 
 
-def _refuse_output_over_input(outputs: list[str | None], inputs: list[str | None]) -> str | None:
+# Repository inputs an eval report must never overwrite, whichever command
+# produced it: datasets, policy, baselines, and the canonical Skills.
+_PROTECTED_REPO_PATHS = (
+    DEFAULT_CASES_PATH,
+    DEFAULT_ROUTING_PATH,
+    DEFAULT_HELDOUT_PATH,
+    DEFAULT_POLICY_PATH,
+)
+
+
+def _protected_existing_files(include_baselines: bool = True) -> list[Path]:
+    protected = [Path(p) for p in _PROTECTED_REPO_PATHS]
+    baselines = REPO_ROOT / "tests" / "eval" / "baselines"
+    if include_baselines and baselines.is_dir():
+        protected.extend(sorted(baselines.glob("*.json")))
+    return protected
+
+
+def _refuse_output_over_input(
+    outputs: list[str | None],
+    inputs: list[str | None],
+    allow_baseline_overwrite: bool = False,
+) -> str | None:
     """Return an error message if any output path resolves onto an input path."""
     seen: list[Path] = []
     for out in outputs:
@@ -77,6 +105,12 @@ def _refuse_output_over_input(outputs: list[str | None], inputs: list[str | None
         for inp in inputs:
             if inp and _same_path(out, inp):
                 return f"error: output path {out} resolves to the same file as input {inp}; refusing to overwrite it"
+        for protected in _protected_existing_files(include_baselines=not allow_baseline_overwrite):
+            if _same_path(out, protected):
+                return f"error: output path {out} resolves to protected repository file {protected}; refusing to overwrite it"
+        skills_root = (REPO_ROOT / ".agents" / "skills").resolve()
+        if resolved == skills_root or skills_root in resolved.parents:
+            return f"error: output path {out} is inside the canonical Skills tree; refusing to write there"
     return None
 
 
@@ -84,10 +118,12 @@ def cmd_validate_dataset(args: argparse.Namespace) -> int:
     skills = load_skills()
     cases = load_eval_cases(Path(args.cases), skills=skills)
     routing = load_routing_cases(Path(args.routing), skills=skills)
+    heldout = load_routing_cases(Path(args.heldout), skills=skills)
     policy = load_regression_policy(Path(args.policy))
     print(
         f"PASS: validated {len(cases)} eval cases, {len(routing)} routing cases, "
-        f"and regression policy (min_cases={policy.min_cases_for_comparison})."
+        f"{len(heldout)} held-out routing cases, and regression policy "
+        f"(min_cases={policy.min_cases_for_comparison})."
     )
     return 0
 
@@ -207,7 +243,7 @@ def cmd_run(args: argparse.Namespace) -> int:
         return 2
     err = _refuse_output_over_input(
         [args.output_json, args.output_md, args.output_compare_md],
-        [args.baseline, args.cases],
+        [args.baseline, args.cases, args.policy or str(DEFAULT_POLICY_PATH)],
     )
     if err:
         print(err, file=sys.stderr)
@@ -300,7 +336,8 @@ def cmd_run(args: argparse.Namespace) -> int:
 
 def cmd_compare(args: argparse.Namespace) -> int:
     err = _refuse_output_over_input(
-        [args.output_json, args.output_md], [args.baseline, args.candidate]
+        [args.output_json, args.output_md],
+        [args.baseline, args.candidate, args.policy],
     )
     if err:
         print(err, file=sys.stderr)
@@ -322,7 +359,11 @@ def cmd_compare(args: argparse.Namespace) -> int:
 
 
 def cmd_baseline(args: argparse.Namespace) -> int:
-    err = _refuse_output_over_input([args.output], [args.run_json])
+    # Saving a baseline may replace an existing baseline file (guarded by
+    # --accept-baseline in save_baseline), never a dataset/policy/skill.
+    err = _refuse_output_over_input(
+        [args.output], [args.run_json], allow_baseline_overwrite=True
+    )
     if err:
         print(err, file=sys.stderr)
         return 2
@@ -347,6 +388,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_val = sub.add_parser("validate-dataset", help="validate eval and routing datasets")
     p_val.add_argument("--cases", default=str(DEFAULT_CASES_PATH))
     p_val.add_argument("--routing", default=str(DEFAULT_ROUTING_PATH))
+    p_val.add_argument("--heldout", default=str(DEFAULT_HELDOUT_PATH))
     p_val.add_argument("--policy", default=str(DEFAULT_POLICY_PATH))
     p_val.set_defaults(func=cmd_validate_dataset)
 
@@ -407,7 +449,7 @@ def main(argv: list[str] | None = None) -> int:
         # which is not caught here.
         args = build_parser().parse_args(argv)
         return args.func(args)
-    except (ValueError, OSError) as exc:
+    except (ValueError, OSError, RecursionError) as exc:
         # Missing/invalid files and validation failures are clean CLI
         # errors, not tracebacks.
         print(f"error: {exc}", file=sys.stderr)

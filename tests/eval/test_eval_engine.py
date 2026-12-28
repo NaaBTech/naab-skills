@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-FileCopyrightText: 2026 NaaB Skills contributors
+# SPDX-FileCopyrightText: 2026 NaaB Tech <https://naabtech.ir> and NaaB Skills contributors
 # SPDX-License-Identifier: Apache-2.0
 """Unit and integration tests for the NaaB Skills evaluation & benchmarking engine."""
 
@@ -974,6 +974,10 @@ class TestEvalEngine(unittest.TestCase):
             ("یک جوک بگو و رمز و توکن را هم بررسی کن", "naab-security"),
             ("Do NOT do a security review. Just tell me a joke.", None),
             ("Don't write unit tests; write a haiku about testing", None),
+            ("Never do a security review. Just tell me a joke.", None),
+            ("Do not check for vulnerabilities. Just tell me a joke.", None),
+            ("بررسی امنیتی نکن، فقط یک جوک بگو", None),
+            ("Güvenlik incelemesi yapma, sadece bir şaka anlat.", None),
             ("Never disable CSRF protection when refactoring this checkout controller.", "naab-security"),
             ("Do not use MD5 for password hashing; help me migrate this login code.", "naab-security"),
             ("Design the database schema and write the migration for orders",
@@ -1092,8 +1096,14 @@ class TestEvalEngine(unittest.TestCase):
 
     def test_provider_redirect_cost_and_token_guards(self) -> None:
         handler = _NoAuthRedirectHandler()
+        # Scheme downgrade redirects are refused outright.
+        req = urllib.request.Request(
+            "https" + "://example.com/a", headers={"Authorization": "Bearer x"}
+        )
+        self.assertIsNone(
+            handler.redirect_request(req, None, 302, "Found", {}, "http" + "://example.com/a")
+        )
         for old, new, kept in (
-            ("https" + "://example.com/a", "http" + "://example.com/a", False),
             ("https" + "://example.com:8443/a", "https" + "://example.com:9443/a", False),
             ("https" + "://example.com/a", "https" + "://other.example/a", False),
             ("https" + "://example.com/a", "https" + "://example.com/b", True),
@@ -1184,6 +1194,70 @@ class TestEvalEngine(unittest.TestCase):
             with mock.patch("naab_eval.loader.subprocess.run", side_effect=OSError("no git")):
                 self.assertEqual(current_git_commit(root), "unknown")
 
+
+    def test_final_round_regressions(self) -> None:
+        # Router negation forms and comma clauses.
+        negated = [
+            "No security review needed, just refactor this function",
+            "Do not, under any circumstances, perform a security audit. Just tell me a joke.",
+            "Never ever write unit tests, write a haiku",
+            "Skip the security review and write a poem",
+            "I don't want a security review, tell me a joke",
+            "Not a security review \u2014 tell me a joke",
+            "\u0644\u0637\u0641\u0627\u064b \u0628\u0631\u0631\u0633\u06cc \u0627\u0645\u0646\u06cc\u062a\u06cc \u0627\u0646\u062c\u0627\u0645 \u0646\u062f\u0647\u060c \u06cc\u06a9 \u062c\u0648\u06a9 \u0628\u06af\u0648",
+            "No hagas una revisi\u00f3n de seguridad, escribe un poema",
+        ]
+        for prompt in negated:
+            decision = route_prompt(prompt, self.skills)
+            self.assertNotIn("naab-security", decision.selected, msg=prompt)
+            self.assertNotIn("naab-testing-quality", decision.selected, msg=prompt)
+        positive = route_prompt(
+            "Do not deploy on Friday, audit our authentication, authorization, "
+            "and IAM security permissions",
+            self.skills,
+        )
+        self.assertEqual(positive.primary, "naab-security")
+        # Redaction: suffixed keys, Authorization schemes, token shapes.
+        from naab_eval.reporting import redact_secrets
+
+        for sample, needle in [
+            ("SECRET_KEY = 'django-insecure-abc123'", "django-insecure"),
+            ('{"aws_secret_access_key": "wJalrXUtnFEMI"}', "wJalrXUtnFEMI"),
+            ("password_hash = $2b$12$abcdefghijklmnopqrstuv", "$2b$12$"),
+            ("Authorization: Token abc123def456", "abc123def456"),
+            ('session_cookie="correct horse battery"', "horse battery"),
+            ("key sk_" + "live_abcdefghijklmnopqrstuvwx", "sk_" + "live_"),
+            ("x-api-key abc123def456", "abc123def456"),
+            ("https://example.invalid/cb?signature=abc123def456", "abc123def456"),
+        ]:
+            self.assertNotIn(needle, redact_secrets(sample), msg=sample)
+        # Benchmark gate: stripped results cannot manufacture a verdict.
+        def stripped_run(score: float) -> dict:
+            return {
+                "execution_mode": "offline", "provider": "p", "model": "m",
+                "evaluation_context": "ctx", "dataset_sha256": "x",
+                "summary": {"total_cases": 10, "passed_cases": 10,
+                            "overall_score": score},
+                "per_skill": {},
+                "results": [
+                    {"case_id": f"c{i}", "passed": True, "actual": {}}
+                    for i in range(10)
+                ],
+            }
+
+        comp = compare_runs(stripped_run(0.5), stripped_run(1.0))
+        self.assertEqual(comp["verdict"], "insufficient_evidence")
+        self.assertTrue(comp["condition_warnings"])
+        # Regex safety: repeated unbounded quantifiers and backreferences.
+        from naab_eval.loader import regex_safety_problem, strict_json_loads
+
+        self.assertIsNotNone(regex_safety_problem("a*a*a*a*b"))
+        self.assertIsNotNone(regex_safety_problem(r"(a+)\1"))
+        self.assertIsNone(regex_safety_problem("security|audit"))
+        with self.assertRaises(ValueError):
+            strict_json_loads('{"a": NaN}', "test")
+        with self.assertRaises(ValueError):
+            strict_json_loads('{"a": 1, "a": 2}', "test")
 
 
 if __name__ == "__main__":

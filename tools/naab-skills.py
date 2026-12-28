@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-FileCopyrightText: 2026 NaaB Skills contributors
+# SPDX-FileCopyrightText: 2026 NaaB Tech <https://naabtech.ir> and NaaB Skills contributors
 # SPDX-License-Identifier: Apache-2.0
 """NaaB Skills local utility.
 
@@ -105,8 +105,18 @@ MAX_SKILL_MD_BYTES = 65536
 RESERVED_NAME_WORDS = {"claude", "anthropic"}
 WINDOWS_RESERVED = {"con", "prn", "aux", "nul"} | {f"com{i}" for i in range(1, 10)} | {f"lpt{i}" for i in range(1, 10)}
 HIDDEN_CHARS_RE = re.compile(
-    "[\u00ad\u034f\u061c\u180e\u200b-\u200f\u2028\u2029\u202a-\u202e\u2060-\u2064"
-    "\u2066-\u2069\ufeff\U000e0000-\U000e007f]"
+    "[\u00ad\u034f\u061c\u180b-\u180e\u200b-\u200f\u2028\u2029\u202a-\u202e"
+    "\u2060-\u2064\u2066-\u206f\u3164\ufe0f\ufeff\U000e0000-\U000e007f]"
+)
+# Bare non-portable schemes and entity-obfuscated schemes in skill prose:
+# mailto:/data:/javascript:/vbscript:/tel:, https:host (no //), and
+# &#104;ttps:// style HTML-entity obfuscation.
+BARE_SCHEME_RE = re.compile(
+    r"mailto:[^\s@]+@|data:[A-Za-z]+/[A-Za-z0-9.+-]+[;,]"
+    r"|(?:javascript|vbscript):[A-Za-z(]|tel:\+?[0-9]"
+    r"|\bhttps?:(?!//)[A-Za-z0-9]"
+    r"|&#x?[0-9a-fA-F]+;\s*(?:https?|mailto|data|javascript)",
+    re.IGNORECASE,
 )
 # C0/C1 control characters are checked via ordinal bounds in
 # _has_control_char() (avoids overly broad regex ranges flagged by CodeQL).
@@ -128,6 +138,7 @@ def has_external_url(text: str) -> bool:
         EXTERNAL_URL_RE.search(text)
         or PROTOCOL_RELATIVE_RE.search(text)
         or WWW_URL_RE.search(text)
+        or BARE_SCHEME_RE.search(text)
     )
 
 
@@ -438,7 +449,8 @@ _BLOCK_SCALAR_RE = re.compile(
     r"([>|])(?:([+-])([1-9])?|([1-9])([+-])?)?(?: +#.*)?"
 )
 # Plain scalars a YAML parser would resolve to a non-string (null, boolean,
-# integer, or float). Quoting the value keeps it a string on every platform.
+# integer, float, timestamp, or sexagesimal). Quoting the value keeps it a
+# string on every platform.
 _YAML_NONSTRING_RE = re.compile(
     r"(?:~|null|Null|NULL"
     r"|true|True|TRUE|false|False|FALSE"
@@ -447,7 +459,14 @@ _YAML_NONSTRING_RE = re.compile(
     r"|[-+]?0[0-7_]+"
     r"|[-+]?(?:0|[1-9][0-9_]*)(?:\.[0-9_]*)?(?:[eE][-+]?[0-9]+)?"
     r"|[-+]?\.[0-9]+(?:[eE][-+]?[0-9]+)?"
-    r"|[-+]?\.(?:inf|Inf|INF)|\.(?:nan|NaN|NAN))\Z"
+    r"|[-+]?\.(?:inf|Inf|INF)|\.(?:nan|NaN|NAN)"
+    # YAML 1.1 timestamps (PyYAML resolves these to date/datetime).
+    r"|[0-9]{4}-[0-9]{1,2}-[0-9]{1,2}"
+    r"(?:[Tt]|[ \t]+)[0-9]{1,2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]*)?"
+    r"(?:[ \t]*(?:Z|[-+][0-9]{1,2}(?::[0-9]{1,2})?))?"
+    r"|[0-9]{4}-[0-9]{1,2}-[0-9]{1,2}"
+    # Sexagesimal integers/floats (PyYAML resolves 1:30 to 90).
+    r"|[-+]?[0-9][0-9_]*(?::[0-5]?[0-9])+(?:\.[0-9_]*)?)\Z"
 )
 
 
@@ -649,7 +668,7 @@ def _has_activation_phrase(desc: str) -> bool:
         # Only the current sentence/clause can negate the phrase.
         clause = re.split(r"[.;:!?]", prefix)[-1]
         words = re.findall(r"[a-z']+", clause.lower())
-        if not any(word in _NEGATION_WORDS for word in words[-3:]):
+        if not any(word in _NEGATION_WORDS for word in words):
             return True
     return False
 
@@ -660,6 +679,7 @@ def _link_candidates(scan_text: str, *, include_bare_ref_paths: bool) -> set[str
     in SKILL.md, where they are written relative to the skill root)."""
     candidates = set(LINK_RE.findall(scan_text))
     candidates |= set(re.findall(r'(?:href|src)\s*=\s*["\']([^"\']+)["\']', scan_text))
+    candidates |= set(re.findall(r"(?:href|src)\s*=\s*([^\s>\"\']+)", scan_text))
     candidates |= set(re.findall(r"^\[[^\]]+\]:\s*(\S+)", scan_text, flags=re.MULTILINE))
     if include_bare_ref_paths:
         candidates |= set(REF_PATH_RE.findall(scan_text))
@@ -680,7 +700,10 @@ def _check_link_targets(
     """
     referenced: set[str] = set()
     errors: list[str] = []
-    remote_schemes = ("http:", "https:", "mailto:", "ftp:", "file:")
+    remote_schemes = (
+        "http:", "https:", "mailto:", "ftp:", "file:", "data:",
+        "javascript:", "vbscript:", "tel:",
+    )
     for raw_target in sorted(candidates):
         target = raw_target.strip()
         if target.startswith("<") and ">" in target:
@@ -1181,7 +1204,14 @@ def export_copy(
                 raise OSError(f"unsafe destination path escapes target root: {dest}")
             stage = staged_dir / src.name
             stage.mkdir(parents=True, exist_ok=True)
-            for src_file in iter_skill_files(src):
+            # Re-check layout at copy time (not only at validation time)
+            # so a stray .env/scripts file can never be swept into an
+            # export, even via direct API use or a validation/copy race.
+            try:
+                layout_files = _validate_zip_layout(src)
+            except ValidationError as exc:
+                raise OSError(str(exc)) from exc
+            for src_file in layout_files:
                 rel = src_file.relative_to(src)
                 out = stage / rel
                 out.parent.mkdir(parents=True, exist_ok=True)
@@ -1437,6 +1467,21 @@ def cmd_list(_: argparse.Namespace) -> int:
     return 0
 
 
+def _user_path(raw: str | None) -> Path | None:
+    """Absolute path for a user-supplied --target/--output, or None if empty.
+
+    Relative paths are made absolute WITHOUT resolving symlinks, so the
+    symlink-ancestor refusal sees the path the user actually named
+    (resolving first would silently write through a symlinked ancestor).
+    """
+    if raw is None or not raw.strip():
+        return None
+    target = Path(raw).expanduser()
+    if not target.is_absolute():
+        target = Path.cwd() / target
+    return target
+
+
 def cmd_validate(_: argparse.Namespace) -> int:
     infos, errors = validate_all()
     if errors:
@@ -1463,7 +1508,7 @@ def cmd_export(args: argparse.Namespace) -> int:
 
     spec = PLATFORMS[platform]
     if spec["mode"] == "native":
-        if args.target or args.force:
+        if args.target is not None or args.force:
             print(
                 f"error: --target/--force do not apply to native platform '{platform}' "
                 f"(it reads {spec['target']} directly); nothing was written.",
@@ -1476,9 +1521,13 @@ def cmd_export(args: argparse.Namespace) -> int:
         )
         return 0
 
-    target = Path(args.target).expanduser() if args.target else REPO_ROOT / spec["target"]
-    if not target.is_absolute():
-        target = (Path.cwd() / target).resolve()
+    if args.target is not None:
+        target = _user_path(args.target)
+        if target is None:
+            print("error: --target must not be empty", file=sys.stderr)
+            return 2
+    else:
+        target = REPO_ROOT / spec["target"]
 
     if spec["mode"] == "package":
         return export_package(infos, target, args.force)
@@ -1492,10 +1541,11 @@ def cmd_install(args: argparse.Namespace) -> int:
         for err in errors:
             print(f"  - {err}")
         return 1
-    if args.target:
-        target = Path(args.target).expanduser()
-        if not target.is_absolute():
-            target = (Path.cwd() / target).resolve()
+    if args.target is not None:
+        target = _user_path(args.target)
+        if target is None:
+            print("error: --target must not be empty", file=sys.stderr)
+            return 2
     else:
         target = Path.home() / ".agents" / "skills"
     return export_copy(infos, target, args.force)
@@ -1515,10 +1565,11 @@ def cmd_doctor(args: argparse.Namespace) -> int:
     canonical_dirs = {i["name"]: i["dir"] for i in infos}
     drift_found = False
     targets: list[tuple[str, Path]] = []
-    if args.target:
-        target = Path(args.target).expanduser()
-        if not target.is_absolute():
-            target = (Path.cwd() / target).resolve()
+    if args.target is not None:
+        target = _user_path(args.target)
+        if target is None:
+            print("error: --target must not be empty", file=sys.stderr)
+            return 2
         targets.append(("install target", target))
     else:
         targets.append(("user install", Path.home() / ".agents" / "skills"))
@@ -1526,8 +1577,8 @@ def cmd_doctor(args: argparse.Namespace) -> int:
             if spec["mode"] == "copy":
                 targets.append((f"{platform} export", REPO_ROOT / spec["target"]))
     for label, path in targets:
-        if is_link_or_junction(path):
-            print(f"DRIFT      {label}: {path} is a symbolic link or junction (replace with a real directory)")
+        if has_link_ancestor(path):
+            print(f"DRIFT      {label}: {path} is or is under a symbolic link or junction (replace with a real directory)")
             drift_found = True
             continue
         if path.exists() and not path.is_dir():
@@ -1543,6 +1594,7 @@ def cmd_doctor(args: argparse.Namespace) -> int:
             }
         except OSError as exc:
             print(f"ERROR      {label}: {path}: {exc}")
+            drift_found = True
             continue
         missing = sorted(expected - present)
         extra = sorted(present - expected)
@@ -1559,7 +1611,9 @@ def cmd_doctor(args: argparse.Namespace) -> int:
                 identical = False
             if not identical:
                 drifted.append(name)
-        if drifted:
+        if drifted or missing:
+            # A present-but-incomplete copy is not healthy: only a wholly
+            # missing optional folder (MISSING above) exits 0.
             drift_found = True
         if missing:
             line = f"INCOMPLETE {label}: {path} missing: {', '.join(missing)}"
@@ -1589,9 +1643,13 @@ def cmd_package(args: argparse.Namespace) -> int:
     if args.skill not in by_name:
         print(f"error: unknown skill '{args.skill}'. Known skills: {', '.join(sorted(by_name))}")
         return 2
-    out_dir = Path(args.output).expanduser() if args.output else DIST_DIR
-    if not out_dir.is_absolute():
-        out_dir = (Path.cwd() / out_dir).resolve()
+    if args.output is not None:
+        out_dir = _user_path(args.output)
+        if out_dir is None:
+            print("error: --output must not be empty", file=sys.stderr)
+            return 2
+    else:
+        out_dir = DIST_DIR
     try:
         zip_path = build_zip(by_name[args.skill]["dir"], out_dir, force=args.force)
     except (ValidationError, OSError) as exc:

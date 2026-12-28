@@ -1,9 +1,9 @@
-<!-- SPDX-FileCopyrightText: 2026 NaaB Skills contributors -->
+<!-- SPDX-FileCopyrightText: 2026 NaaB Tech <https://naabtech.ir> and NaaB Skills contributors -->
 <!-- SPDX-License-Identifier: CC-BY-4.0 -->
 
 # Platform Compatibility
 
-Research date: 2026-12-20 (Phase 2 re-verification). Compatibility claims come from official vendor documentation or official source code. On 2026-12-27, Freebuff Desktop was partially verified in a real session (project discovery, `SKILL.md` loading, and reference path resolution), OpenCode was partially verified from a desktop workspace session (session-catalog discovery and the workspace CLI check suite), and Google Antigravity was partially verified in a desktop session (native discovery of all 9 Skills from `.agents/skills/` within context budget, plus explicit `SKILL.md` and reference reads); implicit activation and upload were not tested on any of them, and no other platform was tested. See `tests/compatibility/runtime-results.md` and the fill-in [runtime checklist](../tests/compatibility/runtime-checklist.md). Per-platform setup steps are in [QUICKSTART.md](QUICKSTART.md) (Persian: [QUICKSTART.fa.md](QUICKSTART.fa.md)). Do not read any entry as fully "Tested".
+Research date: 2026-12-20 (Phase 2 re-verification). Compatibility claims come from official vendor documentation or official source code. On 2026-12-27, Freebuff Desktop was partially verified in a real session (project discovery, `SKILL.md` loading, and reference path resolution), OpenCode was partially verified from a desktop workspace session (session-catalog discovery and the workspace CLI check suite), and Google Antigravity was partially verified in a desktop session (native discovery of all 9 Skills from `.agents/skills/` within context budget, plus explicit `SKILL.md` and reference reads); implicit activation and upload were not tested on any of them. On 2026-12-28, a Muse manual session (manual catalog discovery, explicit loading, description-based selection for three unnamed prompts plus a negative prompt, on-demand reference reading, installed copy; Muse does not natively discover repository Skills) passed its checks; Muse is not a documented `.agents/skills/` reader and is not in the matrix below. No other platform was tested. See `tests/compatibility/runtime-results.md` and the fill-in [runtime checklist](../tests/compatibility/runtime-checklist.md). Per-platform setup steps are in [QUICKSTART.md](QUICKSTART.md) (Persian: [QUICKSTART.fa.md](QUICKSTART.fa.md)). Do not read any entry as fully "Tested".
 
 ## Canonical Source
 
@@ -20,7 +20,7 @@ All Skills live in `.agents/skills/<skill-name>/`. This is the only source edite
 | Tested | Runtime tested in a named platform version with recorded evidence. |
 | Unknown | Compatibility has not been established. |
 
-In the table below, the Status column records installation mode. All entries are documentation- or source-verified; only Freebuff Desktop, OpenCode, and Google Antigravity have partial runtime evidence, recorded in the Runtime column. The Runtime column says what was actually executed.
+In the table below, the Status column records installation mode. All entries are documentation- or source-verified; only Freebuff Desktop, OpenCode, and Google Antigravity have partial runtime evidence in the matrix, recorded in the Runtime column (Muse manual-session evidence from 2026-12-28 is summarized here and in the README/QA/quick starts, with the full record in `runtime-results.md`; Muse is not a matrix platform). The Runtime column says what was actually executed.
 
 ## Compatibility Matrix
 
@@ -48,7 +48,7 @@ In the table below, the Status column records installation mode. All entries are
 | Platform key | Mode | Output |
 |---|---|---|
 | `claude-code` | copy | `.claude/skills/` |
-| `claude-ai` | package | `dist/claude-ai/<skill>-0.2.0.zip`, one Skill per ZIP |
+| `claude-ai` | package | `dist/claude-ai/<skill>-0.2.1.zip`, one Skill per ZIP |
 | ChatGPT Desktop (no CLI export key) | manual | Use `python tools/naab-skills.py package --skill <name>` to build a ZIP, then upload in the ChatGPT Skills UI |
 | `codex` | native | No copy needed; `.agents/skills/` is read directly |
 | `antigravity` | native | No copy needed; `.agents/skills/` is read directly |
@@ -78,7 +78,7 @@ In the table below, the Status column records installation mode. All entries are
 - **Roo Code:** native discovery of `.agents/skills/` and `.roo/skills/`.
 - **Continue:** run `python tools/naab-skills.py export --platform continue`.
 - **Freebuff:** Desktop discovers `.agents/skills/` in the project. For single-file use, upload `.agents/skills/<skill>/SKILL.md` in Settings -> Skills.
-- **All projects (native platforms):** run `python tools/naab-skills.py install` to copy the Skills to `~/.agents/skills/` (use `--target` for another directory).
+- **All projects (platforms reading `~/.agents/skills/`):** run `python tools/naab-skills.py install` to copy the Skills to `~/.agents/skills/` (use `--target` for another directory). Antigravity's global path is `~/.gemini/config/skills/` (copy there instead), and Freebuff has no documented `~/.agents/skills/` global discovery.
 
 ## Phase 2 Verification Notes
 
@@ -86,7 +86,8 @@ In the table below, the Status column records installation mode. All entries are
 - Phase 2 runtime verification was not possible: no agent CLIs were installed on the validation machine. See `tests/compatibility/runtime-results.md`.
 - To run the missing checks when a product or CLI is available, use the steps and result template in `tests/compatibility/runtime-checklist.md`.
 - No compatibility status was upgraded without evidence. Cline and Continue were corrected from over-broad labels to `Adapter Required`.
-- 2026-12-27 follow-up: Freebuff Desktop listed all 9 project Skills in the session catalog, loaded the canonical `naab-security` `SKILL.md` by name, and resolved its base directory and reference files. Implicit activation and upload remain Not Tested. Installation-mode status (`Native`) is unchanged.
+- 2026-12-27 follow-up: Freebuff Desktop listed all 9 project Skills in the session catalog, loaded the canonical `naab-security` `SKILL.md` by name, and resolved its base directory and reference files. OpenCode listed all 9 Skills in its session catalog and ran the workspace CLI check suite. Google Antigravity discovered all 9 Skills natively from `.agents/skills/` within the active customization context budget and explicitly read `naab-security/SKILL.md` and one reference file. Implicit activation and upload remain Not Tested on all three. Installation-mode status (`Native`) is unchanged.
+- 2026-12-28 follow-up: a Muse manual session passed manual-catalog discovery of all 9 Skills, explicit `naab-security/SKILL.md` loading, description-based selection for three unnamed domain prompts (security, data automation, testing) with a negative prompt selecting no Skill, on-demand `application-security.md` reading, and a byte-identical installed copy. Muse does not natively discover repository `.agents/skills/`, so this is not native-discovery or product auto-activation evidence and Muse is not added to the matrix.
 
 ## Official Documentation and Sources Reviewed
 
@@ -109,9 +110,9 @@ In the table below, the Status column records installation mode. All entries are
 
 ## Known Limitations
 
-- Only Freebuff Desktop, OpenCode, and Google Antigravity have partial runtime evidence (Freebuff: discovery, `SKILL.md` loading, reference path; OpenCode: session-catalog discovery and workspace CLI checks; Antigravity: native discovery within context budget and explicit `SKILL.md`/reference reads). No platform has full runtime verification; automatic implicit activation and upload were not tested. Runtime results are recorded separately.
-- Description length across the 9 canonical Skills ranges from `278` to `405` characters (`3,073` combined): within the 1,024-character Agent Skills open spec limit, but above Claude Help Center's 200-character guidance and Claude Code's 1,536-character combined listing note. Not yet runtime tested on Claude platforms.
+- Freebuff Desktop, OpenCode, and Google Antigravity have partial runtime evidence (Freebuff: discovery, `SKILL.md` loading, reference path; OpenCode: session-catalog discovery and workspace CLI checks; Antigravity: native discovery within context budget and explicit `SKILL.md`/reference reads), plus Muse manual-session evidence on 2026-12-28 (manual catalog, description-based selection, negative prompt, reference reading, installed copy; no native discovery). No platform has full runtime verification; product-level automatic implicit activation and upload were not tested. Runtime results are recorded separately.
+- Description length across the 9 canonical Skills ranges from `278` to `405` characters each (`3,073` combined): each is within the 1,024-character Agent Skills open spec limit and Claude Code's 1,536-character per-Skill listing limit, but above Claude Help Center's 200-character guidance. Not yet runtime tested on Claude platforms.
 - ChatGPT skill availability depends on plan, workspace admin settings, and product surface; upload scanning may require review or block a skill.
 - Reference loading through manual single-file upload was not verified. Skills are written to remain usable from `SKILL.md` alone.
-- Compatibility facts are time-sensitive. Re-check official docs before each release; last verified 2026-12-20.
+- Compatibility facts are time-sensitive. Re-check official docs before each release; documentation last verified 2026-12-20, partial runtime evidence added 2026-12-27/28.
 - No third-party Skill content was copied. Reference repositories were reviewed for patterns only.

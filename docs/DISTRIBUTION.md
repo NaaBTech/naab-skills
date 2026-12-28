@@ -9,15 +9,17 @@ NaaB Skills keeps one canonical source in `.agents/skills/` (conforming to the [
 
 | Channel | Technical Compatibility | Registration Method | Current Status |
 | --- | --- | --- | --- |
-| `skills.sh` | Verified (`npx skills add --list` finds all 9 Skills) | Automatic via public GitHub repo and install telemetry (`npx skills add NaaBTech/naab-skills`) | Installed via CLI on 2026-12-27; directory listing updates automatically via telemetry |
+| `skills.sh` | Listed at https://www.skills.sh/naabtech/naab-skills (owner-confirmed 2026-12-28; listing page not independently fetched) | Automatic via public GitHub repo and install telemetry (`npx skills add NaaBTech/naab-skills`) | Installed via CLI on 2026-12-27 (`npx skills add --list` reported finding all 9 Skills); directory listing updates automatically via telemetry |
 | `agentskills.io` | Aligned (`name`, `description`, `references/`, `LICENSE`) | Open specification site, not a submission marketplace | Specification only |
 | Claude Code plugin marketplace | Manifest added (`.claude-plugin/marketplace.json`) | Users run `claude plugin marketplace add NaaBTech/naab-skills` | Manifest validated locally; Claude Code runtime not yet tested |
-| GitHub CLI (`gh skill`) | `gh skill publish .agents --dry-run` exits `0` (9 Skills valid) | Preview CLI; root discovery expects `skills/*/SKILL.md`, not `.agents/skills/*/SKILL.md` | Dry-run validated on `.agents` only; no duplicate `skills/` copy maintained |
+| GitHub CLI (`gh skill`) | `gh skill publish .agents --dry-run` reported exiting `0` (9 Skills valid) in a 2026-12-27 maintainer session; unverified (no transcript stored; owner could not confirm on 2026-12-28, believes it was run) | Preview CLI; root discovery expects `skills/*/SKILL.md`, not `.agents/skills/*/SKILL.md` | Re-run the dry-run before relying on it; no duplicate `skills/` copy maintained |
 | `clawhub.ai` (OpenClaw) | Compatible (`SKILL.md` + `references/`) | Manual CLI login and per-Skill publish (`clawhub login` + `clawhub skill publish`) | Requires user account login (`clawhub` CLI not installed in this environment) |
 | `skillsmp.com` | Compatible | Automatic aggregator indexing public GitHub repos with valid `SKILL.md` files | Automatic (no manual submission required) |
 | `agenticskills.io` | Compatible | Curated third-party directory | Optional manual submission |
 | `officialskills.sh` | Format compatible | Curated frontend highlighting official major-vendor teams (via open-source lists) | Optional PR to backing list; independent repos may not qualify |
 | Official Anthropic Directory | Format compatible | Web portal (`claude.ai/directory/manage`) | Requires maintainer account login |
+
+Evidence note: the repository https://github.com/NaaBTech/naab-skills is public (verified 2026-12-28, current release then v0.2.0) and private vulnerability reporting is enabled (owner-confirmed 2026-12-28, not independently verified). The `skills.sh` listing https://www.skills.sh/naabtech/naab-skills is owner-confirmed as of 2026-12-28; the listing page itself was not independently fetched. The `skills.sh` CLI install and the `gh skill` dry-run were reported from a maintainer session on 2026-12-27 with no transcript stored in this repository, and on 2026-12-28 the owner could not confirm the `gh skill` dry-run (believes it was run), so treat it as unverified and re-run it before relying on it for a release. The Claude Code marketplace manifest is validated locally by the check suite, but the Claude Code runtime itself has not been tested (owner could not confirm any runtime test on 2026-12-28), so it remains Not Tested.
 
 ## Notes on Frontmatter and Single Source of Truth
 

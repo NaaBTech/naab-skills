@@ -20,14 +20,15 @@ Software and executable tooling:
 
 | Path | Content |
 |---|---|
-| `tools/` | Validation, export, and packaging utility (`tools/naab-skills.py`) |
+| `tools/` | Validation/export/packaging utility (`tools/naab-skills.py`), evaluation engine (`tools/naab-eval.py`, `tools/naab_eval/`), and release builder (`tools/build_release.py`) |
 | `tests/**/*.py` | Executable test and check scripts |
 | `tests/activation/cases.json` | Executable test data read by the activation checker |
 | `tests/eval/**` | Evaluation datasets, routing cases, regression policy, baselines, and tests |
 | `VERSION` | Authoritative release version file read by tooling |
 | `REUSE.toml` | Machine-readable licensing configuration |
 | `.gitignore`, `.gitattributes`, `.editorconfig` | Git ignore, line-ending, and editor formatting configuration |
-| `.github/` | Continuous integration workflows and Dependabot configuration |
+| `.github/` | Continuous integration workflows, Dependabot configuration, and hash-pinned CI requirements (`.github/requirements-ci.txt`) |
+| `.claude-plugin/marketplace.json` | Claude Code plugin marketplace manifest read by tooling |
 
 ### Creative Commons Attribution 4.0 International (SPDX: `CC-BY-4.0`)
 
@@ -38,7 +39,7 @@ Skills and documentation:
 | `.agents/skills/` | All Skills, including every `SKILL.md` and all `references/` files |
 | `docs/` | Project documentation and policies |
 | `README.md`, `CATALOG.md`, `CONTRIBUTING.md`, `SECURITY.md`, `CHANGELOG.md` | Project documentation |
-| `tests/behavior/scenarios/*.md`, `tests/behavior/scenarios.md`, `tests/behavior/behavioral-results.md`, `tests/compatibility/runtime-results.md`, `tests/security/manual-audit.md` | Written behavioral scenarios, test records, and reports |
+| `tests/behavior/scenarios/*.md`, `tests/behavior/scenarios.md`, `tests/behavior/behavioral-results.md`, `tests/behavior/independent-review-template.md`, `tests/compatibility/runtime-results.md`, `tests/compatibility/runtime-checklist.md`, `tests/security/manual-audit.md` | Written behavioral scenarios, test records, and reports |
 | `LICENSE` | This license notice and scope mapping |
 
 ### Machine-Readable Metadata

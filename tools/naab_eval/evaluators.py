@@ -1,4 +1,4 @@
-# SPDX-FileCopyrightText: 2026 NaaB Skills contributors
+# SPDX-FileCopyrightText: 2026 NaaB Tech <https://naabtech.ir> and NaaB Skills contributors
 # SPDX-License-Identifier: Apache-2.0
 """Deterministic evaluators for activation, routing, references, and behavior.
 
@@ -164,13 +164,15 @@ def _extract_judge_json(raw: str) -> dict[str, Any]:
     """Extract a JSON object from a judge response, handling code fences or prose."""
     stripped = raw.strip()
     fence = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", stripped, re.DOTALL | re.IGNORECASE)
+    from .loader import strict_json_loads
+
     if fence:
-        return json.loads(fence.group(1))
+        return strict_json_loads(fence.group(1), "judge response")
     if stripped.startswith("{") and stripped.endswith("}"):
-        return json.loads(stripped)
+        return strict_json_loads(stripped, "judge response")
     obj = re.search(r"\{.*\}", stripped, re.DOTALL)
     if obj:
-        return json.loads(obj.group(0))
+        return strict_json_loads(obj.group(0), "judge response")
     raise ValueError("no JSON object found in judge response")
 
 
@@ -182,7 +184,7 @@ def _extract_judge_json(raw: str) -> dict[str, Any]:
 # whose non-overlap region contains its start, which also keeps ``$`` /
 # ``\b`` semantics honest for matches shorter than the overlap.
 _EVAL_CHUNK = 10000
-_EVAL_OVERLAP = 2500
+_EVAL_OVERLAP = 7500
 
 
 def _safe_search(pattern: str, text: str) -> bool:

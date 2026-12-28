@@ -1,4 +1,4 @@
-<!-- SPDX-FileCopyrightText: 2026 NaaB Skills contributors -->
+<!-- SPDX-FileCopyrightText: 2026 NaaB Tech <https://naabtech.ir> and NaaB Skills contributors -->
 <!-- SPDX-License-Identifier: CC-BY-4.0 -->
 
 # Security Policy for NaaB Skills

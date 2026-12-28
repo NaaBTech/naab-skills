@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-FileCopyrightText: 2026 NaaB Skills contributors
+# SPDX-FileCopyrightText: 2026 NaaB Tech <https://naabtech.ir> and NaaB Skills contributors
 # SPDX-License-Identifier: Apache-2.0
 """Zero-dependency SPDX/REUSE metadata checker.
 
@@ -37,7 +37,6 @@ LICENSE_TEXT_CHECKS = {
     "CC-BY-4.0": (5000, ("Attribution 4.0 International", "Creative Commons")),
 }
 ALLOWED_COPYRIGHTS = {
-    "2026 NaaB Skills contributors",
     "2026 NaaB Tech <https://naabtech.ir> and NaaB Skills contributors",
 }
 
@@ -59,34 +58,80 @@ def expected_license(rel: str) -> str:
     return "CC-BY-4.0"
 
 
-def _parse_reuse_annotations(text: str) -> list[tuple[str, str]]:
-    """Minimal parser for `REUSE.toml` `[[annotations]]` path + license pairs."""
-    pairs: list[tuple[str, str]] = []
-    cur_path: str | None = None
-    cur_lic: str | None = None
+# Only these annotation paths are part of the licensing design; a new
+# broad annotation (e.g. docs/**) must be a deliberate, reviewed change
+# here, not a silent way to drop per-file headers.
+ALLOWED_ANNOTATION_PATHS = {
+    ".agents/skills/**",
+    "tests/activation/cases.json",
+    "tests/eval/**",
+    "VERSION",
+    ".claude-plugin/marketplace.json",
+}
+
+
+def _parse_reuse_annotations(
+    text: str,
+) -> tuple[list[tuple[str, str, str | None]], list[str]]:
+    """Minimal strict parser for `REUSE.toml` `[[annotations]]` entries.
+
+    Returns ((path, license, copyright) triples, problems). Malformed or
+    incomplete annotations are problems, never silently dropped.
+    """
+    triples: list[tuple[str, str, str | None]] = []
+    problems: list[str] = []
+    cur: dict[str, str] | None = None
+
+    def flush() -> None:
+        if cur is None:
+            return
+        for key in ("path", "SPDX-License-Identifier", "SPDX-FileCopyrightText"):
+            if key not in cur:
+                problems.append(f"REUSE.toml annotation missing {key}: {cur!r}")
+        if cur.get("precedence") != "aggregate":
+            problems.append(
+                f"REUSE.toml annotation {cur.get('path')!r}: precedence must be "
+                f"'aggregate', got {cur.get('precedence')!r}"
+            )
+        if cur.get("path") not in ALLOWED_ANNOTATION_PATHS:
+            problems.append(
+                f"REUSE.toml annotation path {cur.get('path')!r} is not an "
+                "allowed annotation path"
+            )
+        if "path" in cur and "SPDX-License-Identifier" in cur:
+            triples.append(
+                (cur["path"], cur["SPDX-License-Identifier"],
+                 cur.get("SPDX-FileCopyrightText"))
+            )
+
     for line in text.splitlines():
         s = line.strip()
         if s == "[[annotations]]":
-            if cur_path and cur_lic:
-                pairs.append((cur_path, cur_lic))
-            cur_path = None
-            cur_lic = None
+            flush()
+            cur = {}
             continue
-        m_p = re.match(r'''^path\s*=\s*["']([^"']+)["']$''', s)
-        if m_p:
-            cur_path = m_p.group(1)
-        m_l = re.match(r'''^SPDX-License-Identifier\s*=\s*["']([^"']+)["']$''', s)
-        if m_l:
-            cur_lic = m_l.group(1)
-    if cur_path and cur_lic:
-        pairs.append((cur_path, cur_lic))
-    return pairs
+        if cur is None:
+            continue
+        m = re.match(r'''^([A-Za-z-]+)\s*=\s*["']([^"']*)["']$''', s)
+        if not m:
+            if s and not s.startswith("#"):
+                problems.append(f"REUSE.toml: unparseable annotation line {s!r}")
+            continue
+        if m.group(1) in cur:
+            problems.append(f"REUSE.toml annotation: duplicate key {m.group(1)!r}")
+        cur[m.group(1)] = m.group(2)
+    flush()
+    return triples, problems
 
 
 def _matches_reuse_glob(rel: str, pattern: str) -> bool:
     if pattern.endswith("/**"):
         prefix = pattern[:-3].rstrip("/") + "/"
         return rel.startswith(prefix)
+    # fnmatch's * crosses '/', which would let docs/* cover docs/sub/x.md;
+    # require the same number of path segments for non-** patterns.
+    if rel.count("/") != pattern.count("/"):
+        return False
     return fnmatch.fnmatch(rel, pattern)
 
 
@@ -95,7 +140,10 @@ def main() -> int:
     if not REUSE_TOML.is_file():
         print("FAIL: missing REUSE.toml")
         return 1
-    annotations = _parse_reuse_annotations(REUSE_TOML.read_text(encoding="utf-8"))
+    annotations, annotation_problems = _parse_reuse_annotations(
+        REUSE_TOML.read_text(encoding="utf-8")
+    )
+    problems.extend(annotation_problems)
     if not annotations:
         problems.append("REUSE.toml has no parseable [[annotations]] entries")
 
@@ -111,23 +159,53 @@ def main() -> int:
             continue
         checked += 1
         try:
-            head = "\n".join(path.read_text(encoding="utf-8").splitlines()[:10])
+            full_text = path.read_text(encoding="utf-8")
         except UnicodeDecodeError:
-            head = ""
-        # REUSE-IgnoreStart
-        m_copy = re.search(r"SPDX-FileCopyrightText:\s*(.+?)\s*(?:-->)?\s*$", head, re.MULTILINE)
-        m_lic = re.search(r"SPDX-License-Identifier:\s*([A-Za-z0-9.+-]+(?:\s+(?:AND|OR)\s+[A-Za-z0-9.+-]+)*)", head)
-        # REUSE-IgnoreEnd
+            full_text = ""
+        head = "\n".join(full_text.splitlines()[:10])
         expected = expected_license(rel)
+        # Every SPDX tag anywhere in the file must be canonical, not just
+        # the first header pair: an extra wrong holder/license line later
+        # in the body (or in an annotation-covered file) is drift.
+        # REUSE-IgnoreStart
+        for m in re.finditer(
+            r"SPDX-FileCopyrightText:\s*(.+?)\s*(?:-->)?\s*$",
+            full_text, re.MULTILINE,
+        ):
+            value = m.group(1).strip().strip('\"').rstrip(",")
+            # Checker/tooling source contains the tag inside regexes and
+            # string literals (REUSE-Ignore regions); those are not headers.
+            if "\\" in value or value.endswith('":') or "{" in value:
+                continue
+            if value not in ALLOWED_COPYRIGHTS:
+                problems.append(
+                    f"{rel}: unexpected copyright holder {value!r}"
+                )
+        for m in re.finditer(
+            r"SPDX-License-Identifier:\s*([^\s\"']+(?:\s+(?:AND|OR)\s+[^\s\"']+)*)",
+            full_text,
+        ):
+            value = m.group(1).strip()
+            if "\\" in value or "{" in value or value.startswith("["):
+                continue
+            if value != expected:
+                problems.append(
+                    f"{rel}: license {value!r} != expected {expected!r} (license split)"
+                )
+        m_copy = re.search(
+            r"^(?:#|<!--)\s*SPDX-FileCopyrightText:\s*(.+?)\s*(?:-->)?\s*$",
+            head, re.MULTILINE,
+        )
+        m_lic = re.search(
+            r"^(?:#|<!--)\s*SPDX-License-Identifier:\s*([A-Za-z0-9.+-]+)\s*(?:-->)?\s*$",
+            head, re.MULTILINE,
+        )
+        # REUSE-IgnoreEnd
         if m_copy and m_lic:
-            if m_copy.group(1).strip() not in ALLOWED_COPYRIGHTS:
-                problems.append(f"{rel}: unexpected copyright holder {m_copy.group(1).strip()!r}")
-            if m_lic.group(1).strip() != expected:
-                problems.append(f"{rel}: license {m_lic.group(1).strip()!r} != expected {expected!r} (license split)")
             used_licenses.add(expected)
             continue
         matched_lic = next(
-            (lic for pat, lic in annotations if _matches_reuse_glob(rel, pat)),
+            (lic for pat, lic, _copy in annotations if _matches_reuse_glob(rel, pat)),
             None,
         )
         if matched_lic:
@@ -136,6 +214,32 @@ def main() -> int:
             used_licenses.add(matched_lic)
             continue
         problems.append(f"{rel}: missing SPDX header and not covered by REUSE.toml")
+
+    # Every annotation must name an allowed copyright holder and match at
+    # least one real file; a stale path (e.g. a deleted manifest) or a
+    # doctored holder must not pass silently.
+    all_rels = [
+        path.relative_to(REPO_ROOT).as_posix()
+        for path in REPO_ROOT.rglob("*")
+        if path.is_file()
+        and not any(part in IGNORED_PARTS for part in path.parts)
+        and not path.relative_to(REPO_ROOT).as_posix().startswith("LICENSES/")
+        and not path.relative_to(REPO_ROOT).as_posix().startswith(IGNORED_PREFIXES)
+    ]
+    # Ignored export trees must actually be gitignored, or a force-added
+    # file there would be invisible to every checker.
+    gitignore = REPO_ROOT / ".gitignore"
+    gitignore_text = gitignore.read_text(encoding="utf-8") if gitignore.is_file() else ""
+    for prefix in IGNORED_PREFIXES:
+        if prefix.rstrip("/") not in gitignore_text:
+            problems.append(f".gitignore does not cover ignored prefix {prefix!r}")
+    for pat, _lic, copy_text in annotations:
+        if copy_text is None or copy_text.strip() not in ALLOWED_COPYRIGHTS:
+            problems.append(
+                f"REUSE.toml annotation {pat!r}: unexpected copyright holder {copy_text!r}"
+            )
+        if not any(_matches_reuse_glob(rel, pat) for rel in all_rels):
+            problems.append(f"REUSE.toml annotation {pat!r}: matches no file in the repository")
 
     for lic in sorted(used_licenses):
         if lic not in available_licenses:

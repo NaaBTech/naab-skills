@@ -1,4 +1,4 @@
-<!-- SPDX-FileCopyrightText: 2026 NaaB Skills contributors -->
+<!-- SPDX-FileCopyrightText: 2026 NaaB Tech <https://naabtech.ir> and NaaB Skills contributors -->
 <!-- SPDX-License-Identifier: CC-BY-4.0 -->
 
 # Skill Routing Policy
@@ -114,7 +114,7 @@ When two domains share many nouns, Stage 1 favors the **primary deliverable verb
 
 ## 8. Evaluating Routing
 
-Run the standard regression routing suite, the independent held-out multilingual/cross-domain benchmark, or inspect a single prompt:
+Run the standard regression routing suite, the held-out multilingual/cross-domain benchmark (see the independence caveat below), or inspect a single prompt:
 
 ```bash
 python tools/naab-eval.py route
@@ -124,4 +124,4 @@ python tools/naab-eval.py route --prompt "امکان سنجی دو معماری 
 ```
 
 - `tests/eval/routing_cases.json` tracks core regression routing checks in CI.
-- `tests/eval/routing_heldout.json` is kept independent from router tuning and covers English paraphrases, typos/abbreviations, Persian, mixed Persian+English, Turkish, ambiguous requests, keyword traps, no-Skill prompts, and cross-language probes. On 2026-12-27 it was expanded from 47 to 78 cases: nine Spanish, nine Arabic, and nine Chinese positives covering all nine Skills, plus German, French, Portuguese, and Italian no-Skill probes that check low confidence for uncovered languages. Arabic phrase matching allows one attached conjunction or preposition prefix (و ف ب ك ل). The suite now passes 78/78. Do not overwrite accepted offline baselines to mask held-out misses.
+- `tests/eval/routing_heldout.json` covers English paraphrases, typos/abbreviations, Persian, mixed Persian+English, Turkish, ambiguous requests, keyword traps, no-Skill prompts, and cross-language probes. On 2026-12-27 it was expanded from 47 to 78 cases: nine Spanish, nine Arabic, and nine Chinese positives covering all nine Skills, plus German, French, Portuguese, and Italian no-Skill probes that check low confidence for uncovered languages. Arabic phrase matching allows one attached conjunction or preposition prefix (و ف ب ك ل). The suite now passes 78/78. Note the 2026-12-27 Spanish/Arabic/Chinese cases were added the same day as the matching router phrase packs and reuse pack phrases, so for those languages 78/78 measures phrase-pack coverage, not independent generalization (see `docs/QUALITY-ASSURANCE.md`); **Freeze policy:** before any future router/language tuning, the held-out paraphrase cases for that change must be written and frozen first and must not be edited to make the tuning pass; cases written after tuning measure pack coverage, not independent generalization. Do not overwrite accepted offline baselines to mask held-out misses.

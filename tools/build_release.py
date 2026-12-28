@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-FileCopyrightText: 2026 NaaB Skills contributors
+# SPDX-FileCopyrightText: 2026 NaaB Tech <https://naabtech.ir> and NaaB Skills contributors
 # SPDX-License-Identifier: Apache-2.0
 """Build and verify release artifacts with SHA-256 checksums.
 
@@ -19,6 +19,7 @@ import hashlib
 import importlib.util
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -168,14 +169,39 @@ def _has_release_marker(out_dir: Path) -> bool:
     if _is_link_or_junction(manifest) or not manifest.is_file():
         return False
     try:
-        data = json.loads(manifest.read_text(encoding="utf-8"))
+        if manifest.stat().st_size > 1024 * 1024:
+            return False
+        text = manifest.read_text(encoding="utf-8")
+
+        def _no_duplicates(pairs: list) -> dict:
+            obj: dict = {}
+            for key, value in pairs:
+                if key in obj:
+                    raise ValueError(f"duplicate JSON key {key!r}")
+                obj[key] = value
+            return obj
+
+        data = json.loads(text, object_pairs_hook=_no_duplicates)
     except (OSError, ValueError):
         return False
-    return (
+    if not (
         isinstance(data, dict)
         and data.get("name") == "naab-skills"
         and isinstance(data.get("version"), str)
+        and re.fullmatch(r"\d+\.\d+\.\d+", data["version"])
+        and isinstance(data.get("artifact_count"), int)
         and isinstance(data.get("artifacts"), list)
+        and data["artifact_count"] == len(data["artifacts"])
+        and len(data["artifacts"]) > 0
+    ):
+        return False
+    return all(
+        isinstance(a, dict)
+        and isinstance(a.get("path"), str)
+        and isinstance(a.get("sha256"), str)
+        and re.fullmatch(r"[0-9a-f]{64}", a["sha256"])
+        and isinstance(a.get("bytes"), int)
+        for a in data["artifacts"]
     )
 
 
@@ -203,11 +229,17 @@ def _replaceable_problem(out_dir: Path) -> str | None:
     )
 
 
+STAGING_MARKER = ".naab-release-staging"
+
+
 def _clean_stale_staging(parent: Path) -> None:
     """Remove leftover .naab-release-* staging dirs from crashed builds.
 
-    Only real directories are removed (never symlinks or files); every
-    removal or failure is warned about with its path.
+    Only real directories this tool marked as its own staging (marker
+    file written at creation, or a completed release manifest from a
+    build that crashed before the swap) are removed. A foreign
+    directory that merely shares the name prefix is user data and is
+    left in place with a warning; symlinks/files are never removed.
     """
     if not parent.is_dir():
         return
@@ -222,6 +254,23 @@ def _clean_stale_staging(parent: Path) -> None:
             print(
                 f"warning: stale release staging entry left in place "
                 f"(not a plain directory): {entry}",
+                file=sys.stderr,
+            )
+            continue
+        marker = entry / STAGING_MARKER
+        marker_ok = False
+        if marker.is_file() and not _is_link_or_junction(marker):
+            try:
+                marker_ok = (
+                    marker.read_text(encoding="utf-8")
+                    == "naab-skills release staging directory; safe to delete.\n"
+                )
+            except OSError:
+                marker_ok = False
+        if not (marker_ok or _has_release_marker(entry)):
+            print(
+                f"warning: directory left in place (no naab-skills staging "
+                f"marker, not removed): {entry}",
                 file=sys.stderr,
             )
             continue
@@ -266,6 +315,10 @@ def build_release(out_dir: Path) -> tuple[dict, list[str]]:
     # leaves a manifest/checksums describing bad or partial artifacts.
     try:
         staging = Path(tempfile.mkdtemp(prefix=".naab-release-", dir=out_dir.parent))
+        (staging / STAGING_MARKER).write_text(
+            "naab-skills release staging directory; safe to delete.\n",
+            encoding="utf-8",
+        )
     except OSError as exc:
         return {}, [f"cannot create staging directory in '{out_dir.parent}': {exc}"]
     try:
@@ -277,6 +330,9 @@ def build_release(out_dir: Path) -> tuple[dict, list[str]]:
         problem = _replaceable_problem(out_dir)
         if problem:
             return {}, [problem]
+        # The staging marker must not ship in the release output. A crash
+        # after this point still leaves a manifest.json marker behind.
+        (staging / STAGING_MARKER).unlink(missing_ok=True)
         if out_dir.exists():
             backup = Path(tempfile.mkdtemp(prefix=".naab-release-old-", dir=out_dir.parent))
             backup.rmdir()
@@ -417,7 +473,18 @@ def main(argv: list[str] | None = None) -> int:
             with tempfile.TemporaryDirectory(prefix="naab-release-check-") as tmp:
                 manifest, problems = build_release(Path(tmp))
         else:
-            output = Path(args.output).expanduser().resolve() if args.output else REPO_ROOT / "dist" / "release"
+            if args.output is not None:
+                if not args.output.strip():
+                    print("error: --output must not be empty", file=sys.stderr)
+                    return 2
+                output = Path(args.output).expanduser()
+                if not output.is_absolute():
+                    # Absolute without resolving symlinks: build_release
+                    # refuses symlinked ancestors, and resolving first
+                    # would silently write through one.
+                    output = Path.cwd() / output
+            else:
+                output = REPO_ROOT / "dist" / "release"
             manifest, problems = build_release(output)
     except OSError as exc:
         print(f"FAIL: release build failed: {exc}")

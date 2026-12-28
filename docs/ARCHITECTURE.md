@@ -1,4 +1,4 @@
-<!-- SPDX-FileCopyrightText: 2026 NaaB Skills contributors -->
+<!-- SPDX-FileCopyrightText: 2026 NaaB Tech <https://naabtech.ir> and NaaB Skills contributors -->
 <!-- SPDX-License-Identifier: CC-BY-4.0 -->
 
 # NaaB Skills Architecture
@@ -20,6 +20,7 @@
 │       └── naab-<domain>/
 │           ├── SKILL.md              Required: frontmatter + instructions
 │           └── references/           Optional: focused Markdown references
+├── .claude-plugin/marketplace.json  Claude Code plugin marketplace manifest (references canonical Skills)
 ├── docs/                             Project standards and policies
 ├── .github/                          CI workflows and Dependabot config
 ├── tests/
@@ -30,7 +31,7 @@
 │   ├── security/                     Static security scan and manual audit
 │   └── compatibility/                Export integrity and compatibility checks
 ├── tools/
-│   ├── naab-skills.py                List, validate, safe export, package
+│   ├── naab-skills.py                List, validate, safe export, package, install, doctor
 │   ├── naab-eval.py                  Evaluation, routing, and benchmarking CLI
 │   ├── naab_eval/                    Modular evaluation engine (models, loader, router, providers, metrics, benchmark, reporting, runner)
 │   └── build_release.py              Deterministic release bundles and SHA-256 checksums
@@ -65,7 +66,7 @@ See [PLATFORM-COMPATIBILITY.md](PLATFORM-COMPATIBILITY.md) for evidence and offi
 
 - **`SKILL.md`** — YAML frontmatter with only `name` and `description`, followed by a Markdown body with a fixed set of sections. Must be self-contained.
 - **`references/`** — deeper material for specific subtopics. Each reference is linked from `SKILL.md` with a note that says when to read it.
-- No `scripts/` directory in canonical Skills in v0.2.0: the Skills are guidance-only and do not need executable code. If a future Skill needs a script, it must be reviewed and justified under the security policy.
+- No `scripts/` directory in canonical Skills in v0.2.1: the Skills are guidance-only and do not need executable code. If a future Skill needs a script, it must be reviewed and justified under the security policy.
 
 ## Frontmatter
 
@@ -90,6 +91,8 @@ Platform-specific metadata (for example Cursor `paths` or OpenAI `agents/openai.
 | `list` | Show Skill names, body size, reference count |
 | `validate` | Check frontmatter, names, descriptions, sections, links, size limits, duplicates |
 | `export --platform <p>` | Copy Skills to a platform directory or build ZIP packages for `claude-ai` |
+| `install [--target <dir>]` | Install Skills to the user-level `~/.agents/skills/` (or a chosen target) |
+| `doctor [--target <dir>]` | Report canonical health and drift/missing state of install/export copies |
 | `package --skill <name>` | Build one ZIP with the Skill folder as ZIP root |
 
 Safety behavior during export (full details in [EXPORT-AND-RELEASE.md](EXPORT-AND-RELEASE.md)):
@@ -121,4 +124,4 @@ Add a new platform:
 
 ## Explicit Non-Goals
 
-No marketplace, web app, desktop app, database, hosted service, package manager, or per-vendor Skill forks.
+No self-hosted marketplace, web app, desktop app, database, hosted service, package manager, or per-vendor Skill forks. Listing the canonical Skills in external directories/marketplaces (see [DISTRIBUTION.md](DISTRIBUTION.md)) is distribution metadata only, not a product surface.

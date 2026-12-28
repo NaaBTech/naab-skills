@@ -1,4 +1,4 @@
-# SPDX-FileCopyrightText: 2026 NaaB Skills contributors
+# SPDX-FileCopyrightText: 2026 NaaB Tech <https://naabtech.ir> and NaaB Skills contributors
 # SPDX-License-Identifier: Apache-2.0
 """Provider adapters for offline fixtures and optional live LLM evaluation.
 
@@ -9,6 +9,7 @@ library (`urllib.request`).
 
 from __future__ import annotations
 
+import ipaddress
 import json
 import math
 import os
@@ -138,6 +139,10 @@ class _NoAuthRedirectHandler(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):  # type: ignore[override]
         old = urlsplit(req.full_url)
         new = urlsplit(newurl)
+        if old.scheme.lower() == "https" and new.scheme.lower() != "https":
+            # Never follow a scheme downgrade, even without credentials:
+            # the response would travel in cleartext to a server-chosen host.
+            return None
         new_req = super().redirect_request(req, fp, code, msg, headers, newurl)
         if new_req is not None and (
             old.hostname != new.hostname
@@ -239,11 +244,35 @@ class OpenAICompatibleProvider(ModelProvider):
         if not self.api_base:
             raise ProviderUnavailableError("NAAB_EVAL_API_BASE is not set.")
         parsed = urlsplit(self.api_base)
-        if not parsed.netloc or parsed.username or parsed.password or parsed.query or parsed.fragment:
+        try:
+            _port = parsed.port  # raises ValueError for out-of-range ports
+        except ValueError:
+            raise ProviderUnavailableError(
+                "NAAB_EVAL_API_BASE has an invalid port."
+            ) from None
+        hostname = parsed.hostname or ""
+        if (
+            not parsed.netloc
+            or parsed.username
+            or parsed.password
+            or parsed.query
+            or parsed.fragment
+            or any(ch.isspace() or ord(ch) < 0x20 or ord(ch) == 0x7F for ch in self.api_base)
+            or not hostname
+            or "_" in hostname
+            or "%" in hostname
+            or _port == 0
+            or ".." in parsed.path.split("/")
+            or "." in parsed.path.split("/")
+        ):
             raise ProviderUnavailableError(
                 "NAAB_EVAL_API_BASE must be a clean base URL without embedded credentials, query, or fragment."
             )
-        is_local_http = parsed.scheme == "http" and parsed.hostname in ("localhost", "127.0.0.1", "::1")
+        try:
+            _is_loopback = ipaddress.ip_address(hostname).is_loopback
+        except ValueError:
+            _is_loopback = hostname == "localhost"
+        is_local_http = parsed.scheme == "http" and _is_loopback
         if parsed.scheme != "https" and not is_local_http:
             raise ProviderUnavailableError(
                 "NAAB_EVAL_API_BASE must use https:// (or http:// on localhost/127.0.0.1)."
@@ -470,15 +499,17 @@ class GeminiProvider(OpenAICompatibleProvider):
     """
 
     name = "gemini-rest"
-    _MODEL_RE = re.compile(r"^[A-Za-z0-9._-]+$")
+    _MODEL_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 
     def validate_config(self) -> None:
         super().validate_config()
-        if not self._MODEL_RE.match(self.model):
+        if not self._MODEL_RE.match(self.model) or ".." in self.model:
             raise ProviderUnavailableError(
                 "NAAB_EVAL_MODEL for Gemini must contain only letters, digits, '.', '_' or '-'."
             )
-        if self.judge_model and not self._MODEL_RE.match(self.judge_model):
+        if self.judge_model and (
+            not self._MODEL_RE.match(self.judge_model) or ".." in self.judge_model
+        ):
             raise ProviderUnavailableError(
                 "NAAB_EVAL_JUDGE_MODEL for Gemini must contain only letters, digits, '.', '_' or '-'."
             )
@@ -554,7 +585,7 @@ def live_provider_from_env(
     cls = LIVE_PROVIDER_CLASSES.get(name)
     if cls is None:
         raise ProviderUnavailableError(
-            f"Unknown NAAB_EVAL_PROVIDER {raw!r}; expected one of: "
+            "Unknown NAAB_EVAL_PROVIDER value; expected one of: "
             + ", ".join(sorted(LIVE_PROVIDER_CLASSES))
             + "."
         )

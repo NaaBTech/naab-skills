@@ -1,4 +1,4 @@
-<!-- SPDX-FileCopyrightText: 2026 NaaB Skills contributors -->
+<!-- SPDX-FileCopyrightText: 2026 NaaB Tech <https://naabtech.ir> and NaaB Skills contributors -->
 <!-- SPDX-License-Identifier: CC-BY-4.0 -->
 
 # Evaluation Engine
@@ -35,7 +35,7 @@ Runs deterministically with zero network access, zero API keys, and zero cost:
 
 - Structural validation of Skills, datasets, and references.
 - Routing and activation evaluation over `tests/eval/cases.json` (85 cases across 9 Skills: positive, negative, boundary, behavioral, reference, adversarial, plus 27 multilingual positives and 4 uncovered-language negatives added on 2026-12-27) and `tests/eval/routing_cases.json` (21 routing cases).
-- A separate 78-case held-out suite (`tests/eval/routing_heldout.json`) covers English, Persian, Turkish, mixed, Spanish, Arabic, Chinese, and uncovered Latin-script probes.
+- A separate 78-case held-out suite (`tests/eval/routing_heldout.json`) covers English, Persian, Turkish, mixed, Spanish, Arabic, Chinese, and uncovered Latin-script probes. The Spanish/Arabic/Chinese cases were added together with the matching router phrase packs, so they measure pack coverage rather than independent generalization for those languages. **Freeze policy:** held-out paraphrases must be written and frozen before any future router or language tuning begins, and must not be edited to make a tuning change pass; cases added after tuning measure coverage of that tuning, not generalization, and must be labelled as such.
 - Deterministic fixture evaluation of behavioral rubrics, safety rules, and reference selection.
 - Metric aggregation, baseline regression checks, and JSON/Markdown reporting.
 
@@ -116,4 +116,4 @@ Real vendor calls still need credentials and have not been executed in this repo
 - Live provider adapters (OpenAI-compatible, Anthropic, Gemini) were verified with mocked request/response shapes and config validation only; no real vendor call was executed in this repository.
 - Model-based judge scores in live mode are subject to grader variance and still require human spot checks.
 - Report files automatically redact common credential shapes (`Bearer`, `sk-`, `ghp_`, `AKIA`, `xox*-`), and generated run outputs should not be committed if they contain private prompts.
-- Runtime verification across external agent platforms is mostly **Not Tested**; Freebuff Desktop was partially verified on 2026-12-27 (discovery, explicit `SKILL.md` loading, reference path only), and OpenCode was partially verified the same day from a desktop workspace session (catalog discovery and workspace CLI checks only). See [PLATFORM-COMPATIBILITY.md](PLATFORM-COMPATIBILITY.md) and `tests/compatibility/runtime-results.md`.
+- Runtime verification across external agent platforms is mostly **Not Tested**; Freebuff Desktop was partially verified on 2026-12-27 (discovery, explicit `SKILL.md` loading, reference path only), OpenCode was partially verified the same day from a desktop workspace session (catalog discovery and workspace CLI checks only), and Google Antigravity was partially verified the same day (native discovery within context budget, explicit `SKILL.md`/reference reads only), and a Muse manual session was partially verified on 2026-12-28 (manual catalog, explicit load, description-based selection, negative prompt, reference reading, installed copy; no native repository discovery). See [PLATFORM-COMPATIBILITY.md](PLATFORM-COMPATIBILITY.md) and `tests/compatibility/runtime-results.md`.

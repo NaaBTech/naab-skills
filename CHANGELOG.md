@@ -1,4 +1,4 @@
-<!-- SPDX-FileCopyrightText: 2026 NaaB Skills contributors -->
+<!-- SPDX-FileCopyrightText: 2026 NaaB Tech <https://naabtech.ir> and NaaB Skills contributors -->
 <!-- SPDX-License-Identifier: CC-BY-4.0 -->
 
 # Changelog
@@ -7,19 +7,49 @@ All notable changes to NaaB Skills are recorded here. This project follows [Sema
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-28
+
 ### Fixed
 
 - **Report redaction short values:** credential assignments with short values (`token=x`, `client_secret: xyz`) and prose forms (`secret is swordfish`) are now redacted from evaluation reports instead of leaking through the previous 4-character floor.
 - **Concurrency bound:** `naab-eval.py run --concurrency` and `run_evaluation(concurrency=...)` now require an integer in [1, 64] instead of accepting unbounded values (which could exhaust threads/sockets in live mode).
 - **Dataset regex length cap:** evaluation-case regexes longer than 500 characters are rejected at load time.
 - **Security supported versions:** `SECURITY.md` now lists 0.2.x as supported and 0.1.x as superseded (it still said 0.1.x after the version bump).
+- **`doctor` incomplete copies:** `tools/naab-skills.py doctor` now exits 1 when an existing install/export folder is missing Skills (`INCOMPLETE`) or cannot be listed (`ERROR`); only a wholly missing optional folder (`MISSING`) still exits 0. Regression-tested in `tests/validation/check_tool.py`.
+- **Version checker coverage:** `tests/validation/check_version.py` now requires `.claude-plugin/marketplace.json` to exist with the current version (deleting it no longer passes silently), reports malformed baseline/marketplace JSON as a check failure instead of a traceback, and scans `CONTRIBUTING.md`, both quick starts, `docs/DISTRIBUTION.md`, `docs/EXPORT-AND-RELEASE.md`, and `docs/QUALITY-ASSURANCE.md` for stale version strings.
+- **Persian quick start orthography:** `docs/QUICKSTART.fa.md` now uses proper ZWNJ (U+200C) Persian spelling; the security scanner allows U+200C in documentation/test records while keeping canonical Skills and tooling strict against hidden characters.
+- **Documentation counts refreshed:** security scan (127 files), REUSE coverage (125 files), local doc links and backticked repo paths (218), and external URL inventory (37) are now recorded consistently in `docs/QUALITY-ASSURANCE.md` and `tests/security/manual-audit.md`; Google Antigravity and Muse partial runtime evidence are recorded in the summary docs and both quick starts.
+- **Release staging cleanup safety:** `tools/build_release.py` no longer deletes arbitrary `.naab-release-*` directories next to the output (or in the system temp directory during `--check-only`); only staging directories carrying this tool's own marker file, or a completed release manifest, are cleaned up. Foreign directories are left in place with a warning.
+- **Router negation restored:** explicitly negated requests (`Never do a security review`, `Do not check for vulnerabilities`, Persian `نکن`, Turkish `yapma`) no longer activate Skills; guardrail phrasing (`never disable CSRF protection`, `do not use MD5`) still keeps its security signal. Regression cases added to `tests/eval/test_eval_engine.py`.
+- **Relative target symlink refusal:** relative `--target`/`--output` paths for `export`, `install`, `doctor`, `package`, and `build_release.py` are no longer resolved before the symlink-ancestor check, so a relative path through a symlinked ancestor is refused like the absolute form. Empty `--target ""`/`--output ""` now errors instead of silently using the default location.
+- **Report redaction header keys:** JSON forms of the Anthropic/Gemini credential headers (`{"x-api-key": ...}`, `{"x-goog-api-key": ...}`) are now redacted from evaluation reports.
+- **Eval output cannot overwrite the regression policy:** `naab-eval.py run` and `compare` refuse output paths that would replace the `--policy` file, matching the existing baseline/candidate/cases protection.
+- **Strict JSON loading:** dataset, routing, policy, and baseline/run JSON files reject duplicate object keys (previously last-wins silently), files over 10 MiB, and excessive nesting with a clean error instead of a traceback.
+- **Provider config hardening:** invalid ports and hostnames in `NAAB_EVAL_API_BASE` are rejected at validation, Gemini model names such as `..` are rejected, an unknown `NAAB_EVAL_PROVIDER` value is no longer echoed into errors/reports, and HTTPS-to-HTTP redirect downgrades are refused instead of followed without credentials.
+- **YAML plain-scalar guard:** frontmatter values that YAML parsers resolve as timestamps (`2026-01-01`) or sexagesimal numbers (`1:30`) are now rejected unquoted, matching the existing boolean/number guard.
+- **Checker coverage:** `validate-dataset` also validates the held-out routing set; `check_links.py` verifies backticked repo-relative paths exist; `check_reuse.py` validates `REUSE.toml` annotation copyrights and that every annotation path matches a real file; `LICENSE` scope tables now list the marketplace manifest and the two new test documents.
+- **Held-out set wording:** `docs/SKILL-ROUTING.md` and `docs/EVALUATION.md` now state that the Spanish/Arabic/Chinese held-out cases were added alongside the router phrase packs and measure pack coverage, not independent generalization.
+- **Documentation consistency:** Antigravity partial runtime evidence added to the remaining summary docs; behavioral Round 2 duplicate rows removed (63 unique scenarios, matching the recorded counts); `docs/ARCHITECTURE.md` command table and layout include `install`, `doctor`, and the marketplace manifest; distribution evidence limits noted in `docs/DISTRIBUTION.md`.
+- **Final fresh-eyes round (2026-12-28):** router negation expanded (English `no ... needed`/`skip`/`avoid`/`without`/`don't want` forms, Persian `نده`/`نمیخواهم`/`بدون`, Turkish `yapmayınız`, Spanish/Arabic/Chinese negations, comma-clause handling so positive clauses after a negated one still route); report redaction covers suffixed credential keys (`SECRET_KEY`, `aws_secret_access_key`, `password_hash`), `Authorization: Token`/`Digest`, quoted `session_cookie`, more token shapes (`sk_live_`, `whsec_`, `gho_`/`ghs_`, `hf_`, `npm_`, Telegram, `ya29.`, `ASIA`), bare `x-api-key` values, and credential query parameters; eval outputs can no longer overwrite any dataset/policy/baseline/canonical Skill file (case-insensitive path comparison included); the regression gate treats stripped results (no skill/expected/scores) as insufficient evidence instead of trusting claimed summaries; dataset regex safety rejects repeated unbounded quantifiers and backreferences, and the chunked evaluator overlap covers longer spanning matches; strict JSON (duplicate keys, `NaN`/`Infinity`) now also applies to semantic/judge payloads, the release manifest, marketplace manifest, and activation cases, with size caps enforced before reading; provider base URLs reject percent-encoded hosts, port 0, dot segments, and control characters, and expanded IPv6 loopback is accepted for local HTTP; release staging/manifest markers are verified by exact content and shape before any deletion; Skill validation rejects bare `mailto:`/`data:`/`javascript:` schemes, entity-obfuscated schemes, unquoted `href`/`src`, and more hidden characters, and `export` re-checks the canonical layout at copy time; checkers hardened (`check_reuse.py` validates every SPDX tag in every file and strict annotation parsing, `check_version.py` validates marketplace identity/skills/repository and wider stale-version patterns, `check_links.py` covers HTML/autolink/backticked `.agents`/`.github` paths, security scanner anchors the SPDX-header exemption to header position and flags obfuscated URLs in instruction content). Regression tests added (41 eval-engine tests); documentation consistency fixes across README, PLATFORM-COMPATIBILITY, QUALITY-ASSURANCE, EVALUATION, SKILL-ROUTING, both quick starts, manual audit, runtime checklist/results, and behavioral results.
+
+### Changed
+
+- **CI supply chain:** the official REUSE tool in `.github/workflows/validate.yml` is now installed from `.github/requirements-ci.txt` with `pip install --require-hashes` (reuse 6.3.0 and all transitive dependencies version- and hash-pinned); Dependabot now also covers the `pip` ecosystem for that file in addition to `github-actions`, and the security scanner fails if a requirement loses its pin/hash or the workflow stops using `--require-hashes`.
+- **Security scanner allowlist path-scoped:** social/directory hosts (`instagram.com`, `linkedin.com`, `t.me`, `x.com`, `skills.sh`, and `github.com`) are now allowed only for the project's own account paths (plus the documented `continuedev/continue` repository), not for any path on those hosts.
+- **Held-out freeze policy:** `docs/EVALUATION.md` and `docs/SKILL-ROUTING.md` now record that held-out paraphrases must be frozen before any future router/language tuning, so held-out results stay an honest measurement instead of a tuning target.
+- **Distribution evidence levels:** the repository is public (verified 2026-12-28) and private vulnerability reporting plus the `skills.sh` listing (https://www.skills.sh/naabtech/naab-skills) are owner-confirmed as of 2026-12-28; the `gh skill` dry-run and CodeQL Default Setup remain unverified (owner believes both are in place but could not confirm), and the Claude Code marketplace runtime remains Not Tested. See `docs/DISTRIBUTION.md`.
+- **Copyright holder unified:** every SPDX copyright header and `REUSE.toml` annotation now uses the single holder form `2026 NaaB Tech <https://naabtech.ir> and NaaB Skills contributors`; `check_reuse.py` accepts only that form so the wording cannot drift again, and the security scanner exempts only that exact SPDX header line in tooling.
+
+### Added
+
+- **Muse runtime checks:** a Muse manual session (2026-12-28) passed manual-catalog discovery of all 9 Skills, explicit `naab-security` loading, description-based selection for three unnamed domain prompts with a negative prompt selecting no Skill, on-demand reference reading, and a byte-identical installed copy; recorded with its limits (no native repository discovery) in `tests/compatibility/runtime-results.md` and the summary docs.
 
 ## [0.2.0] - 2026-12-27
 
 ### Added
 
 - **Modular Evaluation Engine (`tools/naab_eval/`, `tools/naab-eval.py`):** provider-independent evaluation system with separate evaluators for activation, routing, reference utilization, and behavioral/safety rubrics; deterministic offline mode (CI-safe) and optional live OpenAI-compatible HTTP adapter configured via environment variables (no hardcoded credentials, separate judge model, request/cost caps). See `docs/EVALUATION.md`.
-- **Evaluation & Routing Datasets (`tests/eval/`):** 85 structured evaluation cases across all 9 Skills (`cases.json`: positive, negative, boundary, behavioral, reference, adversarial, including multilingual cases added in follow-up 2), 21 routing benchmark cases (`routing_cases.json`), configurable regression thresholds (`regression_policy.json`), accepted offline baseline (`baselines/offline-v0.1.0.json`), and unit/integration test suite (`test_eval_engine.py`).
+- **Evaluation & Routing Datasets (`tests/eval/`):** 85 structured evaluation cases across all 9 Skills (`cases.json`: positive, negative, boundary, behavioral, reference, adversarial, including multilingual cases added in follow-up 2), 21 routing benchmark cases (`routing_cases.json`), configurable regression thresholds (`regression_policy.json`), accepted offline baseline (`baselines/offline-v0.1.0.json`, later regenerated as `baselines/offline-v0.2.0.json` for this release; the v0.1.0 baseline is kept as the historical record of the 54-case dataset), and unit/integration test suite (`test_eval_engine.py`).
 - **Centralized Skill Routing Policy (`docs/SKILL-ROUTING.md`):** platform-independent primary/supporting Skill selection, overlap resolution, conflict priority (security preserved), ambiguity handling, and no-Skill rules.
 - **Benchmarking & Regression Detection (`tools/naab_eval/benchmark.py`, `docs/BENCHMARKING.md`):** explicit baseline protection, version-to-version comparison with condition warnings, and verdict classification (`critical_failure`, `regressed`, `insufficient_evidence`, `improved`, `unchanged`).
 - **Authoritative `VERSION` file & CI/CD checks:** root `VERSION` file loaded dynamically by tooling, `tests/validation/check_version.py`, zero-dependency `tests/validation/check_reuse.py`, deterministic release packager `tools/build_release.py` with `manifest.json` + `SHA256SUMS.txt`, manual `.github/workflows/live-eval.yml`, and build-only `.github/workflows/release.yml`. See `docs/EXPORT-AND-RELEASE.md`.
@@ -126,7 +156,7 @@ All notable changes to NaaB Skills are recorded here. This project follows [Sema
 ### Added (OpenCode verification and de-branding, 2026-12-27)
 
 - **OpenCode workspace verification:** the full check suite was run from an OpenCode desktop workspace session (Windows, Python 3.14.7 via the `py` launcher; the `opencode` CLI binary is not on PATH there) and passed end to end. Recorded as partial evidence (session-catalog discovery and workspace CLI checks; explicit Skill loading and implicit activation not exercised) in `tests/compatibility/runtime-results.md`, with matching summary lines in `README.md`, `docs/PLATFORM-COMPATIBILITY.md`, `docs/EVALUATION.md`, `docs/QUALITY-ASSURANCE.md`, both quick starts, and `tests/compatibility/runtime-checklist.md`.
-- **De-branding:** removed the local `.freebuff/` tool-state folder from the workspace and replaced author-agent brand mentions ("Freebuff coding agent (Buffy)" and similar) with neutral "authoring agent" wording in the behavioral/security/QA records, `README.md`, and the historical changelog lines. The `freebuff` platform registry entry, compatibility matrix row, and Freebuff Desktop runtime-evidence record are unchanged because they describe a supported platform and factual test evidence.
+- **De-branding:** removed the local `.freebuff/` tool-state folder from the workspace at that time (it is local, gitignored state that Freebuff may recreate on later runs; its presence is not tracked content) and replaced author-agent brand mentions ("Freebuff coding agent (Buffy)" and similar) with neutral "authoring agent" wording in the behavioral/security/QA records, `README.md`, and the historical changelog lines. The `freebuff` platform registry entry, compatibility matrix row, and Freebuff Desktop runtime-evidence record are unchanged because they describe a supported platform and factual test evidence.
 
 ### Fixed (final review round, 2026-12-27)
 
@@ -139,9 +169,9 @@ All notable changes to NaaB Skills are recorded here. This project follows [Sema
 
 ### Pending / Not Tested
 
-- Only Freebuff Desktop (discovery, `SKILL.md` loading, reference path) and OpenCode (session-catalog discovery, workspace CLI checks) have partial runtime checks. Implicit activation, manual upload, and all other platforms remain Not Tested.
+- Only Freebuff Desktop (discovery, `SKILL.md` loading, reference path), OpenCode (session-catalog discovery, workspace CLI checks), and Google Antigravity (native discovery within context budget, explicit `SKILL.md`/reference reads) have partial runtime checks. Implicit activation, manual upload, and all other platforms remain Not Tested.
 - All 90 behavioral scenarios have been evaluated by the same authoring agent (self-evaluation); independent evaluation, automatic activation, and live-source verification for research scenarios remain Not Tested.
-- License decision resolved in the licensing update under Unreleased (split Apache-2.0 / CC BY 4.0).
+- License decision resolved in the licensing update in this release (split Apache-2.0 / CC BY 4.0).
 
 ## [0.1.0] - 2026-12-20
 
@@ -176,6 +206,7 @@ Initial development release. Not yet platform-tested.
 - Activation and behavioral checks use structured test data and static checks; real model evaluation is still manual.
 - License was not selected at the time of 0.1.0; resolved in the licensing update in 0.2.0.
 
-[Unreleased]: https://github.com/NaaBTech/naab-skills/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/NaaBTech/naab-skills/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/NaaBTech/naab-skills/releases/tag/v0.2.1
 [0.2.0]: https://github.com/NaaBTech/naab-skills/releases/tag/v0.2.0
 [0.1.0]: https://github.com/NaaBTech/naab-skills/releases/tag/v0.1.0

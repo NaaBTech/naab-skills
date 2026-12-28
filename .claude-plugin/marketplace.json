@@ -6,13 +6,13 @@
   },
   "metadata": {
     "description": "Cross-agent library of nine domain Skills for AI agents from NaaB Tech (canonical .agents/skills/ source).",
-    "version": "0.2.0"
+    "version": "0.2.1"
   },
   "plugins": [
     {
       "name": "naab-skills",
       "description": "All nine NaaB Skills domain guides: AI agent engineering, data automation, documentation, infrastructure/DevOps, productivity/management, research/analysis, security, software engineering, and testing/quality.",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "author": {
         "name": "NaaB Tech",
         "email": "info@naabtech.ir"

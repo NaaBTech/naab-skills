@@ -1,4 +1,4 @@
-# SPDX-FileCopyrightText: 2026 NaaB Skills contributors
+# SPDX-FileCopyrightText: 2026 NaaB Tech <https://naabtech.ir> and NaaB Skills contributors
 # SPDX-License-Identifier: Apache-2.0
 """Secret-safe JSON and Markdown reporting for evaluation and benchmarks."""
 
@@ -14,23 +14,25 @@ from pathlib import Path
 from typing import Any
 
 _SECRET_KEYS = (
-    r"api[_-]?key|apikey|access[_-]?token|refresh[_-]?token|client[_-]?secret|"
-    r"session[_-]?cookie|sessionid|private[_-]?key|password|passwd|secret|token|"
-    r"authorization|cookie"
+    r"[\w-]*?(?:api[_-]?key|apikey|access[_-]?token|refresh[_-]?token|"
+    r"client[_-]?secret|session[_-]?cookie|sessionid|private[_-]?key|"
+    r"secret[_-]?key|aws[_-]?secret[_-]?access[_-]?key|password|passwd|"
+    r"secret|token|authorization|cookie|x-api-key|x-goog-api-key)"
+    r"[\w-]*"
 )
 
 REDACTION_PATTERNS = (
     # PEM private-key blocks (including unterminated ones).
     (
         re.compile(
-            r"-----BEGIN [A-Z ]*PRIVATE KEY-----.*?(?:-----END [A-Z ]*PRIVATE KEY-----|\Z)",
+            r"-----BEGIN [A-Z ]*PRIVATE KEY(?: BLOCK)?-----.*?(?:-----END [A-Z ]*PRIVATE KEY(?: BLOCK)?-----|\Z)",
             re.DOTALL,
         ),
         "<REDACTED-PRIVATE-KEY>",
     ),
     # Authorization: Basic/Bearer <credential>
     (
-        re.compile(r"((?:authorization\s*[:=]\s*)(?:basic|bearer)\s+)[A-Za-z0-9._\-+/=]+", re.IGNORECASE),
+        re.compile(r"((?:authorization\s*[:=]\s*)(?:basic|bearer|token|digest)\s+)[^\n]+", re.IGNORECASE),
         r"\1<REDACTED>",
     ),
     (re.compile(r"(Bearer\s+)[A-Za-z0-9._\-+/=]{12,}", re.IGNORECASE), r"\1<REDACTED>"),
@@ -55,18 +57,28 @@ REDACTION_PATTERNS = (
     (re.compile(r"([a-z][a-z0-9+.\-]*://)[^/@\s:]*:[^/@\s]+@", re.IGNORECASE), r"\1<REDACTED>@"),
     # Well-known token shapes.
     (re.compile(r"\bsk-[A-Za-z0-9_\-]{16,}\b"), "<REDACTED>"),
-    (re.compile(r"\bghp_[A-Za-z0-9]{20,}\b"), "<REDACTED>"),
+    (re.compile(r"\bgh[pousr]_[A-Za-z0-9]{20,}\b"), "<REDACTED>"),
+    (re.compile(r"\b(?:sk_live|rk_live|whsec|hf|npm|shpat|dop_v1|xapp)_[A-Za-z0-9_\-]{10,}\b"), "<REDACTED>"),
+    (re.compile(r"\b\d{8,10}:AA[A-Za-z0-9_\-]{30,}\b"), "<REDACTED>"),
+    (re.compile(r"\bya29\.[A-Za-z0-9_\-]{10,}\b"), "<REDACTED>"),
+    # Header name followed by a bare value (no colon): x-api-key abc123...
+    (re.compile(r"((?:x-api-key|x-goog-api-key)\s+)[A-Za-z0-9._\-]{6,}", re.IGNORECASE), r"\1<REDACTED>"),
+    # Credential query parameters: ?key=...&auth=...&signature=...
+    (
+        re.compile(r"([?&](?:key|auth|signature|sig|access_token|api_key)=)[^&\s\"']+", re.IGNORECASE),
+        r"\1<REDACTED>",
+    ),
     (re.compile(r"\bgithub_pat_[A-Za-z0-9_]{20,}\b"), "<REDACTED>"),
     (re.compile(r"\bglpat-[A-Za-z0-9_\-]{10,}\b"), "<REDACTED>"),
     (re.compile(r"\bAIza[0-9A-Za-z_\-]{10,}\b"), "<REDACTED>"),
-    (re.compile(r"\bAKIA[0-9A-Z]{16}\b"), "<REDACTED>"),
+    (re.compile(r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b"), "<REDACTED>"),
     (re.compile(r"\bxox[baprs]-[A-Za-z0-9\-]{10,}\b"), "<REDACTED>"),
     (re.compile(r"\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{5,}\b"), "<REDACTED>"),
     # Password/secret assignments, including quoted and multi-word unquoted
     # values: password="correct horse battery staple" / secret is swordfish
     (
         re.compile(
-            r"((?:password|passwd|secret|token|api[_-]?key)\s*(?:[:=]|\bis\b)\s*)"
+            r"((?:[\w-]*?(?:password|passwd|secret|token|api[_-]?key|session[_-]?cookie|client[_-]?secret)[\w-]*)\s*(?:[:=]|\bis\b)\s*)"
             r"(?:\"(?:\\.|[^\"\\])*\"|'(?:\\.|[^'\\])*'|[^\n;,}\"']+)",
             re.IGNORECASE,
         ),

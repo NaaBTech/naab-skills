@@ -1,4 +1,4 @@
-# SPDX-FileCopyrightText: 2026 NaaB Skills contributors
+# SPDX-FileCopyrightText: 2026 NaaB Tech <https://naabtech.ir> and NaaB Skills contributors
 # SPDX-License-Identifier: Apache-2.0
 """Hybrid two-stage Skill routing engine (deterministic core + optional semantic stage).
 
@@ -17,7 +17,6 @@ and does NOT claim that external agent platforms execute this algorithm.
 
 from __future__ import annotations
 
-import json
 import math
 import re
 import unicodedata
@@ -1224,14 +1223,39 @@ def _normalize_text(prompt: str) -> str:
     return text
 
 
+_NEGATION_VERBS = (
+    r"(?:do|perform|run|write|add|create|include|review|audit|give|make|"
+    r"build|check|test|fix|deploy|implement|refactor|generate|produce|"
+    r"prepare|plan|design|analyze|analyse|evaluate|assess|investigate|"
+    r"debug|document|explain|summarize|translate|migrate|upgrade|install|"
+    r"configure|send|publish|start)"
+)
+
 _NEGATION_RE = re.compile(
     r"(?:^|\s)(?:"
-    r"(?:do not|don't|dont)\s+(?:do|perform|run|write|add|create|include|review|audit|give|make|build)\b"
+    # Explicitly negated work requests. Guardrail phrasing ("never disable
+    # CSRF protection", "do not log passwords") is deliberately NOT matched:
+    # those verbs are absent below, so the clause keeps its security signal.
+    r"(?:do not|don't|dont|never)(?:\s+ever)?"
+    r"(?:\s*,?\s*(?:under any circumstances|in any case|at all)\s*,?)?\s+"
+    + _NEGATION_VERBS + r"\b"
     r"|no need (?:to|for)\b"
+    r"|no (?:\w+\s+){0,3}?(?:needed|required|necessary)\b"
+    r"|(?:is not|isn't|isnt) (?:needed|required|necessary)\b"
     r"|not asking (?:for|to)\b"
+    r"|(?:skip|avoid|refrain from)\s+(?:doing\s+|performing\s+|running\s+)?"
+    r"(?:the\s+|a\s+|an\s+|any\s+)?\w"
+    r"|without\s+(?:doing|performing|running|writing|reviewing|auditing|"
+    r"checking|testing)\b"
+    r"|(?:i\s+)?(?:don't|do not|dont)\s+(?:want|need)\b"
+    r"|not\s+(?:a|an|the)\s+(?:\w+\s+){0,2}?(?:review|audit|test|check|"
+    r"refactor|deployment|migration)\b"
     r")"
-    r"|(?:لازم نیست|نمی خواهم)"
-    r"|\b(?:istemiyorum|gerek yok)\b"
+    r"|(?:نکنید|نکن|ندهید|نده|لازم نیست|نمی خواهم|نمیخواهم|نمی خوام|نمیخوام|بدون)"
+    r"|\b(?:yapmayınız|yapmayın|yapma|istemiyorum|gerek yok|kaçın)\b"
+    r"|\bno\s+(?:hagas|realices|haga|realice)\b"
+    r"|(?:لا تقم|لا تفعل|لا تجر)"
+    r"|(?:不要|别)"
 )
 
 
@@ -1244,10 +1268,19 @@ def _strip_negated_clauses(low: str) -> str:
     punctuation and contrast conjunctions; only clauses carrying an
     explicit negation marker are removed.
     """
-    parts = re.split(r"([.;!?]|\bbut\b|\binstead\b)", low)
+    # Commas split clauses too: "Do not deploy on Friday, review our IAM
+    # security" keeps the positive second clause, and "No security review
+    # needed, just refactor" drops only the negated first clause.
+    low = re.sub(
+        r"\b(do not|don't|dont|never)\s*,\s*"
+        r"(?:under any circumstances|in any case|at all)\s*,\s*",
+        r"\1 ",
+        low,
+    )
+    parts = re.split(r"([.;!?,]|\bbut\b|\binstead\b)", low)
     kept: list[str] = []
     for part in parts:
-        if part in (".", ";", "!", "?", "but", "instead"):
+        if part in (".", ";", "!", "?", ",", "but", "instead"):
             kept.append(part)
         elif _NEGATION_RE.search(part):
             continue
@@ -1826,8 +1859,10 @@ def validate_semantic_decision(
         fence = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", stripped, re.DOTALL | re.IGNORECASE)
         candidate = fence.group(1) if fence else stripped
         try:
-            data = json.loads(candidate)
-        except json.JSONDecodeError:
+            from .loader import strict_json_loads
+
+            data = strict_json_loads(candidate, "semantic decision")
+        except ValueError:
             return None, "semantic-invalid-json"
     elif isinstance(raw, dict):
         data = raw

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-FileCopyrightText: 2026 NaaB Skills contributors
+# SPDX-FileCopyrightText: 2026 NaaB Tech <https://naabtech.ir> and NaaB Skills contributors
 # SPDX-License-Identifier: Apache-2.0
 """Static security checks for NaaB Skills content and tooling.
 
@@ -48,16 +48,24 @@ ALLOWED_DOC_HOSTS = {
     "geminicli.com",
     "github.com",
     "help.openai.com",
-    "instagram.com",
     "learn.chatgpt.com",
-    "linkedin.com",
     "naabtech.ir",
     "opencode.ai",
     "platform.claude.com",
     "semver.org",
     "support.claude.com",
-    "t.me",
-    "x.com",
+}
+# Social/directory hosts are allowed only for the project's own account
+# paths (path prefixes, compared case-insensitively), never host-wide: a
+# link to someone else's account on the same host must fail review.
+ALLOWED_DOC_PATHS = {
+    "github.com": ("/naabtech", "/continuedev/continue"),
+    "instagram.com": ("/naabtech.ir",),
+    "linkedin.com": ("/company/naabtech",),
+    "skills.sh": ("/naabtech",),
+    "www.skills.sh": ("/naabtech",),
+    "t.me": ("/naabtech",),
+    "x.com": ("/naabtech",),
 }
 
 PATTERNS = {
@@ -106,7 +114,7 @@ PATTERNS = {
         r"<\|?(?:system|assistant|developer)\|?>",
     ],
 }
-HIDDEN_CHARS = re.compile(r"[\u200b-\u200f\u2028\u2029\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff\U000e0000-\U000e007f]")
+HIDDEN_CHARS = re.compile(r"[\u180b-\u180d\u200b-\u200f\u2028\u2029\u202a-\u202e\u2060-\u2064\u2066-\u2069\u206a-\u206f\u3164\ufeff\U000e0000-\U000e007f]")
 URL_RE = re.compile(r"(?:https?|ftp|file)://[^\s)\]>'\"`]+", re.IGNORECASE)
 
 
@@ -166,12 +174,35 @@ def main() -> int:
                     line = text.count("\n", 0, m.start()) + 1
                     findings.append(f"{rel}:{line}: {label}: {m.group(0)[:60]!r}")
         for i, line in enumerate(text.splitlines(), 1):
-            if HIDDEN_CHARS.search(line):
+            # U+200C ZERO WIDTH NON-JOINER is required Persian/Arabic-script
+            # orthography (e.g. docs/QUICKSTART.fa.md), not a Trojan Source
+            # control. Allow it in documentation/test records only; canonical
+            # Skills and tooling stay strict (use the \u200c escape there).
+            checked = line if is_instruction_content else line.replace("\u200c", "")
+            if HIDDEN_CHARS.search(checked):
                 findings.append(f"{rel}:{i}: hidden Unicode character")
+            if is_instruction_content and not is_self:
+                # Obfuscated external references the scheme regex misses:
+                # protocol-relative, bare www., and split-scheme concat.
+                obfuscated = re.search(
+                    r"(?<![\w:/])//([A-Za-z0-9-]+\.[A-Za-z]{2,})", line
+                ) or re.search(r"\b(www\.[A-Za-z0-9-]+\.[A-Za-z]{2,})", line)
+                if (
+                    obfuscated
+                    and not obfuscated.group(1).endswith(
+                        (".example", ".invalid", ".test", "example.com")
+                    )
+                ) or re.search(r"[\"']https?://[\"']\s*\+", line):
+                    findings.append(f"{rel}:{i}: obfuscated external URL in instruction content")
             for url in URL_RE.findall(line):
                 if path.is_relative_to(SKILLS_ROOT):
                     findings.append(f"{rel}:{i}: external URL in skill content: {url}")
                 elif path.is_relative_to(REPO_ROOT / "tools"):
+                    # The unified SPDX copyright header carries the holder
+                    # URL; exempt only that exact line in header position
+                    # (line 1, or line 2 after a shebang), nothing else.
+                    if i <= 2 and line == "# SPDX-FileCopyrightText: 2026 NaaB Tech <https://naabtech.ir> and NaaB Skills contributors":
+                        continue
                     findings.append(f"{rel}:{i}: external URL in tooling: {url}")
                 else:
                     parsed = urlsplit(url)
@@ -179,7 +210,18 @@ def main() -> int:
                         findings.append(f"{rel}:{i}: external URL with userinfo is not allowed: {url}")
                         continue
                     host = (parsed.hostname or "").lower()
-                    if host not in ALLOWED_DOC_HOSTS:
+                    if host.endswith((".invalid", ".example", ".test")) or host == "example.com":
+                        continue  # reserved example hosts in tests/docs
+                    if host in ALLOWED_DOC_PATHS:
+                        url_path = (parsed.path or "/").lower()
+                        if not any(
+                            url_path == prefix or url_path.startswith(prefix + "/")
+                            for prefix in ALLOWED_DOC_PATHS[host]
+                        ):
+                            findings.append(
+                                f"{rel}:{i}: external link to unreviewed account path: {url}"
+                            )
+                    elif host not in ALLOWED_DOC_HOSTS:
                         findings.append(f"{rel}:{i}: external link to unreviewed host: {host or url}")
 
     # Canonical skills should contain Markdown only (no scripts, executables, symlinks, or junctions).
@@ -199,6 +241,39 @@ def main() -> int:
             if len(rel.parts) == 3 and rel.parts[1] == "references" and path.suffix == ".md":
                 continue
             findings.append(f".agents/skills/{rel.as_posix()}: unexpected file in canonical skill layout")
+
+    # CI supply chain: the REUSE tool must stay version- and hash-pinned,
+    # installed with --require-hashes, and covered by Dependabot (pip).
+    req_path = REPO_ROOT / ".github" / "requirements-ci.txt"
+    if not req_path.is_file():
+        findings.append(".github/requirements-ci.txt: missing hash-pinned CI requirements")
+    else:
+        req_text = req_path.read_text(encoding="utf-8")
+        for block in re.split(r"\n(?=[A-Za-z0-9])", req_text):
+            head = block.strip().splitlines()[0] if block.strip() else ""
+            if not head or head.startswith("#"):
+                continue
+            if not re.match(r"^[A-Za-z0-9_.-]+(\[[^\]]+\])?==[^\s\\]+", head):
+                findings.append(f".github/requirements-ci.txt: unpinned requirement: {head!r}")
+            if "--hash=sha256:" not in block:
+                findings.append(f".github/requirements-ci.txt: requirement without sha256 hash: {head!r}")
+        if "reuse[charset-normalizer]==" not in req_text:
+            findings.append(".github/requirements-ci.txt: reuse[charset-normalizer] pin missing")
+    validate_yml = REPO_ROOT / ".github" / "workflows" / "validate.yml"
+    if validate_yml.is_file():
+        wf = validate_yml.read_text(encoding="utf-8")
+        if "--require-hashes -r .github/requirements-ci.txt" not in wf:
+            findings.append(".github/workflows/validate.yml: REUSE install must use --require-hashes -r .github/requirements-ci.txt")
+        if re.search(r"pip install[^\n]*\breuse\b(?!.*--require-hashes)", wf):
+            findings.append(".github/workflows/validate.yml: unpinned pip install of reuse")
+    dependabot_yml = REPO_ROOT / ".github" / "dependabot.yml"
+    if not dependabot_yml.is_file():
+        findings.append(".github/dependabot.yml: missing")
+    else:
+        dep = dependabot_yml.read_text(encoding="utf-8")
+        for ecosystem in ("github-actions", "pip"):
+            if f"package-ecosystem: {ecosystem}" not in dep:
+                findings.append(f".github/dependabot.yml: {ecosystem} ecosystem not covered")
 
     if findings:
         print(f"FAIL: {len(findings)} security finding(s)")

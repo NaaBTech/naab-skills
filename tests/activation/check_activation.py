@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-FileCopyrightText: 2026 NaaB Skills contributors
+# SPDX-FileCopyrightText: 2026 NaaB Tech <https://naabtech.ir> and NaaB Skills contributors
 # SPDX-License-Identifier: Apache-2.0
 """Activation test data checker for NaaB Skills.
 
@@ -51,7 +51,17 @@ def load_descriptions() -> dict[str, str]:
 
 
 def main() -> int:
-    cases = json.loads(CASES_PATH.read_text(encoding="utf-8"))
+    def _no_duplicates(pairs: list) -> dict:
+        obj: dict = {}
+        for key, value in pairs:
+            if key in obj:
+                raise ValueError(f"duplicate JSON key {key!r}")
+            obj[key] = value
+        return obj
+
+    cases = json.loads(
+        CASES_PATH.read_text(encoding="utf-8"), object_pairs_hook=_no_duplicates
+    )
     descriptions = load_descriptions()
     problems: list[str] = []
     stats = {"positive": 0, "negative": 0}

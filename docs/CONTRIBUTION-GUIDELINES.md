@@ -1,4 +1,4 @@
-<!-- SPDX-FileCopyrightText: 2026 NaaB Skills contributors -->
+<!-- SPDX-FileCopyrightText: 2026 NaaB Tech <https://naabtech.ir> and NaaB Skills contributors -->
 <!-- SPDX-License-Identifier: CC-BY-4.0 -->
 
 # Contribution Guidelines
@@ -50,7 +50,7 @@ Reviewers check:
 - [ ] `python tests/eval/test_eval_engine.py` passes.
 - [ ] `python tools/naab-eval.py validate-dataset` passes.
 - [ ] `python tools/naab-eval.py route` passes.
-- [ ] `python tools/naab-eval.py run --mode offline --baseline tests/eval/baselines/offline-v0.2.0.json --fail-on-regression` passes.
+- [ ] `python tools/naab-eval.py run --mode offline --baseline tests/eval/baselines/offline-v0.2.1.json --fail-on-regression` passes.
 - [ ] `python tools/build_release.py --check-only` passes.
 - [ ] SPDX headers and `REUSE.toml` are current; `reuse lint` passes (run by the CI `reuse` job).
 - [ ] `CATALOG.md` and `CHANGELOG.md` are updated.

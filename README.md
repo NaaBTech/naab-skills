@@ -1,4 +1,4 @@
-<!-- SPDX-FileCopyrightText: 2026 NaaB Skills contributors -->
+<!-- SPDX-FileCopyrightText: 2026 NaaB Tech <https://naabtech.ir> and NaaB Skills contributors -->
 <!-- SPDX-License-Identifier: CC-BY-4.0 -->
 
 # NaaB Skills
@@ -9,7 +9,7 @@
 
 NaaB Skills is an open, reusable library of comprehensive domain Skills for AI agents and assistants. Each Skill packages practical workflows, decision procedures, security rules, and verification steps in the Agent Skills open standard (`SKILL.md`). One canonical source in `.agents/skills/` works across many agent platforms.
 
-Current release: **v0.2.0**.
+Current release: **v0.2.1**.
 
 ## Vision and Purpose
 
@@ -66,7 +66,7 @@ The canonical source is `.agents/skills/`. The exact discovery path for each pla
 | Continue | Export to `.continue/skills/` (official source loader) | Adapter Required |
 | Freebuff | Desktop reads `.agents/skills/`; single `SKILL.md` upload is also supported | Native |
 
-All compatibility entries are **Documentation Verified**. On 2026-12-27, three native platforms received **partial** runtime verification (not full end-to-end activation tests): Freebuff Desktop (project discovery of all 9 Skills, explicit `SKILL.md` loading, and reference path resolution), OpenCode desktop workspace session (session-catalog discovery of all 9 Skills and the workspace CLI check suite), and Google Antigravity desktop session (native discovery of all 9 Skills from `.agents/skills/` within the active customization context budget, plus explicit `read_file` loading of `naab-security/SKILL.md` and `references/application-security.md`). Implicit activation without naming a Skill, manual upload, and all other platforms were not tested. See [tests/compatibility/runtime-results.md](tests/compatibility/runtime-results.md) and [docs/PLATFORM-COMPATIBILITY.md](docs/PLATFORM-COMPATIBILITY.md).
+All compatibility entries are at least **Documentation Verified**; the partial runtime checks below go beyond documentation for the named platforms only. On 2026-12-27, three native platforms received **partial** runtime verification (not full end-to-end activation tests): Freebuff Desktop (project discovery of all 9 Skills, explicit `SKILL.md` loading, and reference path resolution), OpenCode desktop workspace session (session-catalog discovery of all 9 Skills and the workspace CLI check suite), and Google Antigravity desktop session (native discovery of all 9 Skills from `.agents/skills/` within the active customization context budget, plus explicit `read_file` loading of `naab-security/SKILL.md` and `references/application-security.md`). On 2026-12-28, a Muse manual session (manual catalog discovery, explicit loading, description-based selection for three unnamed prompts plus a negative prompt, on-demand reference reading, installed copy; Muse does not natively discover repository Skills) also passed its checks. Product-level implicit activation without naming a Skill, manual upload, and all other platforms were not tested. See [tests/compatibility/runtime-results.md](tests/compatibility/runtime-results.md) and [docs/PLATFORM-COMPATIBILITY.md](docs/PLATFORM-COMPATIBILITY.md).
 
 ## Installation and Usage
 
@@ -76,18 +76,18 @@ For a short per-platform walkthrough, start with [docs/QUICKSTART.md](docs/QUICK
 
 Keep `.agents/skills/` in your repository. Agents that read `.agents/skills/` (OpenAI Codex CLI, Google Antigravity, Gemini CLI, GitHub Copilot, Cursor, Windsurf, OpenCode, Roo Code, Freebuff Desktop) discover the Skills automatically.
 
-To install for all projects on your machine, run:
+To install for all projects on your machine (for platforms that read `~/.agents/skills/`; Antigravity's global path is `~/.gemini/config/skills/` and Freebuff has no documented global `~/.agents/skills/` discovery), run:
 
 ```bash
 python tools/naab-skills.py install
 ```
 
-This copies the Skills to `~/.agents/skills/` with the same preflight, staging, and rollback safety as `export`. Use `--target <dir>` for another destination and `--force` to replace differing copies. Run `python tools/naab-skills.py doctor` to check the canonical Skills and any local install or export folders. `doctor` also byte-compares present copies against the canonical source and exits 1 when a copy has drifted (refresh it with `install`/`export --force`).
+This copies the Skills to `~/.agents/skills/` with the same preflight, staging, and rollback safety as `export`. Use `--target <dir>` for another destination and `--force` to replace differing copies. Run `python tools/naab-skills.py doctor` to check the canonical Skills and any local install or export folders. `doctor` also byte-compares present copies against the canonical source and exits 1 when a copy has drifted, is incomplete, or cannot be checked (refresh it with `install`/`export --force`).
 
 ### Install via `skills.sh` or Claude Code marketplace
 
 ```bash
-# Automatic discovery from .agents/skills/ (verified via `npx skills add ... --list`)
+# Automatic discovery from .agents/skills/ (reported verified via `npx skills add ... --list`; no transcript stored in this repo)
 npx skills add NaaBTech/naab-skills
 
 # Claude Code plugin marketplace manifest (.claude-plugin/marketplace.json; runtime not yet tested)
@@ -119,7 +119,7 @@ Options:
 ```bash
 python tools/naab-eval.py validate-dataset
 python tools/naab-eval.py route
-python tools/naab-eval.py run --mode offline --baseline tests/eval/baselines/offline-v0.2.0.json --fail-on-regression
+python tools/naab-eval.py run --mode offline --baseline tests/eval/baselines/offline-v0.2.1.json --fail-on-regression
 python tools/build_release.py --check-only
 ```
 
@@ -142,7 +142,7 @@ Every `SKILL.md` is self-contained and does not require its references for basic
 .agents/skills/<skill>/SKILL.md      Canonical skills (single source of truth)
 .agents/skills/<skill>/references/   Optional on-demand depth
 docs/                                Architecture, authoring, routing, eval, benchmarking, export, QA, security, compatibility
-tools/naab-skills.py                 Validate, list, safe export, package
+tools/naab-skills.py                 Validate, list, safe export, package, install, doctor
 tools/naab-eval.py                   Evaluation, routing, benchmarking CLI
 tools/naab_eval/                     Modular zero-dependency evaluation engine
 tools/build_release.py               Deterministic release bundles and SHA256SUMS.txt
@@ -158,12 +158,12 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for design details.
 
 ## Known Limitations
 
-- **Runtime evidence is partial.** On 2026-12-27, three native platforms received partial checks: Freebuff Desktop (discovery, explicit `SKILL.md` loading, reference path), OpenCode (session-catalog discovery, workspace CLI checks; explicit loading and implicit activation not exercised), and Google Antigravity (native discovery within active customization context budget, explicit `SKILL.md` and reference reads). Discovery via `npx skills add NaaBTech/naab-skills --list` was verified, while `.claude-plugin/marketplace.json` has not yet been verified inside Claude Code. Implicit activation, manual upload, and all other platforms are Not Tested. Use [tests/compatibility/runtime-checklist.md](tests/compatibility/runtime-checklist.md) to close these gaps.
+- **Runtime evidence is partial.** On 2026-12-27, three native platforms received partial checks: Freebuff Desktop (discovery, explicit `SKILL.md` loading, reference path), OpenCode (session-catalog discovery, workspace CLI checks; explicit loading and implicit activation not exercised), and Google Antigravity (native discovery within active customization context budget, explicit `SKILL.md` and reference reads). Discovery via `npx skills add NaaBTech/naab-skills --list` was reported verified (no transcript stored in this repo; see `docs/DISTRIBUTION.md`), while `.claude-plugin/marketplace.json` has not yet been verified inside Claude Code. A Muse manual session on 2026-12-28 additionally passed manual-catalog discovery, explicit loading, description-based selection (3/3 unnamed domain prompts, negative prompt selected none), on-demand reference reading, and an installed-copy check; Muse does not natively discover repository Skills. Product-level implicit activation, manual upload, and all other platforms are Not Tested. Use [tests/compatibility/runtime-checklist.md](tests/compatibility/runtime-checklist.md) to close these gaps.
 - **Behavioral results are a self-evaluation.** The same authoring agent that wrote the Skills scored all 90 scenarios. No independent review exists yet; the template is [tests/behavior/independent-review-template.md](tests/behavior/independent-review-template.md).
 - **Live providers are mock-tested.** All three live adapters (`openai-compatible`, `anthropic`, and `gemini`) were checked with mocked request and response shapes only. Real vendor calls were not executed.
 - **Routing is heuristic.** The router uses English-first keyword signals with extra Persian, Turkish, Spanish, Arabic, and Chinese signals. New paraphrases or other languages can route incorrectly; name the Skill when routing matters.
 - **Offline evaluation is deterministic.** A full offline score measures router fixtures and rubrics, not live model quality.
-- **Optional live CI and external signing are not run/implemented.** `Validate` (Linux 3.9–3.14, Windows 3.9/3.13/3.14, macOS 3.14, official `reuse lint` 6.3.0, `actionlint`, `gitleaks`), `CodeQL` Default Setup, and `Release Artifacts` run on GitHub Actions. `live-eval.yml` has not been run on GitHub (requires user-supplied API credentials), and external release signing (Sigstore/SLSA) is not implemented.
+- **Optional live CI and external signing are not run/implemented.** `Validate` (Linux 3.9–3.14, Windows 3.9/3.13/3.14, macOS 3.14, official `reuse lint` 6.3.0 installed hash-pinned from `.github/requirements-ci.txt`, `actionlint`, `gitleaks`), `CodeQL` Default Setup (owner believes it is active; not independently verified as of 2026-12-28), and `Release Artifacts` run on GitHub Actions. `live-eval.yml` has not been run on GitHub (requires user-supplied API credentials), and external release signing (Sigstore/SLSA) is not implemented.
 
 ## Contributing
 
@@ -186,7 +186,7 @@ python tests/compatibility/check_compatibility.py
 python tests/eval/test_eval_engine.py
 python tools/naab-eval.py validate-dataset
 python tools/naab-eval.py route
-python tools/naab-eval.py run --mode offline --baseline tests/eval/baselines/offline-v0.2.0.json --fail-on-regression
+python tools/naab-eval.py run --mode offline --baseline tests/eval/baselines/offline-v0.2.1.json --fail-on-regression
 python tools/build_release.py --check-only
 ```
 
@@ -198,7 +198,7 @@ Report vulnerabilities as described in [SECURITY.md](SECURITY.md). The shared ru
 
 NaaB Skills uses a split license. The exact file-by-file scope is in [LICENSE](LICENSE):
 
-- **Software and executable tooling:** [Apache License 2.0](LICENSES/Apache-2.0.txt) (SPDX: `Apache-2.0`). This covers `tools/`, executable test scripts (`tests/**/*.py`), executable test and eval data (`tests/activation/cases.json`, `tests/eval/**`), `.github/` automation (`workflows/`, `dependabot.yml`), `.claude-plugin/marketplace.json`, `VERSION`, and repository tooling configuration (`REUSE.toml`, `.gitignore`, `.gitattributes`, `.editorconfig`).
+- **Software and executable tooling:** [Apache License 2.0](LICENSES/Apache-2.0.txt) (SPDX: `Apache-2.0`). This covers `tools/`, executable test scripts (`tests/**/*.py`), executable test and eval data (`tests/activation/cases.json`, `tests/eval/**`), `.github/` automation (`workflows/`, `dependabot.yml`, `requirements-ci.txt`), `.claude-plugin/marketplace.json`, `VERSION`, and repository tooling configuration (`REUSE.toml`, `.gitignore`, `.gitattributes`, `.editorconfig`).
 - **Skills and documentation:** [Creative Commons Attribution 4.0 International](LICENSES/CC-BY-4.0.txt) (SPDX: `CC-BY-4.0`). This covers `.agents/skills/`, all documentation, and written behavioral test scenarios and reports.
 
 When you share or adapt Skills or documentation, give attribution to "NaaB Skills" by [NaaB Tech](https://naabtech.ir) and the NaaB Skills contributors, link to CC BY 4.0, and state if you made changes.

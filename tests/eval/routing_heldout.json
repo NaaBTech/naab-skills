@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "description": "Independent held-out routing evaluation dataset covering English paraphrases, informal phrasing, spelling mistakes, abbreviations, Persian, mixed Persian+English, Turkish, Spanish, all major cross-domain overlap pairs, ambiguous prompts, keyword traps, and no-Skill requests. Keep separate from router tuning and accepted offline baselines.",
+  "description": "Held-out routing evaluation dataset covering English paraphrases, informal phrasing, spelling mistakes, abbreviations, Persian, mixed Persian+English, Turkish, Spanish, Arabic, Chinese, uncovered-language probes, all major cross-domain overlap pairs, ambiguous prompts, keyword traps, and no-Skill requests. Note: the Spanish/Arabic/Chinese cases were added alongside the matching router phrase packs and reuse pack phrases, so for those languages this measures phrase-pack coverage, not independent generalization; freeze future paraphrase cases before tuning. Keep separate from accepted offline baselines.",
   "cases": [
     {
       "id": "HO-EN-01",

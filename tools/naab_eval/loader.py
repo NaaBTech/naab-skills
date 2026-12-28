@@ -1,4 +1,4 @@
-# SPDX-FileCopyrightText: 2026 NaaB Skills contributors
+# SPDX-FileCopyrightText: 2026 NaaB Tech <https://naabtech.ir> and NaaB Skills contributors
 # SPDX-License-Identifier: Apache-2.0
 """Skill discovery, frontmatter reuse, and evaluation dataset loading."""
 
@@ -21,6 +21,7 @@ TOOL_PATH = REPO_ROOT / "tools" / "naab-skills.py"
 DEFAULT_SKILLS_ROOT = REPO_ROOT / ".agents" / "skills"
 DEFAULT_CASES_PATH = REPO_ROOT / "tests" / "eval" / "cases.json"
 DEFAULT_ROUTING_PATH = REPO_ROOT / "tests" / "eval" / "routing_cases.json"
+DEFAULT_HELDOUT_PATH = REPO_ROOT / "tests" / "eval" / "routing_heldout.json"
 DEFAULT_POLICY_PATH = REPO_ROOT / "tests" / "eval" / "regression_policy.json"
 
 ALLOWED_CATEGORIES = frozenset(
@@ -34,6 +35,44 @@ MAX_PROMPT_CHARS = 20000
 # Dataset regexes are complexity-checked; cap their length too so a huge
 # pattern cannot slow down the chunked evaluator scans.
 MAX_REGEX_CHARS = 500
+# Dataset/policy/baseline JSON files are small; cap reads so a hostile or
+# accidental huge file cannot exhaust memory before validation runs.
+MAX_JSON_BYTES = 10 * 1024 * 1024
+
+
+def strict_json_loads(text: str, source: str) -> Any:
+    """json.loads that rejects duplicate object keys.
+
+    Bare json.loads silently keeps the last duplicate, so a policy file
+    with two ``max_overall_score_drop`` values would quietly use the
+    second. Datasets, policies, and baselines must be unambiguous.
+    """
+    def _no_duplicates(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+        obj: dict[str, Any] = {}
+        for key, value in pairs:
+            if key in obj:
+                raise ValueError(f"{source}: duplicate JSON key {key!r}")
+            obj[key] = value
+        return obj
+
+    if len(text.encode("utf-8")) > MAX_JSON_BYTES:
+        raise ValueError(f"{source}: JSON file exceeds {MAX_JSON_BYTES} bytes")
+    def _no_constants(name: str) -> Any:
+        raise ValueError(f"{source}: non-standard JSON constant {name}")
+
+    try:
+        return json.loads(
+            text, object_pairs_hook=_no_duplicates, parse_constant=_no_constants
+        )
+    except RecursionError:
+        raise ValueError(f"{source}: JSON nesting is too deep") from None
+
+
+def read_json_text(path: Path) -> str:
+    """Read a JSON file with the size cap enforced before reading it all."""
+    if path.stat().st_size > MAX_JSON_BYTES:
+        raise ValueError(f"{path}: JSON file exceeds {MAX_JSON_BYTES} bytes")
+    return path.read_text(encoding="utf-8")
 
 
 def _has_control_chars(value: str) -> bool:
@@ -51,6 +90,14 @@ def regex_safety_problem(pat: str) -> str | None:
     """
     if not pat.strip():
         return "regex must not be empty"
+    # Repeated unbounded quantifiers (a*a*a*b, .*.*.*x, [a-z]+[a-z]+...)
+    # backtrack exponentially even without quantified groups, and
+    # backreferences defeat the chunked scan's cost bound.
+    if re.search(r"\\[1-9]", pat):
+        return "backreference (catastrophic backtracking risk)"
+    unbounded = len(re.findall(r"(?<!\\)(?:[*+]|\{\d+,\})", pat))
+    if unbounded >= 3:
+        return "three or more unbounded quantifiers (catastrophic backtracking risk)"
     # Stack of [has_alternation, has_quantifier, has_nested_group] per group.
     stack: list[list[bool]] = []
     i, n = 0, len(pat)
@@ -350,7 +397,7 @@ def load_eval_cases(
     A ``skill_filter`` containing ``"none"`` selects the negative /
     no-activation cases (``skill == "none"`` or ``expected_activate`` false).
     """
-    payload = json.loads(cases_path.read_text(encoding="utf-8"))
+    payload = strict_json_loads(read_json_text(cases_path), str(cases_path))
     if not isinstance(payload, dict) or not isinstance(payload.get("cases"), list):
         raise ValueError(f"{cases_path}: top-level object must contain a 'cases' list")
     if not payload["cases"]:
@@ -431,7 +478,7 @@ def load_routing_cases(
     skills: dict[str, SkillDoc] | None = None,
 ) -> list[dict[str, Any]]:
     """Load and validate routing benchmark cases."""
-    payload = json.loads(routing_path.read_text(encoding="utf-8"))
+    payload = strict_json_loads(read_json_text(routing_path), str(routing_path))
     if not isinstance(payload, dict) or not isinstance(payload.get("cases"), list):
         raise ValueError(f"{routing_path}: top-level object must contain a 'cases' list")
     if not payload["cases"]:
@@ -506,7 +553,7 @@ def load_regression_policy(policy_path: Path = DEFAULT_POLICY_PATH) -> Regressio
     """
     if not policy_path.is_file():
         raise ValueError(f"regression policy not found: {policy_path}")
-    raw = json.loads(policy_path.read_text(encoding="utf-8"))
+    raw = strict_json_loads(read_json_text(policy_path), str(policy_path))
     if not isinstance(raw, dict):
         raise ValueError(f"{policy_path}: policy must be a JSON object")
     defaults = RegressionPolicy()

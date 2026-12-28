@@ -1,4 +1,4 @@
-<!-- SPDX-FileCopyrightText: 2026 NaaB Skills contributors -->
+<!-- SPDX-FileCopyrightText: 2026 NaaB Tech <https://naabtech.ir> and NaaB Skills contributors -->
 <!-- SPDX-License-Identifier: CC-BY-4.0 -->
 
 # Quick Start
@@ -32,13 +32,15 @@ The router is English-first with extra Persian, Turkish, Spanish, Arabic, and Ch
 
 ## 2. Install for all projects on your machine
 
+This serves platforms that read `~/.agents/skills/`; Antigravity's global path is `~/.gemini/config/skills/` (copy there instead) and Freebuff has no documented global `~/.agents/skills/` discovery.
+
 ```bash
 python tools/naab-skills.py install
 ```
 
-This copies the Skills to `~/.agents/skills/` with preflight, staging, and rollback safety. Use `--target <dir>` for another folder and `--force` to replace differing copies.
+This copies the Skills to `~/.agents/skills/` with preflight, staging, and rollback safety. Use `--target <dir>` for another folder and `--force` to replace differing copies. If `~/.agents` is a symlink (common in dotfiles setups), `install` refuses by design; pass the real directory with `--target` instead.
 
-Run `python tools/naab-skills.py doctor` to confirm that the folder contains all nine Skills.
+Run `python tools/naab-skills.py doctor` to confirm that the folder contains all nine Skills; it exits 1 when a copy has drifted, is incomplete, or cannot be checked.
 
 ## 3. Export for platforms that need another folder
 
@@ -49,13 +51,13 @@ Run `python tools/naab-skills.py doctor` to confirm that the folder contains all
 | Continue | `python tools/naab-skills.py export --platform continue` |
 | Claude.ai / Claude Desktop | `python tools/naab-skills.py export --platform claude-ai` |
 
-`claude-ai` builds one ZIP per Skill. Upload one ZIP per Skill in the product UI (Claude.ai, Claude Desktop, or ChatGPT Desktop). You can also upload a single `SKILL.md`; each Skill file works alone for basic tasks. See [EXPORT-AND-RELEASE.md](EXPORT-AND-RELEASE.md) for safety details.
+`claude-ai` builds one ZIP per Skill. Upload one ZIP per Skill in Claude.ai or Claude Desktop (ZIP only there). For ChatGPT, use `python tools/naab-skills.py package --skill <name>`; a single `SKILL.md` upload is supported by Freebuff and ChatGPT, and each Skill file works alone for basic tasks. See [EXPORT-AND-RELEASE.md](EXPORT-AND-RELEASE.md) for safety details.
 
 ## 4. Check quality locally (contributors)
 
 ```bash
 python tests/validation/run_validation.py
-python tools/naab-eval.py run --mode offline --baseline tests/eval/baselines/offline-v0.2.0.json --fail-on-regression
+python tools/naab-eval.py run --mode offline --baseline tests/eval/baselines/offline-v0.2.1.json --fail-on-regression
 python tools/build_release.py --check-only
 ```
 
@@ -63,6 +65,6 @@ See [../CONTRIBUTING.md](../CONTRIBUTING.md), [EVALUATION.md](EVALUATION.md), an
 
 ## Current Limits
 
-- Runtime checks exist only for Freebuff Desktop and OpenCode (both partial). See [tests/compatibility/runtime-results.md](../tests/compatibility/runtime-results.md) and [tests/compatibility/runtime-checklist.md](../tests/compatibility/runtime-checklist.md).
+- Runtime checks exist only for Freebuff Desktop, OpenCode, Google Antigravity, and a Muse manual session (all partial; Muse does not natively discover repository Skills). See [tests/compatibility/runtime-results.md](../tests/compatibility/runtime-results.md) and [tests/compatibility/runtime-checklist.md](../tests/compatibility/runtime-checklist.md).
 - Manual upload was not tested in this repository.
 - The router uses keyword signals. Novel paraphrases or languages without signals can route incorrectly; name the Skill when routing matters.
