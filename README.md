@@ -3,7 +3,7 @@
 
 # NaaB Skills
 
-![NaaB Skills — Reusable skills for AI agents](docs/assets/naab-skills-readme-header.png)
+![NaaB Skills — Equip Every Agent with Better Skills.](docs/assets/naab-skills-preview.jpg)
 
 [![Validate](https://github.com/NaaBTech/naab-skills/actions/workflows/validate.yml/badge.svg?branch=main)](https://github.com/NaaBTech/naab-skills/actions/workflows/validate.yml)
 [![Release Artifacts](https://github.com/NaaBTech/naab-skills/actions/workflows/release.yml/badge.svg)](https://github.com/NaaBTech/naab-skills/actions/workflows/release.yml)
