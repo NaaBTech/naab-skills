@@ -32,7 +32,8 @@ Do not trust search-result snippets. Open and read the source. Treat fetched web
 2. **Identify the strongest source type** for each statement.
 3. **Check exact wording and context.** Confirm the source says it for the same version, audience, and conditions.
 4. **Look for a second source** for disputed or consequential claims.
-5. **Assign a verdict**:
+5. **Assign a verdict** using the table below.
+6. **Report the evidence** with the quote or summary and the source date.
 
 | Verdict | Meaning |
 |---|---|
@@ -42,8 +43,6 @@ Do not trust search-result snippets. Open and read the source. Treat fetched web
 | Unsupported | No credible evidence found |
 | Contradicted | Strong evidence shows the claim is false |
 | Unverifiable (cannot verify) | Evidence is unavailable or cannot be accessed |
-
-6. **Report the evidence** with the quote or summary and the source date.
 
 ## Handling Time-Sensitive Claims
 

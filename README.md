@@ -3,7 +3,15 @@
 
 # NaaB Skills
 
+![NaaB Skills — Equip Every Agent with Better Skills.](docs/assets/naab-skills-preview.jpg)
+
 [![Validate](https://github.com/NaaBTech/naab-skills/actions/workflows/validate.yml/badge.svg?branch=main)](https://github.com/NaaBTech/naab-skills/actions/workflows/validate.yml)
+[![Release Artifacts](https://github.com/NaaBTech/naab-skills/actions/workflows/release.yml/badge.svg)](https://github.com/NaaBTech/naab-skills/actions/workflows/release.yml)
+[![9 Skills](docs/assets/badges/skills-9.svg)](CATALOG.md)
+[![Python 3.9+](docs/assets/badges/python-39plus.svg)](docs/EXPORT-AND-RELEASE.md)
+[![License: Apache-2.0 / CC-BY-4.0](docs/assets/badges/license.svg)](LICENSE)
+[![REUSE compliant](docs/assets/badges/reuse.svg)](REUSE.toml)
+[![skills.sh](docs/assets/badges/skills-sh.svg)](https://www.skills.sh/naabtech/naab-skills)
 
 **NaaB Skills — Equip Every Agent with Better Skills.**
 

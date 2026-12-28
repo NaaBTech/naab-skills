@@ -153,6 +153,21 @@ def main() -> int:
 
     for path in sorted(files):
         rel = path.relative_to(REPO_ROOT).as_posix()
+        is_doc_raster = (
+            path.is_relative_to(REPO_ROOT / "docs" / "assets")
+            and path.suffix.lower() in (".jpg", ".jpeg", ".png")
+        )
+        if is_doc_raster:
+            if path.stat().st_size > 2_000_000:
+                findings.append(f"{rel}: unexpectedly large image asset ({path.stat().st_size} bytes)")
+            head = path.read_bytes()[:8]
+            valid_magic = (
+                (path.suffix.lower() in (".jpg", ".jpeg") and head.startswith(b"\xff\xd8\xff"))
+                or (path.suffix.lower() == ".png" and head.startswith(b"\x89PNG\r\n\x1a\n"))
+            )
+            if not valid_magic:
+                findings.append(f"{rel}: image header does not match extension {path.suffix}")
+            continue
         if path.stat().st_size > 200_000:
             findings.append(f"{rel}: unexpectedly large file ({path.stat().st_size} bytes)")
         try:
@@ -205,6 +220,14 @@ def main() -> int:
                         continue
                     findings.append(f"{rel}:{i}: external URL in tooling: {url}")
                 else:
+                    # Standard XML namespace URI inside local SVG assets only.
+                    svg_ns = "http" + "://www.w3.org/2000/svg"
+                    if (
+                        path.suffix == ".svg"
+                        and path.is_relative_to(REPO_ROOT / "docs" / "assets")
+                        and url == svg_ns
+                    ):
+                        continue
                     parsed = urlsplit(url)
                     if parsed.username or parsed.password:
                         findings.append(f"{rel}:{i}: external URL with userinfo is not allowed: {url}")

@@ -63,6 +63,7 @@ def expected_license(rel: str) -> str:
 # here, not a silent way to drop per-file headers.
 ALLOWED_ANNOTATION_PATHS = {
     ".agents/skills/**",
+    "docs/assets/**",
     "tests/activation/cases.json",
     "tests/eval/**",
     "VERSION",

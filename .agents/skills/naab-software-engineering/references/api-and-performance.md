@@ -44,6 +44,7 @@ Read this for API design and integration, database schema and migrations, and pe
 - Version or deprecate breaking changes with a sunset date and migration guide.
 
 **Worked example — safe API field rename:**
+
 1. *Context:* rename `fullName` to `displayName` used by external clients.
 2. *Approach:* add `displayName` alongside `fullName` (accept either on input, return both on output), log callers still sending `fullName`, notify owners, and remove `fullName` only after usage drops to zero and the deprecation window ends.
 3. *Common mistake:* renaming in one deploy and breaking older clients or cached mobile builds.

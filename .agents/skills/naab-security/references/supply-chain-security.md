@@ -68,6 +68,7 @@ Use diff review on lockfiles and build configuration. Alert on registry and sour
 6. Document impact and add controls to prevent recurrence.
 
 **Worked example — triaging a transitive dependency advisory:**
+
 1. *Context:* audit flags a high-severity advisory in transitive package `pkg-sub@1.2.0`.
 2. *Check reachability:* trace the dependency tree via lockfile to confirm which direct package pulls it in and whether the vulnerable code path executes in production.
 3. *Fix:* upgrade the direct parent or apply a scoped lockfile override to the patched version; if no patch exists, document a compensating control, owner, and expiry date before release.

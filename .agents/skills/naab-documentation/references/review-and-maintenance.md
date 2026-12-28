@@ -57,6 +57,7 @@ Read this when reviewing documentation, planning maintenance, or organizing a kn
 - Use link checks in CI when the project has them. Remove dead links.
 
 **Update decision rule:**
+
 - *Active feature changed behavior:* update the canonical doc in place in the same PR.
 - *Option/endpoint deprecated but still supported:* keep with a dated `Deprecated` banner linking to the replacement.
 - *Feature removed:* archive only if historical decisions matter (ADR/changelog); otherwise delete conflicting instructions so search finds only current guidance.
