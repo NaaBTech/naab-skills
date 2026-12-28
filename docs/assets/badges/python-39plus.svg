@@ -1,10 +1,33 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="108" height="20" role="img" aria-label="python: 3.9+">
-  <rect width="54" height="20" rx="3" fill="#0f172a"/>
-  <rect x="54" width="54" height="20" rx="3" fill="#2563eb"/>
-  <rect x="54" width="4" height="20" fill="#2563eb"/>
-  <rect x="50" width="4" height="20" fill="#0f172a"/>
-  <g fill="#fff" text-anchor="middle" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" font-size="11">
-    <text x="27" y="14">python</text>
-    <text x="81" y="14" font-weight="600">3.9+</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="94" height="20">
+  <title>python - 3.9+</title>
+  <defs>
+    <linearGradient id="label-fill" x1="50%" y1="0%" x2="50%" y2="100%">
+      <stop stop-color="#444D56" offset="0%"></stop>
+      <stop stop-color="#24292E" offset="100%"></stop>
+    </linearGradient>
+    <linearGradient id="value-fill" x1="50%" y1="0%" x2="50%" y2="100%">
+      <stop stop-color="#2188FF" offset="0%"></stop>
+      <stop stop-color="#0366D6" offset="100%"></stop>
+    </linearGradient>
+  </defs>
+  <g fill="none" fill-rule="evenodd">
+    <g font-family="'DejaVu Sans',Verdana,Geneva,sans-serif" font-size="11">
+      <path d="M0,3 C0,1.3431 1.3431,0 3,0 L50,0 L50,20 L3,20 C1.3431,20 0,18.6569 0,17 L0,3 Z" fill="url(#label-fill)" fill-rule="nonzero"></path>
+      <text fill="#010101" fill-opacity=".3" text-anchor="middle" aria-hidden="true">
+        <tspan x="25" y="15">python</tspan>
+      </text>
+      <text fill="#FFFFFF" text-anchor="middle">
+        <tspan x="25" y="14">python</tspan>
+      </text>
+    </g>
+    <g transform="translate(50)" font-family="'DejaVu Sans',Verdana,Geneva,sans-serif" font-size="11">
+      <path d="M0 0h41c1.657 0 3 1.343 3 3v14c0 1.657-1.343 3-3 3H0V0z" fill="url(#value-fill)" fill-rule="nonzero"></path>
+      <text fill="#010101" fill-opacity=".3" text-anchor="middle" aria-hidden="true">
+        <tspan x="22" y="15">3.9+</tspan>
+      </text>
+      <text fill="#FFFFFF" text-anchor="middle">
+        <tspan x="22" y="14">3.9+</tspan>
+      </text>
+    </g>
   </g>
 </svg>
