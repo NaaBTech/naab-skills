@@ -3,6 +3,13 @@
 
 # NaaB Skills
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/brand/naab-skills-logo-dark.svg">
+    <img src="docs/assets/brand/naab-skills-logo-light.svg" alt="NaaB Skills" width="520">
+  </picture>
+</p>
+
 ![NaaB Skills — Equip Every Agent with Better Skills.](docs/assets/naab-skills-preview.jpg)
 
 [![Validate](https://github.com/NaaBTech/naab-skills/actions/workflows/validate.yml/badge.svg?branch=main)](https://github.com/NaaBTech/naab-skills/actions/workflows/validate.yml)
@@ -218,3 +225,5 @@ Third-party material keeps its own original license and attribution. It is not r
 ---
 
 [NaaB Tech Website](https://naabtech.ir) · [Email](mailto:info@naabtech.ir) · [GitHub](https://github.com/NaaBTech) · [LinkedIn](https://linkedin.com/company/naabtech) · [X](https://x.com/naabtech) · [Telegram](https://t.me/NaaBTech) · [Instagram](https://instagram.com/naabtech.ir)
+
+Part of [NaaB Tech](https://github.com/NaaBTech).

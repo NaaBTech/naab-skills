@@ -160,13 +160,21 @@ def main() -> int:
         if is_doc_raster:
             if path.stat().st_size > 2_000_000:
                 findings.append(f"{rel}: unexpectedly large image asset ({path.stat().st_size} bytes)")
-            head = path.read_bytes()[:8]
+            # A raster exemption must not become a payload channel: the
+            # file must end at its exact format terminator, with no
+            # appended text/archive polyglot tail after it.
+            raw_bytes = path.read_bytes()
+            head = raw_bytes[:8]
             valid_magic = (
                 (path.suffix.lower() in (".jpg", ".jpeg") and head.startswith(b"\xff\xd8\xff"))
                 or (path.suffix.lower() == ".png" and head.startswith(b"\x89PNG\r\n\x1a\n"))
             )
             if not valid_magic:
                 findings.append(f"{rel}: image header does not match extension {path.suffix}")
+            if path.suffix.lower() in (".jpg", ".jpeg") and not raw_bytes.endswith(b"\xff\xd9"):
+                findings.append(f"{rel}: JPEG does not end at EOI marker (appended data?)")
+            if path.suffix.lower() == ".png" and not raw_bytes.endswith(b"\x00\x00\x00\x00IEND\xaeB`\x82"):
+                findings.append(f"{rel}: PNG does not end at IEND chunk (appended data?)")
             continue
         if path.stat().st_size > 200_000:
             findings.append(f"{rel}: unexpectedly large file ({path.stat().st_size} bytes)")
@@ -297,6 +305,38 @@ def main() -> int:
         for ecosystem in ("github-actions", "pip"):
             if f"package-ecosystem: {ecosystem}" not in dep:
                 findings.append(f".github/dependabot.yml: {ecosystem} ecosystem not covered")
+
+    # Org consistency (NaaBTech standard): README carries the brand-kit
+    # logo (light/dark <picture>, width 520) and the org footer link;
+    # local SVG assets stay inert (no script/foreignObject/external href),
+    # so the SVG namespace exemption above cannot hide active content.
+    readme = REPO_ROOT / "README.md"
+    if readme.is_file():
+        readme_text = readme.read_text(encoding="utf-8")
+        for needle in (
+            'srcset="docs/assets/brand/naab-skills-logo-dark.svg"',
+            'src="docs/assets/brand/naab-skills-logo-light.svg"',
+            'alt="NaaB Skills" width="520"',
+            "Part of [NaaB Tech](https://github.com/NaaBTech)",
+        ):
+            if needle not in readme_text:
+                findings.append(f"README.md: org consistency element missing: {needle}")
+    assets_dir = REPO_ROOT / "docs" / "assets"
+    if assets_dir.is_dir():
+        for svg in sorted(assets_dir.rglob("*.svg")):
+            svg_text = svg.read_text(encoding="utf-8", errors="replace")
+            rel_svg = svg.relative_to(REPO_ROOT).as_posix()
+            if re.search(r"<\s*(script|foreignObject)\b", svg_text, re.IGNORECASE):
+                findings.append(f"{rel_svg}: active SVG element (script/foreignObject)")
+            if re.search(r"\bon[a-z]+\s*=", svg_text, re.IGNORECASE):
+                findings.append(f"{rel_svg}: inline event handler attribute in SVG")
+            if re.search(r"@import\b", svg_text, re.IGNORECASE):
+                findings.append(f"{rel_svg}: CSS @import in SVG")
+            for href in re.findall(r"\bhref\s*=\s*[\"']([^\"']+)[\"']", svg_text, re.IGNORECASE):
+                if not href.startswith("#"):
+                    findings.append(f"{rel_svg}: non-local SVG href: {href}")
+            if re.search(r"url\(\s*[\"']?(?:https?:|data:|javascript:)", svg_text, re.IGNORECASE):
+                findings.append(f"{rel_svg}: external or active url() reference in SVG")
 
     if findings:
         print(f"FAIL: {len(findings)} security finding(s)")

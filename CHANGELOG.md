@@ -7,6 +7,18 @@ All notable changes to NaaB Skills are recorded here. This project follows [Sema
 
 ## [Unreleased]
 
+### Added
+
+- **Org consistency pass (2026-12-28):** README carries the NaaBTech
+  brand-kit logo (`docs/assets/brand/naab-skills-logo-light.svg` /
+  `-dark.svg`, centered `<picture>` width 520) and a "Part of NaaB Tech"
+  footer; `check_links.py` now verifies HTML `<img>`/`<source>` references
+  and the security scanner enforces the logo/footer presence, inert local
+  SVG assets (no script/foreignObject/external href), and raster assets
+  ending at their format terminator (no appended payload). Documentation
+  counts refreshed (security scan 135 files, REUSE coverage 133 files,
+  local doc links 226).
+
 ## [0.2.1] - 2026-12-28
 
 ### Fixed

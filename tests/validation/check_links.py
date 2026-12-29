@@ -106,6 +106,21 @@ def main() -> int:
         raw_targets += re.findall(
             r"<a\s[^>]*href\s*=\s*[\"']([^\"']+)[\"']", text, re.IGNORECASE
         )
+        # HTML image references (README logo <picture>/<img>) are local
+        # files too; a renamed logo must fail here, not render broken.
+        raw_targets += re.findall(
+            r"<(?:img|source)\s[^>]*\bsrc\s*=\s*[\"']([^\"']+)[\"']",
+            text, re.IGNORECASE,
+        )
+        for srcset in re.findall(
+            r"<(?:img|source)\s[^>]*\bsrcset\s*=\s*[\"']([^\"']+)[\"']",
+            text, re.IGNORECASE,
+        ):
+            raw_targets += [
+                candidate.strip().split()[0]
+                for candidate in srcset.split(",")
+                if candidate.strip()
+            ]
         raw_targets += re.findall(
             r"<([A-Za-z0-9_./-]+\.(?:md|py|json|toml|yml|yaml|txt))>", text
         )

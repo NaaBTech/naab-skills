@@ -46,7 +46,7 @@ Phase 2 results:
 
 Tools: `python tests/security/run_security_checks.py`; report: `tests/security/manual-audit.md`.
 
-Automated scan (127 files: Skills, `tools/`, `docs/`, `tests/`, `.github/`, and root docs):
+Automated scan (135 files: Skills, `tools/`, `docs/`, `tests/`, `.github/`, and root docs):
 
 - Credential and private-key patterns (including `api_key`, `client_secret`, `auth_token`, long bearer tokens in authorization headers, and common provider key shapes).
 - Dangerous command patterns (including `rm -rf /` flag/wildcard variants).
@@ -77,11 +77,11 @@ Commands run on 2026-12-27 and refreshed on 2026-12-28 (follow-up to the 2026-12
 | Validation inventory | `python tests/validation/run_validation.py` | Passed |
 | Tool regression & safety | `python tests/validation/check_tool.py` | Passed |
 | Reference integrity | `python tests/validation/check_references.py` | Passed: 39 references, 0 duplicates |
-| Doc link check | `python tests/validation/check_links.py` | Passed: 218 local links and backticked repo paths, no URLs in Skills |
+| Doc link check | `python tests/validation/check_links.py` | Passed: 226 local links and backticked repo paths, no URLs in Skills |
 | Activation data | `python tests/activation/check_activation.py` | Passed: 45 positive, 27 negative prompts (data check only) |
 | Behavioral structure | `python tests/behavior/check_behavior_cases.py` | Passed: 90 scenarios |
 | Behavioral model evaluation | Manual; see `tests/behavior/behavioral-results.md` | Self-evaluated: 27 of 90 in Round 1 (1 gap fixed); remaining 63 in Round 2; all 90 Pass with independent review Not Tested |
-| Security scan | `python tests/security/run_security_checks.py` | Passed: 127 files |
+| Security scan | `python tests/security/run_security_checks.py` | Passed: 135 files |
 | Manual security audit | `tests/security/manual-audit.md` | Completed; licensing resolved (split Apache-2.0 / CC BY 4.0); Freebuff Desktop, OpenCode, Google Antigravity, and Muse (manual) partial runtime checks recorded; other runtime testing remains Not Tested |
 | Compatibility and export | `python tests/compatibility/check_compatibility.py` | Passed (static): 14 platforms documented, 90 export/package checks |
 | Evaluation engine tests | `python tests/eval/test_eval_engine.py` | Passed: 41 tests (including Anthropic/Gemini adapter shape tests) |
@@ -90,11 +90,11 @@ Commands run on 2026-12-27 and refreshed on 2026-12-28 (follow-up to the 2026-12
 | Install and `doctor` commands | `python tests/validation/check_tool.py` | Passed: `install` copies Skills to a target and refuses canonical-root overlap; `doctor` checks canonical health and install targets and exits 1 on drift, incomplete, or uncheckable copies |
 | Offline evaluation | `python tools/naab-eval.py run --mode offline --baseline tests/eval/baselines/offline-v0.2.1.json --fail-on-regression` | Passed: 85/85 cases, benchmark unchanged vs baseline |
 | Release packaging | `python tools/build_release.py --check-only` | Passed: 13 release artifacts built and verified with SHA256SUMS.txt |
-| REUSE compliance (zero-dependency) | `python tests/validation/check_reuse.py` | Passed: 125 files carry SPDX headers or REUSE.toml coverage; license texts in `LICENSES/` sanity-checked |
+| REUSE compliance (zero-dependency) | `python tests/validation/check_reuse.py` | Passed: 133 files carry SPDX headers or REUSE.toml coverage; license texts in `LICENSES/` sanity-checked |
 | Official REUSE lint | `reuse lint` (REUSE 6.3.0, installed in a temporary environment; CI `reuse` job added) | Passed on a clean copy without local-only files on 2026-12-27 (119/119 files compliant with REUSE 3.3 at that time; files added since are covered by `check_reuse.py` and the CI `reuse` job); `check_reuse.py` regex strings carry REUSE-Ignore markers |
 | Runtime platform tests | `tests/compatibility/runtime-results.md` | Partial: Freebuff Desktop (discovery, `SKILL.md` load, reference path), OpenCode (catalog discovery, workspace CLI checks), and Google Antigravity (native discovery within context budget, explicit `SKILL.md`/reference reads) verified 2026-12-27, plus Muse manual-session checks 2026-12-28; product-level implicit activation, upload, and other platforms Not Tested |
 
-REUSE compliance note: the zero-dependency `tests/validation/check_reuse.py` verifies SPDX headers or `REUSE.toml` coverage and license-text sanity on the current tree (125 files). Official `reuse lint` (REUSE 6.3.0) verifies file-level metadata against REUSE Specification 3.3; it passed in a temporary environment on 2026-12-27 and now runs in the `reuse` job of `.github/workflows/validate.yml`, installed with `pip install --require-hashes -r .github/requirements-ci.txt` (`reuse[charset-normalizer]==6.3.0` plus all transitive dependencies version- and hash-pinned; Dependabot covers the `pip` ecosystem for that file). Neither check verifies legal ownership or the origin of content; those points need owner review.
+REUSE compliance note: the zero-dependency `tests/validation/check_reuse.py` verifies SPDX headers or `REUSE.toml` coverage and license-text sanity on the current tree (133 files). Official `reuse lint` (REUSE 6.3.0) verifies file-level metadata against REUSE Specification 3.3; it passed in a temporary environment on 2026-12-27 and now runs in the `reuse` job of `.github/workflows/validate.yml`, installed with `pip install --require-hashes -r .github/requirements-ci.txt` (`reuse[charset-normalizer]==6.3.0` plus all transitive dependencies version- and hash-pinned; Dependabot covers the `pip` ecosystem for that file). Neither check verifies legal ownership or the origin of content; those points need owner review.
 
 ## 9. Evaluation Engine, Routing, Benchmarking, and Release Checks
 
