@@ -51,11 +51,11 @@ Generated artifacts (13 deterministic ZIPs with fixed timestamp and permissions,
 
 | Workflow | Trigger | Purpose |
 | --- | --- | --- |
-| `.github/workflows/validate.yml` | `push` (`main`), `pull_request` | Compile check, Skill/version/REUSE/tool/reference/link/activation/behavior/security/compatibility checks, eval unit tests, dataset validation, routing suite, offline baseline regression check, release-packaging dry run (`ubuntu-24.04` 3.9, `ubuntu-latest` 3.10/3.11/3.12/3.13/3.14, `macos-latest` 3.14, `windows-latest` 3.9/3.13/3.14), a separate job that installs official `reuse[charset-normalizer]==6.3.0` and runs `reuse lint`, plus reusable `gitleaks` and `actionlint` from `NaaBTech/.github`. |
-| GitHub CodeQL (Default Setup) | `push` (`main`), `pull_request`, weekly schedule | CodeQL static analysis (`actions`, `python`) is believed enabled via GitHub Default Setup on the repository (owner believes it is active; not independently verified as of 2026-12-28; no custom `.github/workflows/codeql.yml` is committed, to avoid conflicting with Default Setup). |
+| `.github/workflows/validate.yml` | `push` (`main`), `pull_request` | Compile check, Skill/version/REUSE/tool/reference/link/activation/behavior/security/compatibility checks, eval unit tests, dataset validation, routing suite, offline baseline regression check, release-packaging dry run (`ubuntu-24.04` 3.9, `ubuntu-latest` 3.10/3.11/3.12/3.13/3.14, `macos-15-intel` 3.14, `windows-latest` 3.9/3.13/3.14), a separate job that installs hash-pinned `reuse[charset-normalizer]==6.3.0` from `.github/requirements-ci.txt` and runs `reuse lint`, plus reusable `gitleaks` and `actionlint` from `NaaBTech/.github`. |
+| GitHub CodeQL (Default Setup) | `push` (`main`), `pull_request`, weekly schedule | CodeQL static analysis (`actions`, `python`) is active and passing via GitHub Default Setup (verified via GitHub API on 2026-12-29; no custom `.github/workflows/codeql.yml` is committed, to avoid conflicting with Default Setup). |
 | `.github/workflows/live-eval.yml` | `workflow_dispatch` only | Optional live-model evaluation using repository secrets/variables (`NAAB_EVAL_API_BASE`, `NAAB_EVAL_API_KEY`) with a `provider` choice (`openai-compatible`, `anthropic`, `gemini`) and an optional `category` filter for small smoke runs. Uploads redacted report artifacts. Never blocks PRs. |
 | `.github/workflows/release.yml` | `workflow_dispatch`, tag `v*` | Runs full offline validation + regression baseline check, builds release packages and `SHA256SUMS.txt`, verifies checksums, and uploads artifacts. Does **not** auto-publish releases. |
-| `.github/dependabot.yml` | Weekly | Updates pinned `github-actions` dependencies with 7-day cooldown. |
+| `.github/dependabot.yml` | Weekly | Updates pinned `github-actions` dependencies and hash-pinned `pip` CI dependencies (`.github/requirements-ci.txt`) with 7-day cooldown. |
 
 ## Verifying a Release
 

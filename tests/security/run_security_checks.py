@@ -46,7 +46,6 @@ ALLOWED_DOC_HOSTS = {
     "docs.windsurf.com",
     "freebuff.com",
     "geminicli.com",
-    "github.com",
     "help.openai.com",
     "learn.chatgpt.com",
     "naabtech.ir",

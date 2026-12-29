@@ -77,7 +77,7 @@ Commands run on 2026-12-27 and refreshed on 2026-12-28 (follow-up to the 2026-12
 | Validation inventory | `python tests/validation/run_validation.py` | Passed |
 | Tool regression & safety | `python tests/validation/check_tool.py` | Passed |
 | Reference integrity | `python tests/validation/check_references.py` | Passed: 39 references, 0 duplicates |
-| Doc link check | `python tests/validation/check_links.py` | Passed: 226 local links and backticked repo paths, no URLs in Skills |
+| Doc link check | `python tests/validation/check_links.py` | Passed: 228 local links and backticked repo paths, no URLs in Skills |
 | Activation data | `python tests/activation/check_activation.py` | Passed: 45 positive, 27 negative prompts (data check only) |
 | Behavioral structure | `python tests/behavior/check_behavior_cases.py` | Passed: 90 scenarios |
 | Behavioral model evaluation | Manual; see `tests/behavior/behavioral-results.md` | Self-evaluated: 27 of 90 in Round 1 (1 gap fixed); remaining 63 in Round 2; all 90 Pass with independent review Not Tested |
@@ -111,7 +111,7 @@ Added after the Phase 2 baseline:
 - **Router languages:** Spanish, Arabic, and Chinese Stage 1 signals for all nine Skills; Arabic/Persian script separation; Latin-script detection for `es`, `pt`, `fr`, `de`, `it`; non-English confidence handling; held-out suite 47/47.
 - **Live providers:** Anthropic Messages and Gemini REST adapters with `NAAB_EVAL_PROVIDER` / `--provider`, mock-backed request/response tests, and a `provider` input in `live-eval.yml`.
 - **Install command:** `naab-skills.py install` copies Skills to `~/.agents/skills/` with preflight/staging/rollback and is regression-tested.
-- **CI:** Python 3.14 added to the validation matrix; official `reuse lint` job (hash-pinned via `.github/requirements-ci.txt`, Dependabot covers `pip` and `github-actions`); GitHub CodeQL Default Setup (`actions`, `python`) believed active but not independently verified as of 2026-12-28.
+- **CI:** Python 3.14 added to the validation matrix; official `reuse lint` job (hash-pinned via `.github/requirements-ci.txt`, Dependabot covers `pip` and `github-actions`); GitHub CodeQL Default Setup (`actions`, `python`) verified active and passing on 2026-12-29.
 - **Runtime and behavior evidence:** Freebuff Desktop, OpenCode, Google Antigravity, and Muse (manual) partial runtime checks recorded; all remaining 63 behavioral scenarios evaluated (self-evaluated; see the limits in `tests/behavior/behavioral-results.md`).
 - **Documentation:** README, routing, evaluation, export/release, compatibility, QA, changelog, and held-out dataset metadata updated.
 

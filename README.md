@@ -178,7 +178,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for design details.
 - **Live providers are mock-tested.** All three live adapters (`openai-compatible`, `anthropic`, and `gemini`) were checked with mocked request and response shapes only. Real vendor calls were not executed.
 - **Routing is heuristic.** The router uses English-first keyword signals with extra Persian, Turkish, Spanish, Arabic, and Chinese signals. New paraphrases or other languages can route incorrectly; name the Skill when routing matters.
 - **Offline evaluation is deterministic.** A full offline score measures router fixtures and rubrics, not live model quality.
-- **Optional live CI and external signing are not run/implemented.** `Validate` (Linux 3.9–3.14, Windows 3.9/3.13/3.14, macOS 3.14, official `reuse lint` 6.3.0 installed hash-pinned from `.github/requirements-ci.txt`, `actionlint`, `gitleaks`), `CodeQL` Default Setup (owner believes it is active; not independently verified as of 2026-12-28), and `Release Artifacts` run on GitHub Actions. `live-eval.yml` has not been run on GitHub (requires user-supplied API credentials), and external release signing (Sigstore/SLSA) is not implemented.
+- **Optional live CI and external signing are not run/implemented.** `Validate` (Linux 3.9–3.14, Windows 3.9/3.13/3.14, macOS 3.14, official `reuse lint` 6.3.0 installed hash-pinned from `.github/requirements-ci.txt`, `actionlint`, `gitleaks`), `CodeQL` Default Setup (verified active and passing for `python` and `actions` on 2026-12-29), and `Release Artifacts` run on GitHub Actions. `live-eval.yml` has not been run on GitHub (requires user-supplied API credentials), and external release signing (Sigstore/SLSA) is not implemented.
 
 ## Contributing
 

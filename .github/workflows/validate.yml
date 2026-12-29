@@ -36,7 +36,8 @@ jobs:
             python-version: "3.13"
           - os: ubuntu-latest
             python-version: "3.14"
-          - os: macos-latest
+          # Use macos-15-intel to avoid persistent macOS arm64 runner queue timeouts.
+          - os: macos-15-intel
             python-version: "3.14"
           - os: windows-latest
             python-version: "3.9"
