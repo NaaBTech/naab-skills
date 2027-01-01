@@ -1,0 +1,10 @@
+{
+  "schema_version": "1.0",
+  "dataset": "tests/eval/routing_heldout_2027_01_01.json",
+  "sha256": "f0a1467813e8bc3fb9a46fb707460b670df4e884488d607a191169d33c747fcc",
+  "case_count": 63,
+  "frozen_on": "2027-01-01",
+  "frozen_before_router_tuning": true,
+  "independence_label": "frozen-before-tuning; synthetic and project-authored; not external/independent validation",
+  "rule": "Do not edit cases or tune the router to make this set pass. Any case edit creates a new dataset requiring a new file and freeze record."
+}

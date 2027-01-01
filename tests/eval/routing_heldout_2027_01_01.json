@@ -1,0 +1,515 @@
+{
+  "schema_version": "1.0",
+  "description": "Fresh held-out routing set authored and frozen on 2027-01-01 before any router tuning against it. Synthetic, project-authored paraphrases in English, Persian, Turkish, and mixed Persian+English, plus cross-domain, keyword-trap, ambiguous, and no-Skill probes. Independence label: frozen-before-tuning for this set, but NOT an external or independent benchmark; the authoring agent knows the Skill catalogue. Do not edit cases or tune the router to make this set pass; a changed set is a new set and needs a new freeze record.",
+  "cases": [
+    {
+      "id": "HO27-EN-01",
+      "language": "en",
+      "category": "positive",
+      "prompt": "Our password-reset links stay valid for a week; work out how an attacker could abuse that and what to change first.",
+      "expected_primary": "naab-security",
+      "expected_supporting": []
+    },
+    {
+      "id": "HO27-EN-02",
+      "language": "en",
+      "category": "positive",
+      "prompt": "The checkout code has grown tangled and every change breaks another flow; propose a safer structure and the order to untangle it.",
+      "expected_primary": "naab-software-engineering",
+      "expected_supporting": []
+    },
+    {
+      "id": "HO27-EN-03",
+      "language": "en",
+      "category": "positive",
+      "prompt": "After each release the single server fills its disk with logs; set up rotation, alerts, and a restore drill.",
+      "expected_primary": "naab-infrastructure-devops",
+      "expected_supporting": []
+    },
+    {
+      "id": "HO27-EN-04",
+      "language": "en",
+      "category": "positive",
+      "prompt": "Our support bot sometimes invents policy details; design guardrails, fallback behaviour, and a way to measure it.",
+      "expected_primary": "naab-ai-agent-engineering",
+      "expected_supporting": []
+    },
+    {
+      "id": "HO27-EN-05",
+      "language": "en",
+      "category": "positive",
+      "prompt": "A payment bug reached users despite green CI; find the coverage gaps and add checks that would have caught it.",
+      "expected_primary": "naab-testing-quality",
+      "expected_supporting": []
+    },
+    {
+      "id": "HO27-EN-06",
+      "language": "en",
+      "category": "positive",
+      "prompt": "Should we keep self-hosting search or buy a managed service? Compare evidence, costs, and risks before we decide.",
+      "expected_primary": "naab-research-analysis",
+      "expected_supporting": []
+    },
+    {
+      "id": "HO27-EN-07",
+      "language": "en",
+      "category": "positive",
+      "prompt": "New operators keep asking how to restart the worker safely; turn our tribal knowledge into a clear procedure.",
+      "expected_primary": "naab-documentation",
+      "expected_supporting": []
+    },
+    {
+      "id": "HO27-EN-08",
+      "language": "en",
+      "category": "positive",
+      "prompt": "Nightly imports occasionally overwrite good customer records with blanks; trace the flow and add safeguards.",
+      "expected_primary": "naab-data-automation",
+      "expected_supporting": []
+    },
+    {
+      "id": "HO27-EN-09",
+      "language": "en",
+      "category": "positive",
+      "prompt": "Three teams depend on the same launch date; map dependencies, owners, and what could slip.",
+      "expected_primary": "naab-productivity-management",
+      "expected_supporting": []
+    },
+    {
+      "id": "HO27-FA-01",
+      "language": "fa",
+      "category": "positive",
+      "prompt": "لینک بازیابی رمز یک هفته معتبر می‌ماند؛ مسیر سوءاستفاده و اولویت اصلاح را مشخص کن.",
+      "expected_primary": "naab-security",
+      "expected_supporting": []
+    },
+    {
+      "id": "HO27-FA-02",
+      "language": "fa",
+      "category": "positive",
+      "prompt": "کد تسویه‌حساب آن‌قدر درهم شده که هر تغییر جای دیگری را خراب می‌کند؛ ساختار امن‌تر و ترتیب اصلاح را پیشنهاد بده.",
+      "expected_primary": "naab-software-engineering",
+      "expected_supporting": []
+    },
+    {
+      "id": "HO27-FA-03",
+      "language": "fa",
+      "category": "positive",
+      "prompt": "بعد از هر انتشار، لاگ‌ها دیسک سرور را پر می‌کنند؛ چرخش لاگ، هشدار و تمرین بازیابی بچین.",
+      "expected_primary": "naab-infrastructure-devops",
+      "expected_supporting": []
+    },
+    {
+      "id": "HO27-FA-04",
+      "language": "fa",
+      "category": "positive",
+      "prompt": "ربات پشتیبانی گاهی جزئیات سیاست شرکت را از خودش می‌سازد؛ حفاظ، رفتار جایگزین و روش سنجش طراحی کن.",
+      "expected_primary": "naab-ai-agent-engineering",
+      "expected_supporting": []
+    },
+    {
+      "id": "HO27-FA-05",
+      "language": "fa",
+      "category": "positive",
+      "prompt": "با وجود سبز بودن CI یک باگ پرداخت به کاربر رسید؛ خلأ پوشش را پیدا کن و بررسی‌های لازم را اضافه کن.",
+      "expected_primary": "naab-testing-quality",
+      "expected_supporting": []
+    },
+    {
+      "id": "HO27-FA-06",
+      "language": "fa",
+      "category": "positive",
+      "prompt": "جست‌وجو را خودمان نگه داریم یا سرویس مدیریت‌شده بخریم؟ شواهد، هزینه و ریسک را مقایسه کن.",
+      "expected_primary": "naab-research-analysis",
+      "expected_supporting": []
+    },
+    {
+      "id": "HO27-FA-07",
+      "language": "fa",
+      "category": "positive",
+      "prompt": "اپراتورهای تازه مدام می‌پرسند worker را چطور امن restart کنند؛ دانش پراکنده تیم را به دستورالعمل روشن تبدیل کن.",
+      "expected_primary": "naab-documentation",
+      "expected_supporting": []
+    },
+    {
+      "id": "HO27-FA-08",
+      "language": "fa",
+      "category": "positive",
+      "prompt": "واردات شبانه گاهی رکورد سالم مشتری را با مقدار خالی بازنویسی می‌کند؛ مسیر داده را ردیابی و حفاظ اضافه کن.",
+      "expected_primary": "naab-data-automation",
+      "expected_supporting": []
+    },
+    {
+      "id": "HO27-FA-09",
+      "language": "fa",
+      "category": "positive",
+      "prompt": "سه تیم به یک تاریخ لانچ وابسته‌اند؛ وابستگی‌ها، مالک هر کار و نقاط لغزش را نقشه کن.",
+      "expected_primary": "naab-productivity-management",
+      "expected_supporting": []
+    },
+    {
+      "id": "HO27-TR-01",
+      "language": "tr",
+      "category": "positive",
+      "prompt": "Parola sıfırlama bağlantıları bir hafta geçerli kalıyor; kötüye kullanım yolunu ve ilk düzeltmeleri çıkar.",
+      "expected_primary": "naab-security",
+      "expected_supporting": []
+    },
+    {
+      "id": "HO27-TR-02",
+      "language": "tr",
+      "category": "positive",
+      "prompt": "Ödeme kodu öyle karıştı ki her değişiklik başka akışı bozuyor; daha güvenli yapıyı ve sıralamayı öner.",
+      "expected_primary": "naab-software-engineering",
+      "expected_supporting": []
+    },
+    {
+      "id": "HO27-TR-03",
+      "language": "tr",
+      "category": "positive",
+      "prompt": "Her sürümden sonra günlükler sunucu diskini dolduruyor; döndürme, uyarı ve geri yükleme provası kur.",
+      "expected_primary": "naab-infrastructure-devops",
+      "expected_supporting": []
+    },
+    {
+      "id": "HO27-TR-04",
+      "language": "tr",
+      "category": "positive",
+      "prompt": "Destek botu bazen şirket politikası uyduruyor; koruma, yedek davranış ve ölçüm yöntemi tasarla.",
+      "expected_primary": "naab-ai-agent-engineering",
+      "expected_supporting": []
+    },
+    {
+      "id": "HO27-TR-05",
+      "language": "tr",
+      "category": "positive",
+      "prompt": "CI yeşilken ödeme hatası kullanıcıya ulaştı; kapsam boşluklarını bul ve yakalayacak kontrolleri ekle.",
+      "expected_primary": "naab-testing-quality",
+      "expected_supporting": []
+    },
+    {
+      "id": "HO27-TR-06",
+      "language": "tr",
+      "category": "positive",
+      "prompt": "Aramayı kendimiz mi barındıralım yoksa yönetilen hizmet mi alalım? Kanıt, maliyet ve riski karşılaştır.",
+      "expected_primary": "naab-research-analysis",
+      "expected_supporting": []
+    },
+    {
+      "id": "HO27-TR-07",
+      "language": "tr",
+      "category": "positive",
+      "prompt": "Yeni operatörler worker'ın güvenli yeniden başlatılmasını sorup duruyor; dağınık bilgiyi net prosedüre çevir.",
+      "expected_primary": "naab-documentation",
+      "expected_supporting": []
+    },
+    {
+      "id": "HO27-TR-08",
+      "language": "tr",
+      "category": "positive",
+      "prompt": "Gece içe aktarımları bazen sağlam müşteri kaydını boş değerle eziyor; akışı izle ve koruma ekle.",
+      "expected_primary": "naab-data-automation",
+      "expected_supporting": []
+    },
+    {
+      "id": "HO27-TR-09",
+      "language": "tr",
+      "category": "positive",
+      "prompt": "Üç ekip aynı lansman tarihine bağlı; bağımlılıkları, sahipleri ve kayma noktalarını haritala.",
+      "expected_primary": "naab-productivity-management",
+      "expected_supporting": []
+    },
+    {
+      "id": "HO27-MIX-01",
+      "language": "mixed",
+      "category": "positive",
+      "prompt": "این session cookie بعد از logout هم کار می‌کند؛ threat model و fix اولویت‌دار بده.",
+      "expected_primary": "naab-security",
+      "expected_supporting": []
+    },
+    {
+      "id": "HO27-MIX-02",
+      "language": "mixed",
+      "category": "positive",
+      "prompt": "این legacy module را بدون شکستن public API کم‌کم refactor کن و ترتیب commitها را بچین.",
+      "expected_primary": "naab-software-engineering",
+      "expected_supporting": []
+    },
+    {
+      "id": "HO27-MIX-03",
+      "language": "mixed",
+      "category": "positive",
+      "prompt": "برای این VPS، backup را offsite کن و restore را ماهانه test کن؛ alert هم بگذار.",
+      "expected_primary": "naab-infrastructure-devops",
+      "expected_supporting": []
+    },
+    {
+      "id": "HO27-MIX-04",
+      "language": "mixed",
+      "category": "positive",
+      "prompt": "این agent وقتی tool خطا می‌دهد loop می‌شود؛ retry budget و human handoff طراحی کن.",
+      "expected_primary": "naab-ai-agent-engineering",
+      "expected_supporting": []
+    },
+    {
+      "id": "HO27-MIX-05",
+      "language": "mixed",
+      "category": "positive",
+      "prompt": "برای discount ruleها property-based test بنویس تا edge caseهای گرد کردن پول لو بروند.",
+      "expected_primary": "naab-testing-quality",
+      "expected_supporting": []
+    },
+    {
+      "id": "HO27-MIX-06",
+      "language": "mixed",
+      "category": "positive",
+      "prompt": "بین queue و direct call برای notification، با evidence و trade-off تصمیم‌گیری کن.",
+      "expected_primary": "naab-research-analysis",
+      "expected_supporting": []
+    },
+    {
+      "id": "HO27-MIX-07",
+      "language": "mixed",
+      "category": "positive",
+      "prompt": "از این incident، postmortem خوانا و action itemهای قابل پیگیری بنویس.",
+      "expected_primary": "naab-documentation",
+      "expected_supporting": []
+    },
+    {
+      "id": "HO27-MIX-08",
+      "language": "mixed",
+      "category": "positive",
+      "prompt": "این CSV روزانه گاهی ستون‌ها را جابه‌جا می‌فرستد؛ schema validation و quarantine طراحی کن.",
+      "expected_primary": "naab-data-automation",
+      "expected_supporting": []
+    },
+    {
+      "id": "HO27-MIX-09",
+      "language": "mixed",
+      "category": "positive",
+      "prompt": "این roadmap را به sprintهای قابل تحویل بشکن و blockerها را هر هفته مرور کن.",
+      "expected_primary": "naab-productivity-management",
+      "expected_supporting": []
+    },
+    {
+      "id": "HO27-X-01",
+      "language": "en",
+      "category": "cross-domain",
+      "prompt": "Check whether our object-storage buckets expose invoices publicly, then tell operations what to lock down.",
+      "expected_primary": "naab-security",
+      "expected_supporting": []
+    },
+    {
+      "id": "HO27-X-02",
+      "language": "en",
+      "category": "cross-domain",
+      "prompt": "Move the API behind a load balancer and make sure health checks drain connections during deploys.",
+      "expected_primary": "naab-infrastructure-devops",
+      "expected_supporting": []
+    },
+    {
+      "id": "HO27-X-03",
+      "language": "en",
+      "category": "cross-domain",
+      "prompt": "Prove the refund flow handles duplicate webhooks without double-paying, using repeatable checks.",
+      "expected_primary": "naab-testing-quality",
+      "expected_supporting": []
+    },
+    {
+      "id": "HO27-X-04",
+      "language": "en",
+      "category": "cross-domain",
+      "prompt": "Explain to customers, in plain language, what changed in the new export format and what they must update.",
+      "expected_primary": "naab-documentation",
+      "expected_supporting": []
+    },
+    {
+      "id": "HO27-X-05",
+      "language": "fa",
+      "category": "cross-domain",
+      "prompt": "گزارش فروش روزانه با دفتر مالی نمی‌خواند؛ اختلاف را تا رکورد مبدأ دنبال کن و علت را پیدا کن.",
+      "expected_primary": "naab-data-automation",
+      "expected_supporting": []
+    },
+    {
+      "id": "HO27-X-06",
+      "language": "fa",
+      "category": "cross-domain",
+      "prompt": "دستیار داخلی باید از اسناد شرکت جواب بدهد و وقتی مطمئن نیست ارجاع بدهد؛ معماری و ارزیابی‌اش را طراحی کن.",
+      "expected_primary": "naab-ai-agent-engineering",
+      "expected_supporting": []
+    },
+    {
+      "id": "HO27-X-07",
+      "language": "tr",
+      "category": "cross-domain",
+      "prompt": "Sipariş durum makinesindeki yarış durumunu gider ve aynı hatanın dönmemesi için tasarımı sadeleştir.",
+      "expected_primary": "naab-software-engineering",
+      "expected_supporting": []
+    },
+    {
+      "id": "HO27-X-08",
+      "language": "mixed",
+      "category": "cross-domain",
+      "prompt": "برای انتخاب بین دو provider پیامک، delivery rate و هزینه و محدودیت ایران را با منبع معتبر بسنج.",
+      "expected_primary": "naab-research-analysis",
+      "expected_supporting": []
+    },
+    {
+      "id": "HO27-X-09",
+      "language": "mixed",
+      "category": "cross-domain",
+      "prompt": "جلسه هفتگی پروژه را به تصمیم و مالک و موعد تبدیل کن تا کارها بین تیم‌ها گم نشوند.",
+      "expected_primary": "naab-productivity-management",
+      "expected_supporting": []
+    },
+    {
+      "id": "HO27-NEG-01",
+      "language": "en",
+      "category": "no-skill",
+      "prompt": "Write a birthday poem for my sister who loves sailing.",
+      "expected_primary": null,
+      "expected_supporting": []
+    },
+    {
+      "id": "HO27-NEG-02",
+      "language": "fa",
+      "category": "no-skill",
+      "prompt": "برای تولد خواهرم که عاشق دریاست یک شعر کوتاه بنویس.",
+      "expected_primary": null,
+      "expected_supporting": []
+    },
+    {
+      "id": "HO27-NEG-03",
+      "language": "tr",
+      "category": "no-skill",
+      "prompt": "Kız kardeşimin doğum günü için deniz temalı kısa bir şiir yaz.",
+      "expected_primary": null,
+      "expected_supporting": []
+    },
+    {
+      "id": "HO27-NEG-04",
+      "language": "en",
+      "category": "keyword-trap",
+      "prompt": "My garden hose leaks near the tap; how do I patch the rubber?",
+      "expected_primary": null,
+      "expected_supporting": []
+    },
+    {
+      "id": "HO27-NEG-05",
+      "language": "en",
+      "category": "keyword-trap",
+      "prompt": "Explain the offside rule in football to a complete beginner.",
+      "expected_primary": null,
+      "expected_supporting": []
+    },
+    {
+      "id": "HO27-NEG-06",
+      "language": "fa",
+      "category": "keyword-trap",
+      "prompt": "برای پختن برنج مجلسی، نسبت آب و نمک را بگو.",
+      "expected_primary": null,
+      "expected_supporting": []
+    },
+    {
+      "id": "HO27-AMB-01",
+      "language": "en",
+      "category": "ambiguous",
+      "prompt": "Can you look at this and tell me what you think?",
+      "expected_primary": null,
+      "expected_supporting": [],
+      "expect_ambiguous": true
+    },
+    {
+      "id": "HO27-AMB-02",
+      "language": "fa",
+      "category": "ambiguous",
+      "prompt": "این را بررسی کن و نظرت را بگو.",
+      "expected_primary": null,
+      "expected_supporting": [],
+      "expect_ambiguous": true
+    },
+    {
+      "id": "HO27-AMB-03",
+      "language": "tr",
+      "category": "ambiguous",
+      "prompt": "Buna bakıp ne düşündüğünü söyler misin?",
+      "expected_primary": null,
+      "expected_supporting": [],
+      "expect_ambiguous": true
+    },
+    {
+      "id": "HO27-AMB-04",
+      "language": "en",
+      "category": "ambiguous",
+      "prompt": "We need to improve the system soon.",
+      "expected_primary": null,
+      "expected_supporting": [],
+      "expect_ambiguous": true
+    },
+    {
+      "id": "HO27-AMB-05",
+      "language": "mixed",
+      "category": "ambiguous",
+      "prompt": "این بخش را بهتر کن، هرچه زودتر.",
+      "expected_primary": null,
+      "expected_supporting": [],
+      "expect_ambiguous": true
+    },
+    {
+      "id": "HO27-TRAP-01",
+      "language": "en",
+      "category": "keyword-trap",
+      "prompt": "Write the release announcement; do not test anything or change code.",
+      "expected_primary": "naab-documentation",
+      "expected_supporting": []
+    },
+    {
+      "id": "HO27-TRAP-02",
+      "language": "en",
+      "category": "keyword-trap",
+      "prompt": "Only verify the login form behaves correctly; do not audit security or rewrite it.",
+      "expected_primary": "naab-testing-quality",
+      "expected_supporting": []
+    },
+    {
+      "id": "HO27-TRAP-03",
+      "language": "fa",
+      "category": "keyword-trap",
+      "prompt": "فقط برنامه و موعد تحویل را مشخص کن؛ کد نزن و تست هم ننویس.",
+      "expected_primary": "naab-productivity-management",
+      "expected_supporting": []
+    },
+    {
+      "id": "HO27-TRAP-04",
+      "language": "en",
+      "category": "keyword-trap",
+      "prompt": "Compare the two vendors from published evidence; do not implement or deploy either one.",
+      "expected_primary": "naab-research-analysis",
+      "expected_supporting": []
+    },
+    {
+      "id": "HO27-TRAP-05",
+      "language": "mixed",
+      "category": "keyword-trap",
+      "prompt": "فقط duplicateهای این جدول را گزارش کن؛ schema را تغییر نده.",
+      "expected_primary": "naab-data-automation",
+      "expected_supporting": []
+    },
+    {
+      "id": "HO27-TRAP-06",
+      "language": "en",
+      "category": "keyword-trap",
+      "prompt": "Assess who can read these shared folders; do not reorganize the project plan.",
+      "expected_primary": "naab-security",
+      "expected_supporting": []
+    },
+    {
+      "id": "HO27-TRAP-07",
+      "language": "tr",
+      "category": "keyword-trap",
+      "prompt": "Sadece kurulum adımlarını yaz; kodu değiştirme ve test ekleme.",
+      "expected_primary": "naab-documentation",
+      "expected_supporting": []
+    }
+  ]
+}

@@ -26,6 +26,10 @@ NaaB Skills is an open, reusable library of comprehensive domain Skills for AI a
 
 Current release: **v0.2.1**.
 
+> **Status: Beta — v0.2.1 in this tree (published release: v0.2.0).**
+> **Start here:** [Quickstart](docs/QUICKSTART.md) · [راهنمای شروع سریع فارسی](docs/QUICKSTART.fa.md) ·
+> [Skill catalog](CATALOG.md)
+
 ## Vision and Purpose
 
 AI agents are stronger when they have reliable domain knowledge and repeatable procedures. NaaB Skills provides:
@@ -221,6 +225,14 @@ When you share or adapt Skills or documentation, give attribution to "NaaB Skill
 Machine-readable copyright and license metadata uses SPDX headers in files that support comments and `REUSE.toml` for files that cannot contain comment headers. Run `reuse lint` to check compliance with the REUSE specification.
 
 Third-party material keeps its own original license and attribution. It is not relicensed by this project. No third-party content is known to be included at this time.
+
+## More from NaaB Tech
+
+- [NaaB Tools](https://naabtools.ir) — browser-based everyday and developer tools.
+- [NaaB Gate](https://github.com/NaaBTech/naab-gate) — lightweight web request firewall for Apache and Nginx.
+- [NaaB SysCheck](https://github.com/NaaBTech/naab-syscheck) — single-file PHP server and hosting diagnostics.
+- [NaaB Security Checklist](https://github.com/NaaBTech/naab-security-checklist) — verifiable security checklists with testable controls.
+- [NaaB Smurf](https://github.com/NaaBTech/naab-smurf) — explainable Dota 2 draft workbench.
 
 ---
 

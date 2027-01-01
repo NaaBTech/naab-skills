@@ -84,3 +84,39 @@ gh skill publish .agents --dry-run
 ## Immutable Release Tags
 
 After finalizing a release tag, consider enabling a GitHub tag protection ruleset (**Settings → Rules → Rulesets**) matching `v*` to block accidental deletion or force-push of published release tags.
+
+## Adapter Exports (Claude Code, Cline, Continue)
+
+Claude Code, Cline and Continue do not discover the canonical
+`.agents/skills/` tree, so they stay **Adapter Required** — the export
+is automated, the platform status is not upgraded without a runtime
+test on that platform:
+
+```bash
+python tools/naab-skills.py export --platform claude-code   # -> .claude/skills/
+python tools/naab-skills.py export --platform cline         # -> .cline/skills/
+python tools/naab-skills.py export --platform continue      # -> .continue/skills/
+python tools/naab-skills.py export --platform claude-ai     # -> one ZIP per Skill
+python tools/naab-skills.py doctor                          # verify copies are complete/current
+```
+
+Verified locally on 2027-01-01: exports for `claude-code`, `cline` and
+`continue` each produced all 9 Skills (48 files) byte-identical to the
+canonical `.agents/skills/` tree, and `claude-ai` produced 9 versioned
+ZIPs. This proves the adapter output, not discovery or activation
+inside those products, which remain Not Tested (see
+PLATFORM-COMPATIBILITY.md).
+
+## npm / PyPI / GitHub Action Packaging — Decision
+
+Not published, deliberately. The Skills are Markdown consumed by agent
+runtimes, and the only executable is a zero-dependency Python tool that
+already runs from a clone (`python tools/naab-skills.py ...`) or via
+`skills.sh`. An npm or PyPI package would add a second release surface,
+a second version to keep in sync, and supply-chain obligations
+(signing, provenance, account security) for no install path users have
+asked for; a GitHub Action would need the same plus a marketplace
+listing. Revisit only when there is measured demand (install requests
+or issues naming the channel), and then publish from the same tagged
+release with hashes recorded here. Until then, do not claim npm, PyPI
+or Action availability anywhere.

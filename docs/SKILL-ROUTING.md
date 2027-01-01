@@ -119,9 +119,12 @@ Run the standard regression routing suite, the held-out multilingual/cross-domai
 ```bash
 python tools/naab-eval.py route
 python tools/naab-eval.py route --routing tests/eval/routing_heldout.json --show-metrics
+python tools/naab-eval.py route --routing tests/eval/routing_heldout_2027_01_01.json --show-metrics
 python tools/naab-eval.py route --prompt "Audit our Terraform IaC and Kubernetes IAM roles for least privilege."
 python tools/naab-eval.py route --prompt "امکان سنجی دو معماری را مقایسه کن" --semantic
 ```
 
 - `tests/eval/routing_cases.json` tracks core regression routing checks in CI.
 - `tests/eval/routing_heldout.json` covers English paraphrases, typos/abbreviations, Persian, mixed Persian+English, Turkish, ambiguous requests, keyword traps, no-Skill prompts, and cross-language probes. On 2026-12-27 it was expanded from 47 to 78 cases: nine Spanish, nine Arabic, and nine Chinese positives covering all nine Skills, plus German, French, Portuguese, and Italian no-Skill probes that check low confidence for uncovered languages. Arabic phrase matching allows one attached conjunction or preposition prefix (و ف ب ك ل). The suite now passes 78/78. Note the 2026-12-27 Spanish/Arabic/Chinese cases were added the same day as the matching router phrase packs and reuse pack phrases, so for those languages 78/78 measures phrase-pack coverage, not independent generalization (see `docs/QUALITY-ASSURANCE.md`); **Freeze policy:** before any future router/language tuning, the held-out paraphrase cases for that change must be written and frozen first and must not be edited to make the tuning pass; cases written after tuning measure pack coverage, not independent generalization. Do not overwrite accepted offline baselines to mask held-out misses.
+
+- `tests/eval/routing_heldout_2027_01_01.json` is the fresh 63-case set frozen on 2027-01-01 before any router tuning against it (freeze record: `tests/eval/routing_heldout_2027_01_01.freeze.json`, SHA-256 `f0a1467813e8bc3fb9a46fb707460b670df4e884488d607a191169d33c747fcc`). It is synthetic and project-authored, so it is **not** external/independent validation. Do not edit its cases or tune the router to make it pass. First post-freeze measurement: **22/63 (0.349)**.

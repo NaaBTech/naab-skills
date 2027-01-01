@@ -9,6 +9,24 @@ All notable changes to NaaB Skills are recorded here. This project follows [Sema
 
 ### Added
 
+- **Fresh frozen held-out routing set (2027-01-01):**
+  `tests/eval/routing_heldout_2027_01_01.json` (63 synthetic,
+  project-authored cases) was frozen by SHA-256 before any router
+  tuning against it, with the freeze record in
+  `tests/eval/routing_heldout_2027_01_01.freeze.json`. It is
+  frozen-before-tuning, not external/independent validation; cases
+  must not be edited and the router must not be tuned to pass it.
+  First post-freeze measurement: 22/63 (0.349), recorded as-is.
+
+- **Evaluation independence plan and adapter verification (2027-01-01):**
+  `docs/EVALUATION.md` now records the freeze-by-hash, blinded,
+  independent-reviewer procedure required before any claim beyond
+  self-evaluation (project stays Beta until then), with the current
+  dataset SHA-256 hashes. `docs/DISTRIBUTION.md` records the locally
+  verified Claude Code/Cline/Continue adapter exports (9 Skills,
+  48 files, byte-identical to canonical; platform runtime still Not
+  Tested) and the deliberate decision not to publish npm/PyPI/GitHub
+  Action packages without measured demand.
 - **Org consistency pass (2026-12-28):** README carries the NaaBTech
   brand-kit logo (`docs/assets/brand/naab-skills-logo-light.svg` /
   `-dark.svg`, centered `<picture>` width 520) and a "Part of NaaB Tech"

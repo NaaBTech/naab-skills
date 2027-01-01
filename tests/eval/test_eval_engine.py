@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import contextlib
+import hashlib
 import copy
 import json
 import math
@@ -708,6 +709,20 @@ class TestEvalEngine(unittest.TestCase):
         self.assertEqual(report["ambiguous_handling"]["passed"], 6)
         # Do not require 100% on held-out (includes uncovered-language probes & realistic trade-offs).
         self.assertGreaterEqual(report["accuracy"], 0.85)
+
+    def test_fresh_heldout_2027_01_01_freeze_record(self) -> None:
+        """Fresh set stays frozen; integrity only, no router tuning target."""
+        dataset = REPO_ROOT / "tests" / "eval" / "routing_heldout_2027_01_01.json"
+        freeze = REPO_ROOT / "tests" / "eval" / "routing_heldout_2027_01_01.freeze.json"
+        record = json.loads(freeze.read_text(encoding="utf-8"))
+        digest = hashlib.sha256(dataset.read_bytes()).hexdigest()
+        self.assertEqual(record["sha256"], digest)
+        self.assertEqual(record["case_count"], 63)
+        self.assertTrue(record["frozen_before_router_tuning"])
+        self.assertIn("not external/independent", record["independence_label"])
+        cases = load_routing_cases(dataset, skills=self.skills)
+        self.assertEqual(len(cases), 63)
+        self.assertEqual(len({case["id"] for case in cases}), 63)
 
     # --- Final-round regression tests (H1-H5, M1-M11, lows) ---
 

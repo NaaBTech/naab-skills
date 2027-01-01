@@ -49,6 +49,7 @@ ALLOWED_DOC_HOSTS = {
     "help.openai.com",
     "learn.chatgpt.com",
     "naabtech.ir",
+    "naabtools.ir",
     "opencode.ai",
     "platform.claude.com",
     "semver.org",
