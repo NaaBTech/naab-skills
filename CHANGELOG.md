@@ -28,7 +28,7 @@ All notable changes to NaaB Skills are recorded here. This project follows [Sema
   Tested) and the deliberate decision not to publish npm/PyPI/GitHub
   Action packages without measured demand.
 - **Org consistency pass (2026-12-28):** README carries the NaaBTech
-  brand-kit logo (`docs/assets/brand/naab-skills-logo-light.svg` /
+  NaaB Tech brand logo (`docs/assets/brand/naab-skills-logo-light.svg` /
   `-dark.svg`, centered `<picture>` width 520) and a "Part of NaaB Tech"
   footer; `check_links.py` now verifies HTML `<img>`/`<source>` references
   and the security scanner enforces the logo/footer presence, inert local
@@ -203,7 +203,7 @@ All notable changes to NaaB Skills are recorded here. This project follows [Sema
 - All 90 behavioral scenarios have been evaluated by the same authoring agent (self-evaluation); independent evaluation, automatic activation, and live-source verification for research scenarios remain Not Tested.
 - License decision resolved in the licensing update in this release (split Apache-2.0 / CC BY 4.0).
 
-## [0.1.0] - 2026-12-20
+## 0.1.0 - 2026-12-20 (untagged initial snapshot)
 
 Initial development release. Not yet platform-tested.
 
@@ -239,4 +239,3 @@ Initial development release. Not yet platform-tested.
 [Unreleased]: https://github.com/NaaBTech/naab-skills/compare/v0.2.1...HEAD
 [0.2.1]: https://github.com/NaaBTech/naab-skills/releases/tag/v0.2.1
 [0.2.0]: https://github.com/NaaBTech/naab-skills/releases/tag/v0.2.0
-[0.1.0]: https://github.com/NaaBTech/naab-skills/releases/tag/v0.1.0

@@ -1,0 +1,19 @@
+LicenseRef-NaaB-Tech-Brand-Asset
+=================================
+
+Copyright 2026 NaaB Tech <https://naabtech.ir>. All rights reserved.
+
+The files covered by this license reference (including the NaaB Tech and
+NaaB Skills logo SVGs under `docs/assets/brand/`) are proprietary brand
+and trademark assets of NaaB Tech. They are NOT licensed under CC-BY-4.0
+or Apache-2.0.
+
+You may display these brand assets unmodified solely to refer truthfully
+to this project (for example, in documentation or listings referencing
+NaaB Skills). You may not modify, crop, recolor, redistribute separately,
+or use them to imply endorsement, sponsorship, or official origin. Forks
+and derivative projects must remove these assets and use a distinct name
+and logo.
+
+See the organization trademark policy:
+https://github.com/NaaBTech/.github/blob/main/TRADEMARK.md

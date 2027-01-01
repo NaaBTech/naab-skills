@@ -306,7 +306,7 @@ def main() -> int:
             if f"package-ecosystem: {ecosystem}" not in dep:
                 findings.append(f".github/dependabot.yml: {ecosystem} ecosystem not covered")
 
-    # Org consistency (NaaBTech standard): README carries the brand-kit
+    # Org consistency (NaaBTech standard): README carries the NaaB Tech brand
     # logo (light/dark <picture>, width 520) and the org footer link;
     # local SVG assets stay inert (no script/foreignObject/external href),
     # so the SVG namespace exemption above cannot hide active content.

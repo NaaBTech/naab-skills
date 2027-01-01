@@ -35,14 +35,19 @@ IGNORED_PREFIXES = (
 LICENSE_TEXT_CHECKS = {
     "Apache-2.0": (5000, ("Apache License", "Version 2.0", "TERMS AND CONDITIONS")),
     "CC-BY-4.0": (5000, ("Attribution 4.0 International", "Creative Commons")),
+    "LicenseRef-NaaB-Tech-Brand-Asset": (300, ("NaaB Tech", "All rights reserved", "trademark")),
 }
 ALLOWED_COPYRIGHTS = {
     "2026 NaaB Tech <https://naabtech.ir> and NaaB Skills contributors",
+    "2026 NaaB Tech <https://naabtech.ir>",
 }
 
 
 def expected_license(rel: str) -> str:
-    """License split from LICENSE/README: Apache for code, CC-BY for content."""
+    """License split from LICENSE/README: Apache for code, CC-BY for content,
+    reserved brand-asset terms for NaaB Tech logos."""
+    if rel.startswith("docs/assets/brand/"):
+        return "LicenseRef-NaaB-Tech-Brand-Asset"
     if rel.startswith(".agents/skills/"):
         return "CC-BY-4.0"
     if rel.startswith(("tools/", ".github/")):
@@ -64,6 +69,7 @@ def expected_license(rel: str) -> str:
 ALLOWED_ANNOTATION_PATHS = {
     ".agents/skills/**",
     "docs/assets/**",
+    "docs/assets/brand/**",
     "tests/activation/cases.json",
     "tests/eval/**",
     "VERSION",
@@ -89,10 +95,11 @@ def _parse_reuse_annotations(
         for key in ("path", "SPDX-License-Identifier", "SPDX-FileCopyrightText"):
             if key not in cur:
                 problems.append(f"REUSE.toml annotation missing {key}: {cur!r}")
-        if cur.get("precedence") != "aggregate":
+        expected_prec = "override" if cur.get("path") == "docs/assets/brand/**" else "aggregate"
+        if cur.get("precedence") != expected_prec:
             problems.append(
                 f"REUSE.toml annotation {cur.get('path')!r}: precedence must be "
-                f"'aggregate', got {cur.get('precedence')!r}"
+                f"{expected_prec!r}, got {cur.get('precedence')!r}"
             )
         if cur.get("path") not in ALLOWED_ANNOTATION_PATHS:
             problems.append(
@@ -205,8 +212,12 @@ def main() -> int:
         if m_copy and m_lic:
             used_licenses.add(expected)
             continue
+        # More specific REUSE.toml annotations (e.g. docs/assets/brand/**
+        # with precedence="override") must win over broader ones like
+        # docs/assets/**.
         matched_lic = next(
-            (lic for pat, lic, _copy in annotations if _matches_reuse_glob(rel, pat)),
+            (lic for pat, lic, _copy in sorted(annotations, key=lambda a: len(a[0]), reverse=True)
+             if _matches_reuse_glob(rel, pat)),
             None,
         )
         if matched_lic:

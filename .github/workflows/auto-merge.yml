@@ -42,6 +42,15 @@ jobs:
       contents: write
       pull-requests: write
       checks: read
+    # WARNING: `required-checks` below uses newline-separated YAML block
+    # form because matrix check names contain commas (for example,
+    # `checks (ubuntu-24.04, 3.9)`). The currently pinned `.github` commit
+    # `dbc9c068` splits `required-checks` ONLY on commas, so Dependabot
+    # auto-merge CANNOT succeed on this pin. Bump this SHA to the pushed
+    # `NaaBTech/.github` commit (`caaca4a` or later, which parses
+    # newline-separated names and adds PR-diff SHA-pinning verification,
+    # unconditional native auto-merge revocation, and commit-status checks)
+    # before expecting Dependabot auto-merge to run.
     uses: NaaBTech/.github/.github/workflows/reusable-auto-merge.yml@dbc9c068488c50079d8dc0efec554217cfbad2c3  # main
     with:
       # One check name per line (block form): the matrix check names
